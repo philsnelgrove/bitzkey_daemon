@@ -680,7 +680,7 @@ inline int TOLD_MEMORY = 10;
 // Windfalls: about once in WINDFALL_DAYS days, somewhere on the land, a fruiting tree drops WINDFALL_FRUIT portions of
 // fruit or a carcass leaves WINDFALL_MEAT portions of meat, where no animal sees it, hidden by terrain if it can be; it
 // spoils as any pile does. Drawn apart from the world's own draws. 0 days for none.
-inline double WINDFALL_DAYS = 7.0;
+inline double WINDFALL_DAYS = 90.0;
 inline int WINDFALL_FRUIT = 40;
 inline int WINDFALL_MEAT = 10;
 struct MessageUnit {
