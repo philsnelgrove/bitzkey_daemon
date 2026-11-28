@@ -10762,27 +10762,38 @@ void Simulation::drop_windfall() {
     };
     if (static_cast<double>(next() >> 11) / 9007199254740992.0 >= 1.0 / (WINDFALL_DAYS * DAY_LENGTH)) return;
     const bool fruit = next() % 2 == 0;
+    // Only deep in a thicket: a thicket square with the most of its eight neighbours ridge or thicket, so that it is
+    // seen only from beside it or from a ridge; of 64 such squares drawn, the one fewest animals see.
+    std::vector<Cell> deep;
+    int most = 0;
+    for (int y = 0; y < height_; ++y) {
+        for (int x = 0; x < width_; ++x) {
+            if (sea(x, y) || !thicket_at(x, y)) continue;
+            int around_it = 0;
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) around_it += (dx || dy) && relief_at(py_mod(x + dx, width_), y + dy) != 0;
+            }
+            if (around_it < most) continue;
+            if (around_it > most) deep.clear();
+            most = around_it;
+            deep.push_back({x, y});
+        }
+    }
+    if (deep.empty()) return;  // no thicket, no windfall
     std::optional<Cell> best;
     int best_seen = 0;
-    bool best_hidden = false;
-    for (int tries = 0; tries < 64; ++tries) {  // where none sees it, hidden by terrain if it can be
-        const int x = static_cast<int>(next() % static_cast<std::uint64_t>(width_)), y = static_cast<int>(next() % static_cast<std::uint64_t>(height_));
-        if (sea(x, y) || ridge_at(x, y)) continue;
-        bool hidden = thicket_at(x, y);
-        for (int dy = -1; dy <= 1 && !hidden; ++dy) {
-            for (int dx = -1; dx <= 1; ++dx) hidden = hidden || relief_at(py_mod(x + dx, width_), y + dy) != 0;
-        }
+    for (int tries = 0; tries < 64; ++tries) {
+        const Cell cell = deep[static_cast<std::size_t>(next() % deep.size())];
         int seen = 0;
-        for (const Bitzkey* other : nearby_cell({x, y}, MAX_SIGHT, nullptr)) {
+        for (const Bitzkey* other : nearby_cell(cell, MAX_SIGHT, nullptr)) {
             if (other->species == Species::Plant) continue;
-            seen += distance(other->x, other->y, x, y) <= sight_now(*other) && in_view(*other, x, y);
+            seen += distance(other->x, other->y, cell.x, cell.y) <= sight_now(*other) && in_view(*other, cell.x, cell.y);
         }
-        if (!best || seen < best_seen || (seen == best_seen && hidden && !best_hidden)) {
-            best = Cell{x, y};
+        if (!best || seen < best_seen) {
+            best = cell;
             best_seen = seen;
-            best_hidden = hidden;
         }
-        if (seen == 0 && hidden) break;
+        if (seen == 0) break;
     }
     if (!best) return;
     const PileKind kind = fruit ? FruitPile : MeatPile;

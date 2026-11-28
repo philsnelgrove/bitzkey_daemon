@@ -6554,6 +6554,23 @@ TEST_CASE("terrain: a pile behind a thicket is unseen, and a told place is sense
     CHECK_FALSE(simulation.told_pile(hearer, FruitPile));
 }
 
+TEST_CASE("windfalls fall only deep in a thicket, and none with no thicket") {
+    Simulation simulation = world();
+    const double days = WINDFALL_DAYS;
+    WINDFALL_DAYS = 0.001;  // one every turn
+    simulation.take_turn();
+    CHECK(simulation.windfalls_lying() == 0);
+    for (int y = 4; y <= 6; ++y) {
+        for (int x = 4; x <= 6; ++x) simulation.set_relief(x, y, 2);
+    }
+    simulation.set_relief(9, 9, 2);
+    simulation.take_turn();
+    CHECK(simulation.windfalls_lying() == 1);
+    CHECK(simulation.pile_at(5, 5, FruitPile) + simulation.pile_at(5, 5, MeatPile) > 0);
+    CHECK(simulation.pile_at(9, 9, FruitPile) + simulation.pile_at(9, 9, MeatPile) == 0);
+    WINDFALL_DAYS = days;
+}
+
 TEST_CASE("order agreement: a hearer's agreement with its habit of hearing is credited to its caller it heard, felt and taught, either way") {
     Simulation simulation = world();
     Bitzkey& caller = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 5, 5);
