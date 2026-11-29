@@ -1101,6 +1101,7 @@ void Simulation::take_turn() {
         if (agent->died_turn && turn_ - *agent->died_turn >= FRESH_KILL_TURNS) agent->meat = std::max(0.0, agent->meat - agent->rot);
     }
     if (any_piles_) spoil_piles();
+    settle_told();
     settle_windfalls();
     drop_windfall();
     go_fallow();
@@ -10743,9 +10744,50 @@ void Simulation::tell_place(Bitzkey& hearer, const Bitzkey& pointer, int thing) 
         hearer.told_y = pile->y;
         hearer.told_until = turn_ + TOLD_MEMORY;
         const std::lock_guard<std::mutex> hold(*windfall_writing_);  // animals sense side by side
+        const bool again = hearer.told_from >= 0 && hearer.told_x == pile->x && hearer.told_y == pile->y;
+        if (hearer.told_from >= 0 && !again) end_told(hearer, &FollowTally::replaced);
         ++windfall_tally_.told;
-        for (const Windfall& fall : windfalls_) windfall_tally_.told_of_windfalls += fall.x == pile->x && fall.y == pile->y;
+        bool windfall = false;
+        for (const Windfall& fall : windfalls_) windfall = windfall || (fall.x == pile->x && fall.y == pile->y);
+        windfall_tally_.told_of_windfalls += windfall;
+        if (!again) {  // told the same place again, it is still the same following
+            hearer.told_from = hearer.told_closest = distance(hearer.x, hearer.y, pile->x, pile->y);
+            hearer.told_windfall = windfall;
+        }
         return;
+    }
+}
+
+void Simulation::end_told(Bitzkey& hearer, long long FollowTally::*why) {
+    FollowTally& tally = follow_tally_;
+    ++tally.ended;
+    ++(tally.*why);
+    tally.from_steps += hearer.told_from;
+    tally.closest_steps += hearer.told_closest;
+    const bool nearer = hearer.told_closest < hearer.told_from;
+    tally.came_nearer += nearer;
+    if (hearer.told_windfall) {
+        ++tally.windfall_ended;
+        tally.windfall_arrived += why == &FollowTally::arrived;
+        tally.windfall_came_nearer += nearer;
+    }
+    hearer.told_from = -1;
+}
+
+void Simulation::settle_told() {
+    if (TOLD_MEMORY <= 0) return;
+    for (const auto& agent : agents_) {
+        Bitzkey& hearer = *agent;
+        if (hearer.told_from < 0) continue;
+        if (hearer.died_turn) {
+            end_told(hearer, &FollowTally::died);
+            continue;
+        }
+        const int steps = distance(hearer.x, hearer.y, hearer.told_x, hearer.told_y);
+        hearer.told_closest = std::min(hearer.told_closest, steps);
+        if (steps <= 1) end_told(hearer, &FollowTally::arrived);
+        else if (pile_at(hearer.told_x, hearer.told_y, static_cast<PileKind>(hearer.told_kind)) <= 0) end_told(hearer, &FollowTally::gone_first);
+        else if (hearer.told_until < turn_) end_told(hearer, &FollowTally::lapsed);
     }
 }
 

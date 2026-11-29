@@ -1327,6 +1327,17 @@ Json Probe::eavesdrop(Simulation& world) const {
 // Terrain (see TERRAIN_RIDGES): the share of the land that is ridge and thicket, and the caves; windfalls (see
 // WINDFALL_DAYS) dropped, lying, and of those gone, the share anyone ate from, eaters each, and the share of eaters that
 // came by a told place; and places told (see TOLD_MEMORY), and of them, windfalls.
+// How told places ended (see Simulation::FollowTally), as shares of those ended.
+static Json followed(const Simulation::FollowTally& tally) {
+    const auto share = [](long long part, long long whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
+    return {{"ended", tally.ended}, {"arrived_share", share(tally.arrived, tally.ended)}, {"pile_gone_first_share", share(tally.gone_first, tally.ended)},
+            {"forgot_share", share(tally.lapsed, tally.ended)}, {"told_elsewhere_share", share(tally.replaced, tally.ended)},
+            {"died_share", share(tally.died, tally.ended)}, {"came_nearer_share", share(tally.came_nearer, tally.ended)},
+            {"mean_steps_when_told", share(tally.from_steps, tally.ended)}, {"mean_nearest_steps", share(tally.closest_steps, tally.ended)},
+            {"windfalls", {{"ended", tally.windfall_ended}, {"arrived_share", share(tally.windfall_arrived, tally.windfall_ended)},
+                           {"came_nearer_share", share(tally.windfall_came_nearer, tally.windfall_ended)}}}};
+}
+
 Json Probe::terrain(Simulation& world) const {
     long long land = 0, ridges = 0, thickets = 0, caves = 0;
     for (int y = 0; y < world.height(); ++y) {
@@ -1346,7 +1357,7 @@ Json Probe::terrain(Simulation& world) const {
                            {"found_share", share(static_cast<double>(tally.found), static_cast<double>(tally.gone))},
                            {"eaters_per_found", share(static_cast<double>(tally.eaters), static_cast<double>(tally.found))},
                            {"told_eaters_share", share(static_cast<double>(tally.told_eaters), static_cast<double>(tally.eaters))}}},
-            {"told", {{"places", tally.told}, {"of_windfalls", tally.told_of_windfalls}}}};
+            {"told", {{"places", tally.told}, {"of_windfalls", tally.told_of_windfalls}, {"followed", followed(world.follow_tally())}}}};
 }
 
 Json Probe::language(Simulation& world) const {

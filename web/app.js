@@ -5,7 +5,7 @@
 import { startLanguages, tr } from './i18n.js';
 import { api, binary, element, dialog, copyText, download, remembered, remember, pad3, pad5, plural, upper } from './common.js';
 import { drawBitzkey, drawReticle, zoneColour, seaColour, mapDotRadii, dotRadius, bitzkeyCanvas, portraitCanvas, iconCanvas, css, pyRound,
-         GRASS, SEA_GRASS, NIGHT, GRID, TEXTURE_FROM, GROUND_VARIANTS, GROUNDS, groundTile, grassTuft, drawPile, drawMaterials, drawGear, drawCrown, drawMarks, MAP_MARKS_RADIUS, EXPORTING, RING_WIDTH, SPECIES, settings, heat } from './draw.js';
+         GRASS, SEA_GRASS, NIGHT, GRID, TEXTURE_FROM, GROUND_VARIANTS, GROUNDS, groundTile, grassTuft, drawPile, drawMaterials, drawGear, drawCrown, drawMarks, MAP_MARKS_RADIUS, EXPORTING, RING_WIDTH, SPECIES, settings, heat, ringPlaces, drawRock, drawBush, lightWay, sunAt, sunLight, daylight, twilight, shadowLength } from './draw.js';
 import { details, look } from './inspector.js';
 import { openGraph } from './graph.js';
 import { openSetup, openCatalog, openRules } from './setup.js';
@@ -94,8 +94,15 @@ let mapCentre = null;     // [x, y] in cells, or null for the middle
 // The globe (see drawGlobe):
 const GLOBE_SHARE = 0.46;     // its radius, this share of the view's smaller side at no zoom
 const GLOBE_ZOOM_MAX = 8;
+// Sunlight (see sunAt): by night the land keeps NIGHT_LIGHT of its light on the globe, and on the map is veiled
+// NIGHT_DARK (of 255) in NIGHT_TINT, its blue; dawn and dusk warm it up to TWILIGHT_GLOW. Shadows fall SHADOW_ALPHA dark;
+// a ridge stands RIDGE_TALL of a square high and a thicket THICKET_TALL. A fire lights the ground round it by night,
+// FIRE_GLOW squares out, FIRE_GLOW_STRENGTH at most.
+const NIGHT_LIGHT = 0.3, NIGHT_DARK = 150, TWILIGHT_GLOW = 46, SHADOW_ALPHA = 105, RIDGE_TALL = 0.6, THICKET_TALL = 0.3;
+const NIGHT_TINT = [10, 16, 46], FIRE_GLOW = 2.5, FIRE_GLOW_STRENGTH = 0.5;
+const SUN_REDRAW_MS = 150;  // while the sun glides between slow turns, the map is drawn again this often
+const PROP_DETAIL = 12;       // the globe's squares this many pixels across or more, what lies on them stands there
 const GLOBE_TEXTURE = 1600;   // the map drawn onto it from a picture about this many pixels across
-const STACK_SPACING = 0.7;    // a stack's Bitzkeys each this share of the one below's radius above it, its face showing
 let globe = false;
 let blind = false;            // neither map nor globe drawn, to spare the time
 let landsShown = true;        // each group's land shaded in its colour, contested land striped
@@ -106,6 +113,73 @@ let globeYaw = 0, globeTilt = 0.35, globeZoom = 1;
 let turnFrom = null;          // a drag on the globe: where it began, and its turn then
 let globeLook = null;         // where each pixel of the disc lies on the map, kept while its size and tilt stay
 let globeHits = [];           // each living Bitzkey drawn on the globe: x, y, reach, identifier
+let mapHits = [];             // and on the map, in its ring
+let globeShade = null;        // the land's slope at each pixel of the globe's ground (see drawGlobe)
+let sunClock = null;          // when the turn shown arrived, and how long turns have been taking, for the sun to glide
+const shadowCanvas = document.createElement('canvas');
+
+// The sun now: the turn shown, and as far toward the next as the time since it came and the turns' pace say.
+function sunNow(frame) {
+  let turn = frame.turn;
+  if (sunClock && sunClock.turn === frame.turn && sunClock.interval > 0) turn += Math.min(1, (performance.now() - sunClock.at) / sunClock.interval);
+  return sunAt(turn, frame.width, app.state?.day_length || 24, app.state?.year_length || 0);
+}
+
+// A shadow's outline: from a foot at (x0, y0) to (x1, y1), `half` wide each side, rounded at both ends.
+function capsule(x0, y0, x1, y1, half) {
+  const base = (x1 !== x0 || y1 !== y0) ? Math.atan2(y1 - y0, x1 - x0) : 0, corners = [];
+  for (const [x, y, from] of [[x1, y1, base - Math.PI / 2], [x0, y0, base + Math.PI / 2]]) {
+    for (let step = 0; step <= 6; ++step) corners.push([x + half * Math.cos(from + Math.PI * step / 6), y + half * Math.sin(from + Math.PI * step / 6)]);
+  }
+  return corners;
+}
+
+// A square block's shadow: the square, `half` each way from its middle, swept along (wayX, wayY).
+function sweptSquare(midX, midY, half, wayX, wayY) {
+  const points = [];
+  for (const shift of [0, 1]) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) points.push([midX + sx * half + wayX * shift, midY + sy * half + wayY * shift]);
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const hull = [];
+  for (let pass = 0; pass < 2; ++pass) {  // the lower and upper halves of its outline
+    const start = hull.length;
+    for (const point of points) {
+      while (hull.length >= start + 2 && turn(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
+      hull.push(point);
+    }
+    hull.pop();
+    points.reverse();
+  }
+  return hull;
+}
+
+// The canvas every shadow this frame is drawn on, cleared, as large as the view.
+function shadowMask(view) {
+  const w = Math.ceil(view.w * view.scale), h = Math.ceil(view.h * view.scale);
+  if (shadowCanvas.width !== w || shadowCanvas.height !== h) { shadowCanvas.width = w; shadowCanvas.height = h; }
+  const ctx = shadowCanvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+  return { canvas: shadowCanvas, ctx };
+}
+
+// Firelight laid over the ground round a fire, by night.
+function glowAt(ctx, x, y, radius, strength) {
+  if (strength <= 0.01) return;
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, `rgba(255,150,60,${strength})`);
+  glow.addColorStop(0.5, `rgba(255,150,60,${strength / 4})`);
+  glow.addColorStop(1, 'rgba(255,150,60,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+}
+
+// While turns come slowly enough to see the sun move between them, it glides: the map is drawn again as it does.
+setInterval(() => {
+  if (!app.frame || document.hidden || blind || !sunClock || sunClock.interval < 2 * SUN_REDRAW_MS) return;
+  if (performance.now() - sunClock.at < sunClock.interval + SUN_REDRAW_MS) drawMap();
+}, SUN_REDRAW_MS);
 let marquee = null;       // {x, y, adding, nowX, nowY}
 let panFrom = null;
 let messageTimer = null;
@@ -215,7 +289,13 @@ async function loadFrame() {
   if (frameLoading) return;
   frameLoading = true;
   try {
+    const was = app.frame?.turn;
     app.frame = parseFrame(await binary('/api/frame'));
+    const now = performance.now();
+    if (app.frame.turn !== was) {  // the sun's pace: the time turns have been taking, kept while they come steadily
+      const pace = sunClock && was !== undefined && app.frame.turn > was ? (now - sunClock.at) / (app.frame.turn - was) : 0;
+      sunClock = { turn: app.frame.turn, at: now, interval: pace > 0 && pace < 10000 ? (sunClock.interval ? 0.6 * sunClock.interval + 0.4 * pace : pace) : 0 };
+    }
     forgetTheDead();
     drawMap();
     showSquare();  // the list follows the square as Bitzkeys come and go
@@ -419,6 +499,7 @@ function drawMap() {
     drawGlobe(frame, ctx, view);
     return;
   }
+  const sun = sunNow(frame);
   // Each row in its temperature's colour, and the grass: a pixel a cell when cells are small.
   if (cell < 4) {
     if (grassCanvas.width !== frame.width || grassCanvas.height !== frame.height) {
@@ -460,10 +541,23 @@ function drawMap() {
     const [x0, x1] = [Math.max(0, Math.floor(-geometry.x / cell) - 1), Math.min(frame.width, Math.ceil((view.w - geometry.x) / cell) + 1)];
     const [y0, y1] = [Math.max(0, Math.floor(-geometry.y / cell) - 1), Math.min(frame.height, Math.ceil((view.h - geometry.y) / cell) + 1)];
     const size = Math.round(cell);
-    const terrain = (x, y, square) => {  // ridges grey-brown, thickets dark green
+    const ridge = (x, y) => x >= 0 && y >= 0 && x < frame.width && y < frame.height && (frame.grass[y * frame.width + x] & 4) !== 0;
+    const terrain = (x, y, square) => {  // thickets dark green; ridges grey-brown, their slopes lit by the sun
       if (!(square & 12)) return;
-      ctx.fillStyle = square & 4 ? 'rgba(122,104,84,0.67)' : 'rgba(34,82,40,0.7)';
-      ctx.fillRect(geometry.x + x * cell, geometry.y + y * cell, cell, cell);
+      const left = geometry.x + x * cell, top = geometry.y + y * cell;
+      ctx.fillStyle = square & 4 ? 'rgba(112,104,98,0.8)' : 'rgba(34,82,40,0.7)';
+      ctx.fillRect(left, top, cell, cell);
+      if (!(square & 4)) return;
+      const light = sunLight(sun, x + 0.5, y + 0.5, frame.width, frame.height), day = daylight(light.rise);
+      if (day <= 0.02) return;
+      const edge = Math.max(1, cell / 5);
+      for (const [dx, dy] of [[0, -1], [-1, 0], [0, 1], [1, 0]]) {  // each open side: lit as it faces the sun, shaded as it faces away
+        if (ridge(x + dx, y + dy)) continue;
+        const facing = dx * light.east - dy * light.north;
+        ctx.fillStyle = facing > 0 ? `rgba(238,230,212,${Math.min(1, facing) * 0.59 * day})` : `rgba(30,24,20,${Math.min(1, -facing) * 0.67 * day})`;
+        if (dy) ctx.fillRect(left, dy < 0 ? top : top + cell - edge, cell, edge);
+        else ctx.fillRect(dx < 0 ? left : left + cell - edge, top, edge, cell);
+      }
     };
     if (cell < TEXTURE_FROM) for (let y = y0; y < y1; ++y) for (let x = x0; x < x1; ++x) terrain(x, y, frame.grass[y * frame.width + x]);
     if (cell >= TEXTURE_FROM) {  // the ground's texture by the temperature now (sand to ice), or waves at sea; grass as tufts
@@ -528,36 +622,7 @@ function drawMap() {
       }
     }
   }
-  {  // the piles: meat to the left of a square and fruit to the right, each with its count
-    const half = Math.max(2, pyRound(cell * 0.25));
-    for (const { x, y, meat, fruit, stone, bone, wood, gear, fire, arable } of frame.piles) {
-      const px = geometry.x + (x + 0.5) * cell, py = geometry.y + (y + 0.5) * cell;
-      if (arable) {  // worked land, brown
-        ctx.fillStyle = 'rgb(122,84,48)';
-        ctx.fillRect(px - cell / 2, py - cell / 2, cell, cell);
-      }
-      if (meat) drawPile(ctx, true, meat, fruit ? px - half : px, py, half);
-      if (fruit) drawPile(ctx, false, fruit, meat ? px + half : px, py, half);
-      drawMaterials(ctx, stone, bone, wood, px, py, half);
-      if (gear) {  // gear, a steel mark at the head of the square
-        ctx.fillStyle = 'rgb(96,130,160)';
-        ctx.fillRect(px - half / 2, py - half, half, Math.max(2, half / 2));
-      }
-      if (fire >> 1 & 3) {  // a shelter, or a dotted one still building
-        ctx.strokeStyle = 'rgb(150,110,70)';
-        ctx.lineWidth = Math.max(1, half / 4);
-        ctx.setLineDash((fire >> 1 & 3) === 1 ? [2, 2] : []);
-        ctx.strokeRect(px - half * 1.6, py - half * 1.6, half * 3.2, half * 3.2);
-        ctx.setLineDash([]);
-      }
-      if (fire & 1) {  // a fire, a flame on the square
-        ctx.fillStyle = 'rgb(255,120,20)';
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(2, half * 0.7), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
+  for (const pile of frame.piles) drawThings(ctx, pile, geometry.x + (pile.x + 0.5) * cell, geometry.y + (pile.y + 0.5) * cell, cell);  // what lies on each square
   {  // each climate band named where it starts, at the left of what is seen, so the zones read without colour
     ctx.font = '11px "Segoe UI", sans-serif';
     ctx.textBaseline = 'top';
@@ -573,20 +638,12 @@ function drawMap() {
       ctx.fillText(HOMES[zone], left, top);
     }
   }
-  const day = app.state?.day_length;
-  if (day) {  // the night, a shadow over half the map's columns, moving west round it once a day, as the daemon has it
-    const width = frame.width, columns = Math.floor(width / 2);
-    const start = (((Math.trunc(-(frame.turn % day) * width / day)) % width) + width) % width;
-    ctx.fillStyle = NIGHT;
-    for (const [from, count] of [[start, Math.min(columns, width - start)], [0, Math.max(0, start + columns - width)]]) {
-      if (count > 0) ctx.fillRect(geometry.x + from * cell, geometry.y, count * cell, geometry.h);
-    }
-  }
   const [smallest, largest] = mapDotRadii(cell);
   const least = smallestShown(mapZoom, 1, MAP_ZOOM_MAX);
   const shown = agent => shownAt(agent, least);
   const reach = (px, py) => px > -largest * 3 && py > -largest * 3 && px < view.w + largest * 3 && py < view.h + largest * 3;
   const centre = (x, y) => [geometry.x + (x + 0.5) * cell, geometry.y + (y + 0.5) * cell];
+  const lightOn = light => lightWay(light.east, -light.north);  // the sun's way on the screen
   ctx.save();
   ctx.globalAlpha = TRAIL_OPACITY;  // the way each came this turn, faint, beneath them all
   for (const agent of frame.agents) {
@@ -594,12 +651,12 @@ function drawMap() {
     const radius = dotRadius(agent.size, largest, smallest);
     for (const [x, y] of agent.trail) {
       const [px, py] = centre(x, y);
-      if (reach(px, py)) drawBitzkey(ctx, agent, px, py, radius, RING_WIDTH, agent.alive);
+      if (reach(px, py)) drawBitzkey(ctx, agent, px, py, radius, RING_WIDTH, agent.alive, 1, lightOn(sunLight(sun, x + 0.5, y + 0.5, frame.width, frame.height)));
     }
   }
   ctx.restore();
-  const exporting = new Set(app.exportList.map(entry => entry.identifier));
   let drawn = 0, hidden = 0;
+  const squares = new Map();  // those to draw, by square
   for (const agent of frame.agents) {
     const [px, py] = centre(agent.x, agent.y);
     if (!reach(px, py)) continue;
@@ -608,26 +665,94 @@ function drawMap() {
       continue;
     }
     drawn += 1;
-    const radius = dotRadius(agent.size, largest, smallest);
-    drawBitzkey(ctx, agent, px, py, radius, RING_WIDTH, agent.alive, agent.opacity);
-    if (agent.species) {  // its hide; near enough, its herd's flag and the one it follows
-      const near = radius >= MAP_MARKS_RADIUS && agent.alive;
-      const leader = near && agent.follows >= 0 && agent.follows !== agent.identifier ? frame.living.get(agent.follows) : null;
-      drawMarks(ctx, px, py, radius, { hide: agent.hide || 0, herd: near ? frame.lands.groups.get(agent.realm)?.colour ?? null : null, leader });
+    const key = agent.y * frame.width + agent.x;
+    if (!squares.has(key)) squares.set(key, []);
+    squares.get(key).push(agent);
+  }
+  const placed = [];  // each square's in rings round its largest, so none hides another
+  for (const [key, members] of squares) {
+    members.sort((a, b) => b.size - a.size);
+    const reaches = members.map(agent => dotRadius(agent.size, largest, smallest) + RING_WIDTH);
+    const places = ringPlaces(reaches);
+    const x = key % frame.width, y = Math.floor(key / frame.width), [px0, py0] = centre(x, y), light = sunLight(sun, x + 0.5, y + 0.5, frame.width, frame.height);
+    members.forEach((agent, index) => placed.push([agent, Math.round(px0 + places[index][0]), Math.round(py0 + places[index][1]), reaches[index], light]));
+  }
+  const [x0, x1] = [Math.max(0, Math.floor(-geometry.x / cell) - 1), Math.min(frame.width, Math.ceil((view.w - geometry.x) / cell) + 1)];
+  const [y0, y1] = [Math.max(0, Math.floor(-geometry.y / cell) - 1), Math.min(frame.height, Math.ceil((view.h - geometry.y) / cell) + 1)];
+  {  // shadows, all drawn at once so where they cross the ground is no darker: away from the sun, as long as it is low
+    const mask = shadowMask(view), shapes = [];
+    const away = (light, tall) => {
+      const length = shadowLength(light) * tall, flat = Math.hypot(light.east, light.north);
+      return length > 0.5 && flat > 0 ? [-light.east / flat * length, light.north / flat * length] : null;
+    };
+    const block = (x, y, share, tall) => {
+      const way = away(sunLight(sun, x + 0.5, y + 0.5, frame.width, frame.height), tall);
+      if (way) shapes.push(sweptSquare(geometry.x + (x + 0.5) * cell, geometry.y + (y + 0.5) * cell, cell * share / 2, way[0], way[1]));
+    };
+    for (let y = y0; y < y1; ++y) {
+      for (let x = x0; x < x1; ++x) {
+        const square = frame.grass[y * frame.width + x];
+        if (square & 4) block(x, y, 1, RIDGE_TALL * cell);
+        else if (square & 8) block(x, y, 1, THICKET_TALL * cell);
+      }
     }
-    drawGear(ctx, agent.wields, agent.wears, px, py, radius);
-    if (agent.alive && agent.leader) drawCrown(ctx, px, py, radius, agent.rank);  // recognised a leader, a star for each rank
-    if (agent.identifier === app.selectedId || (agent.alive && app.selection.has(agent.identifier))) {
-      drawReticle(ctx, px, py, (radius + RING_WIDTH + 3) * reticlePulse());
+    for (const pile of frame.piles) {
+      if ((pile.fire >> 1 & 3) >= 2) block(pile.x, pile.y, 0.8, 0.7 * cell);
+      else if (pile.fire >> 1 & 3) block(pile.x, pile.y, 0.7, 0.3 * cell);
+      else if (pile.meat || pile.fruit) block(pile.x, pile.y, 0.5, 0.2 * cell);
     }
-    if (exporting.has(agent.identifier)) {
-      ctx.strokeStyle = css(EXPORTING);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(px, py, radius + RING_WIDTH + 6, 0, Math.PI * 2);
-      ctx.stroke();
+    for (const [agent, px, py, reach, light] of placed) {
+      const way = away(light, reach * 2 * agent.opacity);
+      if (way) shapes.push(capsule(px, py, px + way[0], py + way[1], reach * 0.85));
+    }
+    if (shapes.length) {
+      mask.ctx.fillStyle = 'rgb(0,0,0)';
+      for (const corners of shapes) {
+        mask.ctx.beginPath();
+        corners.forEach(([px, py], index) => mask.ctx[index ? 'lineTo' : 'moveTo'](px, py));
+        mask.ctx.closePath();
+        mask.ctx.fill();
+      }
+      ctx.save();
+      ctx.globalAlpha = SHADOW_ALPHA / 255;
+      ctx.drawImage(mask.canvas, 0, 0, view.w, view.h);
+      ctx.restore();
     }
   }
+  mapHits = [];
+  for (const [agent, px, py, reach, light] of placed) {
+    drawFigure(ctx, frame, agent, px, py, reach - RING_WIDTH, agent.opacity, lightOn(light));
+    if (agent.alive) mapHits.push([px, py, reach, agent.identifier]);
+  }
+  {  // the light over it all: full by day, a dim blue by night, warm at dawn and dusk; finer where squares are large
+    const split = Math.max(1, Math.min(6, Math.floor(cell / 8))), part = cell / split;
+    for (let y = y0; y < y1; ++y) {
+      for (let x = x0; x < x1; ++x) {
+        for (let sy = 0; sy < split; ++sy) {
+          for (let sx = 0; sx < split; ++sx) {
+            const light = sunLight(sun, x + (sx + 0.5) / split, y + (sy + 0.5) / split, frame.width, frame.height);
+            const day = daylight(light.rise), glow = twilight(light.rise);
+            if (day >= 1 && glow <= 0) continue;
+            const left = geometry.x + x * cell + sx * part, top = geometry.y + y * cell + sy * part;
+            if (day < 1) {
+              ctx.fillStyle = `rgba(${NIGHT_TINT.join(',')},${NIGHT_DARK * (1 - day) / 255})`;
+              ctx.fillRect(left, top, part + 0.5, part + 0.5);
+            }
+            if (glow > 0) {
+              ctx.fillStyle = `rgba(255,128,48,${TWILIGHT_GLOW * glow / 255})`;
+              ctx.fillRect(left, top, part + 0.5, part + 0.5);
+            }
+          }
+        }
+      }
+    }
+    for (const pile of frame.piles) {  // fires glow round them, by night
+      if (!(pile.fire & 1)) continue;
+      const [px, py] = centre(pile.x, pile.y);
+      glowAt(ctx, px, py, Math.max(6, FIRE_GLOW * cell), FIRE_GLOW_STRENGTH * (1 - daylight(sunLight(sun, pile.x + 0.5, pile.y + 0.5, frame.width, frame.height).rise)));
+    }
+  }
+  for (const [agent, px, py, reach] of placed) drawHalos(ctx, agent, px, py, reach - RING_WIDTH);
   if (!drawn && hidden) sayTooFar(ctx, view);
   if (marquee && Math.max(Math.abs(marquee.nowX - marquee.x), Math.abs(marquee.nowY - marquee.y)) >= MAP_DRAG_THRESHOLD) {
     const x = Math.min(marquee.x, marquee.nowX), y = Math.min(marquee.y, marquee.nowY);
@@ -656,6 +781,61 @@ function drawMap() {
   ctx.strokeRect(geometry.x + 0.5, geometry.y + 0.5, geometry.w, geometry.h);
 }
 
+// A Bitzkey as itself, with its hide, gear, herd's flag, leader and crown; and the rings round it if selected or on the export list.
+function drawFigure(ctx, frame, agent, px, py, radius, opacity = 1, light = -1) {
+  drawBitzkey(ctx, agent, px, py, radius, RING_WIDTH, agent.alive, opacity, light);
+  if (agent.species) {  // its hide; near enough, its herd's flag and the one it follows
+    const near = radius >= MAP_MARKS_RADIUS && agent.alive;
+    const leader = near && agent.follows >= 0 && agent.follows !== agent.identifier ? frame.living.get(agent.follows) : null;
+    drawMarks(ctx, px, py, radius, { hide: agent.hide || 0, herd: near ? frame.lands.groups.get(agent.realm)?.colour ?? null : null, leader });
+  }
+  drawGear(ctx, agent.wields, agent.wears, px, py, radius);
+  if (agent.alive && agent.leader) drawCrown(ctx, px, py, radius, agent.rank);  // recognised a leader, a star for each rank
+}
+
+function drawHalos(ctx, agent, px, py, radius) {
+  if (agent.identifier === app.selectedId || (agent.alive && app.selection.has(agent.identifier))) {
+    drawReticle(ctx, px, py, (radius + RING_WIDTH + 3) * reticlePulse());
+  }
+  if (app.exportList.some(entry => entry.identifier === agent.identifier)) {
+    ctx.strokeStyle = css(EXPORTING);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(px, py, radius + RING_WIDTH + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+// What lies on a square, drawn centred on (px, py) in a square `cell` across: worked land, piles, materials, gear, a
+// shelter or one building, and a fire.
+function drawThings(ctx, { meat, fruit, stone, bone, wood, gear, fire, arable }, px, py, cell) {
+  const half = Math.max(2, pyRound(cell * 0.25));
+  if (arable) {  // worked land, brown
+    ctx.fillStyle = 'rgb(122,84,48)';
+    ctx.fillRect(px - cell / 2, py - cell / 2, cell, cell);
+  }
+  if (meat) drawPile(ctx, true, meat, fruit ? px - half : px, py, half);
+  if (fruit) drawPile(ctx, false, fruit, meat ? px + half : px, py, half);
+  drawMaterials(ctx, stone, bone, wood, px, py, half);
+  if (gear) {  // gear, a steel mark at the head of the square
+    ctx.fillStyle = 'rgb(96,130,160)';
+    ctx.fillRect(px - half / 2, py - half, half, Math.max(2, half / 2));
+  }
+  if (fire >> 1 & 3) {  // a shelter, or a dotted one still building
+    ctx.strokeStyle = 'rgb(150,110,70)';
+    ctx.lineWidth = Math.max(1, half / 4);
+    ctx.setLineDash((fire >> 1 & 3) === 1 ? [2, 2] : []);
+    ctx.strokeRect(px - half * 1.6, py - half * 1.6, half * 3.2, half * 3.2);
+    ctx.setLineDash([]);
+  }
+  if (fire & 1) {  // a fire, a flame on the square
+    ctx.fillStyle = 'rgb(255,120,20)';
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(2, half * 0.7), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function mousePoint(event) {
   const rect = map.getBoundingClientRect();
   return [event.clientX - rect.left, event.clientY - rect.top];
@@ -663,6 +843,18 @@ function mousePoint(event) {
 
 function livingAt(x, y) {
   const geometry = board();
+  if (mapHits.length) {  // as drawn, in rings: the one under the pointer, the last drawn on top, else the nearest
+    const inside = x >= geometry.x && y >= geometry.y && x < geometry.x + geometry.w && y < geometry.y + geometry.h;
+    let nearest = null, distance = Math.max(9, geometry.cell * 1.6);
+    for (let index = mapHits.length - 1; index >= 0; --index) {
+      const [hx, hy, reach, identifier] = mapHits[index];
+      const d = Math.hypot(x - hx, y - hy);
+      if (d <= reach) return inside ? identifier : null;
+      if (d < distance) { nearest = identifier; distance = d; }
+    }
+    if (nearest !== null) return inside ? nearest : null;
+    // none drawn near: one too small to draw at this zoom, by its square, as before
+  }
   let nearest = null, distance = Infinity;
   for (const agent of app.frame.living.values()) {
     const d = Math.hypot(x - (geometry.x + (agent.x + 0.5) * geometry.cell), y - (geometry.y + (agent.y + 0.5) * geometry.cell));
@@ -687,9 +879,10 @@ function pickOnMap(startX, startY, endX, endY, adding) {
     const [left, right] = [Math.min(startX, endX), Math.max(startX, endX)];
     const [top, bottom] = [Math.min(startY, endY), Math.max(startY, endY)];
     if (adding) picked = new Set(app.selection);
-    for (const agent of app.frame.living.values()) {
-      const px = geometry.x + (agent.x + 0.5) * geometry.cell, py = geometry.y + (agent.y + 0.5) * geometry.cell;
-      if (px >= left && px <= right && py >= top && py <= bottom) picked.add(agent.identifier);
+    const points = mapHits.length ? mapHits : [...app.frame.living.values()].map(agent =>
+      [geometry.x + (agent.x + 0.5) * geometry.cell, geometry.y + (agent.y + 0.5) * geometry.cell, 0, agent.identifier]);
+    for (const [px, py, , identifier] of points) {
+      if (px >= left && px <= right && py >= top && py <= bottom) picked.add(identifier);
     }
   }
   selectAll(picked);
@@ -939,7 +1132,7 @@ function showViewButtons() {
 }
 showViewButtons();
 
-function drawGlobeGround(frame) {
+function drawGlobeGround(frame, thingsStand) {
   // The map flat, a few pixels a square: the rows' colours, the sea, their textures and grass, and the night.
   const per = Math.max(2, Math.min(12, Math.floor(GLOBE_TEXTURE / Math.max(frame.width, frame.height))));
   if (globeGround.width !== frame.width * per || globeGround.height !== frame.height * per) {
@@ -955,7 +1148,7 @@ function drawGlobeGround(frame) {
       ctx.fillStyle = square & 2 ? sea : zone;
       ctx.fillRect(x * per, y * per, per, per);
       if (square & 12) {  // terrain
-        ctx.fillStyle = square & 4 ? 'rgb(122,104,84)' : 'rgb(34,82,40)';
+        ctx.fillStyle = square & 4 ? 'rgb(112,104,98)' : 'rgb(34,82,40)';
         ctx.fillRect(x * per, y * per, per, per);
       }
       if (per >= TEXTURE_FROM) {
@@ -968,97 +1161,285 @@ function drawGlobeGround(frame) {
       }
     }
   }
-  const day = app.state?.day_length;
-  if (day) {
-    const width = frame.width, columns = Math.floor(width / 2);
-    const start = (((Math.trunc(-(frame.turn % day) * width / day)) % width) + width) % width;
-    ctx.fillStyle = NIGHT;
-    for (const [from, count] of [[start, Math.min(columns, width - start)], [0, Math.max(0, start + columns - width)]]) {
-      if (count > 0) ctx.fillRect(from * per, 0, count * per, globeGround.height);
+  if (landsShown && frame.lands?.patch) {  // each group's land in its colour, faintly
+    const { patch, columns } = frame.lands;
+    for (const { patch: square, first } of frame.lands.squares) {
+      ctx.fillStyle = `rgba(${first.join(',')},0.27)`;
+      ctx.fillRect((square % columns) * patch * per, Math.floor(square / columns) * patch * per, patch * per, patch * per);
     }
   }
+  if (!thingsStand) for (const pile of frame.piles) drawThings(ctx, pile, (pile.x + 0.5) * per, (pile.y + 0.5) * per, per);
 }
 
 function drawGlobe(frame, ctx, view) {
-  drawGlobeGround(frame);
   const scale = view.scale;
   const radius = Math.min(view.w, view.h) * GLOBE_SHARE * globeZoom;
+  const cell = Math.PI * radius / frame.height;  // a square's height at the globe's face
+  const thingsStand = cell >= PROP_DETAIL;  // close enough that what lies on a square stands on it
+  drawGlobeGround(frame, thingsStand);
+  const width = frame.width, height = frame.height;
+  const gw = globeGround.width, gh = globeGround.height, per = gw / width;
+  const sun = sunNow(frame);
+  let reliefKey = 0;
+  for (let at = 0; at < frame.grass.length; ++at) if (frame.grass[at] & 12) reliefKey += at + 1;
+  const rise = (x, y) => {
+    const square = frame.grass[Math.max(0, Math.min(height - 1, y)) * width + (((x % width) + width) % width)];
+    return square & 4 ? 1 : square & 8 ? 0.3 : 0;
+  };
+  if (!globeShade || globeShade.key !== reliefKey || globeShade.gw !== gw || globeShade.gh !== gh) {
+    // Ridges and thickets in relief: the slope of the land at each pixel of the ground, ridges high and thickets a
+    // little raised and rough, worked out again only as the terrain changes; lit by the sun as it moves.
+    const lie = (tx, ty) => {
+      const sx = tx / per - 0.5, sy = ty / per - 0.5, ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+      return (rise(ix, iy) * (1 - fx) + rise(ix + 1, iy) * fx) * (1 - fy) + (rise(ix, iy + 1) * (1 - fx) + rise(ix + 1, iy + 1) * fx) * fy;
+    };
+    let slopeX = null, slopeY = null, rough = null;
+    if (reliefKey) {
+      slopeX = new Float32Array(gw * gh); slopeY = new Float32Array(gw * gh); rough = new Float32Array(gw * gh).fill(1);
+      for (let ty = 0; ty < gh; ++ty) {
+        for (let tx = 0; tx < gw; ++tx) {
+          const at = ty * gw + tx;
+          slopeX[at] = (lie(tx + 1.5, ty + 0.5) - lie(tx - 0.5, ty + 0.5)) * per / 2;  // rising east
+          slopeY[at] = (lie(tx + 0.5, ty + 1.5) - lie(tx + 0.5, ty - 0.5)) * per / 2;  // rising south
+          if (rise(Math.floor(tx / per), Math.floor(ty / per)) === 0.3) {  // scrub: rough
+            const noise = (Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663)) >>> 0;
+            rough[at] = 0.8 + 0.2 * ((noise >>> 7) % 97) / 96;
+          }
+        }
+      }
+    }
+    globeShade = { key: reliefKey, gw, gh, slopeX, slopeY, rough };
+  }
+  const { slopeX, slopeY, rough } = globeShade;
+  // The shadows ridges cast now, square by square, away from the sun, longer as it is lower.
+  let cast = null;
+  if (slopeX) {
+    cast = new Float32Array(width * height);
+    for (let y = 0; y < height; ++y) {
+      for (let x = 0; x < width; ++x) {
+        if (!(frame.grass[y * width + x] & 4)) continue;
+        const light = sunLight(sun, x + 0.5, y + 0.5, width, height), length = shadowLength(light) * RIDGE_TALL, flat = Math.hypot(light.east, light.north);
+        if (length <= 0 || flat <= 0) continue;
+        const wayX = -light.east / flat, wayY = light.north / flat, strength = daylight(light.rise);
+        for (let along = 0.5; along <= length + 0.5; along += 0.5) {
+          const sx = Math.floor(x + 0.5 + wayX * along), sy = Math.floor(y + 0.5 + wayY * along);
+          if (sy < 0 || sy >= height) break;
+          const wx = ((sx % width) + width) % width;
+          if (frame.grass[sy * width + wx] & 4) continue;
+          cast[sy * width + wx] = Math.max(cast[sy * width + wx], strength * (1 - 0.4 * along / (length + 0.5)));
+        }
+      }
+    }
+  }
   const size = 2 * Math.ceil(radius * scale) + 1;  // in device pixels
   const pixelRadius = radius * scale;
   if (!globeLook || globeLook.size !== size || globeLook.tilt !== globeTilt) {
-    const longitude = new Float32Array(size * size), row = new Float32Array(size * size).fill(-1), light = new Float32Array(size * size);
+    const n = size * size;
+    const longitudeSin = new Float32Array(n), longitudeCos = new Float32Array(n), row = new Float32Array(n).fill(-1), facing = new Float32Array(n);
+    const latSin = new Float32Array(n), latCos = new Float32Array(n), longitude = new Float32Array(n);
     const c = Math.cos(globeTilt), sn = Math.sin(globeTilt), half = size / 2;
     for (let py = 0; py < size; ++py) {
       for (let px = 0; px < size; ++px) {
         const nx = (px + 0.5 - half) / pixelRadius, ny = -(py + 0.5 - half) / pixelRadius, rr = nx * nx + ny * ny;
         if (rr >= 1) continue;
         const nz = Math.sqrt(1 - rr), y1 = ny * c + nz * sn, z1 = -ny * sn + nz * c;  // tipped back upright
-        const at = py * size + px;
-        longitude[at] = Math.atan2(nx, z1);
-        row[at] = 0.5 - Math.asin(Math.max(-1, Math.min(1, y1))) / Math.PI;
-        light[at] = 0.35 + 0.65 * Math.max(0, -0.35 * nx + 0.45 * ny + 0.82 * nz);  // lit from the upper left, in front
+        const at = py * size + px, lon = Math.atan2(nx, z1), clamped = Math.max(-1, Math.min(1, y1));
+        longitude[at] = lon;
+        longitudeSin[at] = Math.sin(lon); longitudeCos[at] = Math.cos(lon);
+        row[at] = 0.5 - Math.asin(clamped) / Math.PI;
+        facing[at] = nz;
+        latSin[at] = clamped; latCos[at] = Math.sqrt(Math.max(0, 1 - clamped * clamped));
       }
     }
-    globeLook = { size, tilt: globeTilt, longitude, row, light };
+    globeLook = { size, tilt: globeTilt, longitude, longitudeSin, longitudeCos, row, facing, latSin, latCos };
   }
-  const ground = globeGround.getContext('2d').getImageData(0, 0, globeGround.width, globeGround.height).data;
-  const gw = globeGround.width, gh = globeGround.height;
-  if (globeFrame.width !== size) globeFrame.width = globeFrame.height = size;
+  const ground = globeGround.getContext('2d').getImageData(0, 0, gw, gh).data;
+  // Only the part of the disc in view is worked out: zoomed in, most of it lies outside.
+  const cx = view.w / 2, cy = view.h / 2, discLeft = Math.round(cx * scale) - (size - 1) / 2, discTop = Math.round(cy * scale) - (size - 1) / 2;
+  const seenX0 = Math.max(0, Math.floor(-discLeft)), seenX1 = Math.min(size, Math.ceil(view.w * scale - discLeft));
+  const seenY0 = Math.max(0, Math.floor(-discTop)), seenY1 = Math.min(size, Math.ceil(view.h * scale - discTop));
+  const seenW = Math.max(1, seenX1 - seenX0), seenH = Math.max(1, seenY1 - seenY0);
+  if (globeFrame.width !== seenW || globeFrame.height !== seenH) { globeFrame.width = seenW; globeFrame.height = seenH; }
   const fctx = globeFrame.getContext('2d');
-  const image = fctx.createImageData(size, size), out = image.data;
-  const turn = globeYaw / (2 * Math.PI);
-  for (let at = 0; at < size * size; ++at) {
+  const image = fctx.createImageData(seenW, seenH), out = image.data;
+  const turn = globeYaw / (2 * Math.PI), yawSin = Math.sin(globeYaw), yawCos = Math.cos(globeYaw);
+  for (let py = seenY0; py < seenY1; ++py) for (let px = seenX0; px < seenX1; ++px) {
+    const at = py * size + px, o = ((py - seenY0) * seenW + (px - seenX0)) * 4;
     const row = globeLook.row[at];
     if (row < 0) continue;
     let u = globeLook.longitude[at] / (2 * Math.PI) + 0.5 + turn;
     u -= Math.floor(u);
-    const from = (Math.min(gh - 1, Math.floor(row * gh)) * gw + Math.min(gw - 1, Math.floor(u * gw))) * 4, light = globeLook.light[at];
-    out[at * 4] = ground[from] * light;
-    out[at * 4 + 1] = ground[from + 1] * light;
-    out[at * 4 + 2] = ground[from + 2] * light;
-    out[at * 4 + 3] = 255;
+    const texel = Math.min(gh - 1, Math.floor(row * gh)) * gw + Math.min(gw - 1, Math.floor(u * gw)), from = texel * 4;
+    // Lit by the sun: how high it stands over this point, the land's slope there, and the shadows on it.
+    const sinLong = globeLook.longitudeSin[at] * yawCos + globeLook.longitudeCos[at] * yawSin, cosLong = globeLook.longitudeCos[at] * yawCos - globeLook.longitudeSin[at] * yawSin;
+    const sinLat = globeLook.latSin[at], cosLat = globeLook.latCos[at];
+    const sunHigh = sun.x * cosLat * sinLong + sun.y * sinLat + sun.z * cosLat * cosLong, day = daylight(sunHigh), glow = twilight(sunHigh);
+    let relief = 1;
+    if (slopeX) {
+      const east = sun.x * cosLong - sun.z * sinLong, north = -sun.x * sinLat * sinLong + sun.y * cosLat - sun.z * sinLat * cosLong;
+      const facingSun = Math.max(0.55, Math.min(1.4, 1 - 0.55 * (slopeX[texel] * east - slopeY[texel] * north)));  // a slope rising away from the sun faces it
+      relief = (1 + (facingSun - 1) * day) * rough[texel] * (1 - 0.34 * cast[Math.floor(Math.floor(texel / gw) / per) * width + Math.floor((texel % gw) / per)]);
+    }
+    const lit = (NIGHT_LIGHT + (1 - NIGHT_LIGHT) * day * (0.6 + 0.4 * Math.max(0, sunHigh))) * (0.8 + 0.2 * globeLook.facing[at]) * relief;
+    out[o] = ground[from] * lit * (1 + 0.35 * glow) + NIGHT_TINT[0] * (1 - day);
+    out[o + 1] = ground[from + 1] * lit * (1 + 0.08 * glow) + NIGHT_TINT[1] * (1 - day);
+    out[o + 2] = ground[from + 2] * lit * (1 - 0.15 * glow) + NIGHT_TINT[2] * (1 - day);
+    out[o + 3] = 255;
   }
   fctx.putImageData(image, 0, 0);
-  const cx = view.w / 2, cy = view.h / 2;
-  ctx.drawImage(globeFrame, cx - size / scale / 2, cy - size / scale / 2, size / scale, size / scale);
+  if (seenX1 > seenX0 && seenY1 > seenY0) ctx.drawImage(globeFrame, (discLeft + seenX0) / scale, (discTop + seenY0) / scale, seenW / scale, seenH / scale);
 
-  // Each square's Bitzkeys, stacked largest at the bottom, the stacks drawn from the back of the globe to the front.
+  // What stands on the globe, drawn from its back to its front: each square's Bitzkeys in rings round its largest,
+  // and close up, its rocks or scrub and what lies on it, each upright on the ground, leaning out with the globe, lit
+  // by the sun and casting its shadow on the ground away from it.
+  const c = Math.cos(globeTilt), sn = Math.sin(globeTilt);
+  const seen = (vx, vy, vz) => {  // a way in the map's frame, on the screen: turned, then tipped
+    const x = vx * yawCos - vz * yawSin, z = vx * yawSin + vz * yawCos;
+    return [x, -(vy * c - z * sn)];
+  };
+  const [sunScreenX, sunScreenY] = seen(sun.x, sun.y, sun.z);
+  const spot = (mapX, mapY) => {  // a point of the map, in squares: where on the screen, how near the front, its up, its ground's ways, and its light
+    const latitude = (0.5 - mapY / height) * Math.PI, longitude = (mapX / width - 0.5) * 2 * Math.PI;
+    const sinLat = Math.sin(latitude), cosLat = Math.cos(latitude), sinLong = Math.sin(longitude), cosLong = Math.cos(longitude);
+    const [x, down] = seen(cosLat * sinLong, sinLat, cosLat * cosLong), y = -down;
+    const depth = sinLat * sn + (cosLat * sinLong * yawSin + cosLat * cosLong * yawCos) * c;
+    if (depth < 0.08) return null;  // round the back, or too near the edge to see
+    const out = Math.hypot(x, y), upX = x, upY = -y - (1 - out), length = Math.hypot(upX, upY);  // straight up where it faces us
+    const [eastX, eastY] = seen(cosLong, 0, -sinLong), [northX, northY] = seen(-sinLat * sinLong, cosLat, -sinLat * cosLong);
+    return { x: cx + x * radius, y: cy - y * radius, depth, upX: upX / length, upY: upY / length, eastX, eastY, northX, northY, light: sunLight(sun, mapX, mapY, width, height) };
+  };
+  const canDim = 'filter' in ctx;
+  const stand = (at, foot, draw, alpha = 1) => {  // drawn about (0, 0), stood with its foot `foot` below that on the ground, dimmed by night
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const day = daylight(at.light.rise);
+    if (canDim && day < 0.999) ctx.filter = `brightness(${NIGHT_LIGHT + (1 - NIGHT_LIGHT) * day})`;
+    ctx.translate(at.x + at.upX * foot, at.y + at.upY * foot);
+    ctx.rotate(Math.atan2(at.upX, -at.upY));
+    draw();
+    ctx.restore();
+  };
+  const litWay = (at) => {  // the sun's way on a picture stood there
+    const turnBy = -Math.atan2(at.upX, -at.upY), cs = Math.cos(turnBy), ss = Math.sin(turnBy);
+    return lightWay(sunScreenX * cs - sunScreenY * ss, sunScreenX * ss + sunScreenY * cs);
+  };
+  const shadows = [];
+  const castShadow = (at, tall, wide) => {  // its shadow on the ground: `tall` and `wide`, from its foot away from the sun
+    const length = shadowLength(at.light) * tall, flat = Math.hypot(at.light.east, at.light.north);
+    if (length <= 0.5 || flat <= 0) return;
+    const awayEast = -at.light.east / flat, awayNorth = -at.light.north / flat;
+    shadows.push(capsule(at.x, at.y, at.x + (awayEast * at.eastX + awayNorth * at.northX) * length, at.y + (awayEast * at.eastY + awayNorth * at.northY) * length, wide / 2));
+  };
+  const things = [];  // [depth, kind (0 rock or bush, 1 what lies there, 2 Bitzkeys), x, y, spot, what]
   const squares = new Map();
   for (const agent of frame.agents) {
     if (agent.opacity <= 0) continue;
-    const key = agent.y * frame.width + agent.x;
+    const key = agent.y * width + agent.x;
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push(agent);
   }
-  const c = Math.cos(globeTilt), sn = Math.sin(globeTilt), stacks = [];
   for (const [key, members] of squares) {
-    const x = key % frame.width, y = Math.floor(key / frame.width);
-    const latitude = (0.5 - (y + 0.5) / frame.height) * Math.PI;
-    const longitude = ((x + 0.5) / frame.width - 0.5) * 2 * Math.PI - globeYaw;
-    const x1 = Math.cos(latitude) * Math.sin(longitude), y1 = Math.sin(latitude), z1 = Math.cos(latitude) * Math.cos(longitude);
-    const up = y1 * c - z1 * sn, depth = y1 * sn + z1 * c;
-    if (depth < 0.08) continue;  // round the back, or too near the edge to see
-    stacks.push({ depth, px: cx + x1 * radius, py: cy - up * radius, members });
+    const x = key % width, y = Math.floor(key / width), at = spot(x + 0.5, y + 0.5);
+    if (at) things.push([at.depth, 2, x, y, at, members]);
   }
-  stacks.sort((a, b) => a.depth - b.depth);
-  globeHits = [];
-  const [smallest, largest] = mapDotRadii(Math.PI * radius / frame.height);
-  const least = smallestShown(globeZoom, 0.5, GLOBE_ZOOM_MAX);
-  let drawn = 0, hidden = 0;
-  for (const stack of stacks) {
-    const members = stack.members.filter(agent => shownAt(agent, least)).sort((a, b) => b.size - a.size);
-    drawn += members.length;
-    hidden += stack.members.filter(agent => !shownAt(agent, least) && tooSmall(agent)).length;  // too small to see from this far out
-    const shrink = 0.55 + 0.45 * stack.depth;  // foreshortened toward the edge
-    let lift = 0;
-    for (const agent of members) {
-      const dot = Math.max(2, Math.round(dotRadius(agent.size, largest, smallest) * shrink));
-      drawBitzkey(ctx, agent, stack.px, stack.py - lift, dot, RING_WIDTH, agent.alive, agent.opacity);
-      if (agent.alive) globeHits.push([stack.px, stack.py - lift, dot + RING_WIDTH, agent.identifier]);  // drawn last, on top
-      if (agent.identifier === app.selectedId) drawReticle(ctx, stack.px, stack.py - lift, dot + RING_WIDTH + 3);
-      lift += Math.max(2, Math.round((dot + RING_WIDTH) * STACK_SPACING));  // the next above, its face clear
+  const near = (at) => at && at.x > -4 * cell && at.y > -4 * cell && at.x < view.w + 4 * cell && at.y < view.h + 4 * cell;
+  if (cell >= TEXTURE_FROM) {
+    for (let y = 0; y < height; ++y) {
+      for (let x = 0; x < width; ++x) {
+        if (!(frame.grass[y * width + x] & 12)) continue;
+        const at = spot(x + 0.5, y + 0.5);
+        if (near(at)) things.push([at.depth, 0, x, y, at, frame.grass[y * width + x] & 4]);
+      }
     }
   }
+  const fires = [];
+  for (const pile of frame.piles) {
+    const at = (thingsStand || pile.fire & 1) ? spot(pile.x + 0.5, pile.y + 0.5) : null;
+    if (!near(at)) continue;
+    if (pile.fire & 1) fires.push(at);
+    if (thingsStand) things.push([at.depth, 1, pile.x, pile.y, at, pile]);
+  }
+  things.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  globeHits = [];
+  const [smallest, largest] = mapDotRadii(cell);
+  const least = smallestShown(globeZoom, 0.5, GLOBE_ZOOM_MAX);
+  let drawn = 0, hidden = 0;
+  const placed = new Map();  // each square's Bitzkeys in their rings, laid on the ground, those further back first
+  for (const [depth, kind, x, y, at, what] of things) {
+    const shrink = 0.55 + 0.45 * depth;  // foreshortened toward the edge
+    if (kind === 0) {
+      const size = Math.max(3, cell * 0.8 * shrink);
+      castShadow(at, size * (what ? 0.8 : 0.6), size * 0.8);
+      continue;
+    }
+    if (kind === 1) {
+      const square = cell * shrink;
+      if ((what.fire >> 1 & 3) >= 2) castShadow(at, square * 0.7, square * 0.8);
+      else if (what.fire >> 1 & 3) castShadow(at, square * 0.3, square * 0.7);
+      else if (what.meat || what.fruit) castShadow(at, square * 0.2, square * 0.5);
+      continue;
+    }
+    const members = what.filter(agent => shownAt(agent, least)).sort((a, b) => b.size - a.size);
+    drawn += members.length;
+    hidden += what.filter(agent => !shownAt(agent, least) && tooSmall(agent)).length;  // too small to see from this far out
+    const reaches = members.map(agent => Math.max(2, Math.round(dotRadius(agent.size, largest, smallest) * shrink)) + RING_WIDTH);
+    const places = ringPlaces(reaches);
+    const acrossX = -at.upY, acrossY = at.upX;
+    const order = members.map((agent, index) => index).sort((a, b) => places[a][1] - places[b][1]);
+    const here = [];
+    for (const index of order) {
+      const [dx, dy] = places[index];
+      const base = { ...at, x: at.x + acrossX * dx - at.upX * dy * depth, y: at.y + acrossY * dx - at.upY * dy * depth };
+      here.push([members[index], base, reaches[index]]);
+      castShadow(base, reaches[index] * 2 * members[index].opacity, reaches[index] * 1.7);
+    }
+    placed.set(y * width + x, here);
+  }
+  if (shadows.length) {  // all the shadows at once, so where they cross the ground is no darker
+    const mask = shadowMask(view);
+    mask.ctx.fillStyle = 'rgb(0,0,0)';
+    for (const corners of shadows) {
+      mask.ctx.beginPath();
+      corners.forEach(([px, py], index) => mask.ctx[index ? 'lineTo' : 'moveTo'](px, py));
+      mask.ctx.closePath();
+      mask.ctx.fill();
+    }
+    ctx.save();
+    ctx.globalAlpha = SHADOW_ALPHA / 255;
+    ctx.drawImage(mask.canvas, 0, 0, view.w, view.h);
+    ctx.restore();
+  }
+  for (const agent of frame.agents) {  // the way each came this turn, faint, beneath them all
+    if (!agent.trail.length || !shownAt(agent, least)) continue;
+    const dot = dotRadius(agent.size, largest, smallest);
+    for (const [x, y] of agent.trail) {
+      const at = spot(x + 0.5, y + 0.5);
+      if (at) stand(at, dot + RING_WIDTH, () => drawBitzkey(ctx, agent, 0, 0, Math.max(2, Math.round(dot * (0.55 + 0.45 * at.depth))), RING_WIDTH, agent.alive, 1, litWay(at)), TRAIL_OPACITY);
+    }
+  }
+  const halos = [];
+  for (const [depth, kind, x, y, at, what] of things) {
+    const shrink = 0.55 + 0.45 * depth;
+    if (kind === 0) {
+      const size = Math.max(3, cell * 0.8 * shrink);
+      stand(at, size / 2, () => (what ? drawRock : drawBush)(ctx, 0, 0, size, x * 7 + y * 13));
+      continue;
+    }
+    if (kind === 1) {
+      const square = cell * shrink;
+      stand(at, square / 2, () => drawThings(ctx, what, 0, 0, square));
+      continue;
+    }
+    for (const [agent, base, reach] of placed.get(y * width + x) || []) {
+      const dot = reach - RING_WIDTH;
+      stand(base, reach, () => drawFigure(ctx, frame, agent, 0, 0, dot, 1, litWay(base)), agent.opacity);
+      const fx = base.x + base.upX * reach, fy = base.y + base.upY * reach;
+      halos.push([agent, fx, fy, dot]);
+      if (agent.alive) globeHits.push([fx, fy, reach, agent.identifier]);  // drawn last, on top
+    }
+  }
+  for (const at of fires) glowAt(ctx, at.x, at.y, Math.max(6, FIRE_GLOW * cell), FIRE_GLOW_STRENGTH * (1 - daylight(at.light.rise)));  // fires glow round them, by night
+  for (const [agent, fx, fy, dot] of halos) drawHalos(ctx, agent, fx, fy, dot);
   if (!drawn && hidden) sayTooFar(ctx, view);
 }
 

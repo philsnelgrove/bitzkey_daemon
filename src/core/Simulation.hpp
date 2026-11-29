@@ -1857,6 +1857,10 @@ struct Bitzkey {
     int order_hearers = 0;
     // A told place (see TOLD_MEMORY): the pile's kind (-1 none), its square, and the last turn it is remembered.
     int told_kind = -1, told_x = 0, told_y = 0, told_until = -1;
+    // Following a told place, measured only (see Simulation::settle_told): steps away when told, -1 when not followed
+    // (or told before the world was loaded), the nearest it has come since, and whether the place was a windfall.
+    int told_from = -1, told_closest = 0;
+    bool told_windfall = false;
     double influence_life = 0.0;
     int influence_moved = 0;
     // A message (see MESSAGE_UNITS): its units this turn, how many, and whether it stopped of its own choice; those of
@@ -2913,6 +2917,16 @@ public:
     struct WindfallTally {
         long long made = 0, gone = 0, found = 0, eaters = 0, told_eaters = 0, told = 0, told_of_windfalls = 0;
     };
+    // How told places ended, since the world was loaded: the hearer came within a step, the pile was gone first, the
+    // memory lapsed, it was told another place, or it died; the steps away when told and the nearest it came, summed;
+    // how many came nearer at all; and the same for told windfalls.
+    struct FollowTally {
+        long long ended = 0, arrived = 0, gone_first = 0, lapsed = 0, replaced = 0, died = 0, came_nearer = 0;
+        long long from_steps = 0, closest_steps = 0;
+        long long windfall_ended = 0, windfall_arrived = 0, windfall_came_nearer = 0;
+    };
+    const FollowTally& follow_tally() const { return follow_tally_; }
+    void settle_told();  // see FollowTally: each turn, how each told hearer has fared
     const WindfallTally& windfall_tally() const { return windfall_tally_; }
     std::size_t windfalls_lying() const { return windfalls_.size(); }
     bool safe_inside(const Bitzkey& animal) const { return animal.last_choice == Rest && under_cover(animal); }
@@ -3451,6 +3465,8 @@ private:
     };
     std::vector<Windfall> windfalls_;  // those still lying
     WindfallTally windfall_tally_;
+    FollowTally follow_tally_;
+    void end_told(Bitzkey& hearer, long long FollowTally::*why);
     std::unique_ptr<std::mutex> windfall_writing_ = std::make_unique<std::mutex>();
     void drop_windfall();    // see WINDFALL_DAYS
     void settle_windfalls();  // those eaten or spoilt away, counted

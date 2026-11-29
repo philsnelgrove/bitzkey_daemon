@@ -154,20 +154,23 @@ const LOOKS_KEPT = 20000, LOOK_SHADES = 8;
 const scaled = (colour, factor) => colour.map(value => Math.max(0, Math.min(255, Math.round(value * factor))));
 const mixed = (from, to, share) => from.map((value, c) => Math.round(value + (to[c] - value) * share));
 
-function drawChip(ctx, look, x, y, radius, ringWidth, alive) {
+function drawChip(ctx, look, x, y, radius, ringWidth, alive, light = -1) {
   const outer = radius + ringWidth;
   const edge = Math.max(ringWidth, Math.round(outer * CHIP_EDGE)), face = outer - edge, drop = Math.max(1, outer * 0.14);
   let dot = look.dot, ring = look.ring, outline = OUTLINE, social = look.social || [0, 0, 0];
   if (!alive) [dot, ring, outline, social] = [dot, ring, outline, social].map(c => scaled(c, 1 / 3));
   const icon = radius >= ICON_MIN_RADIUS;
-  // The shadow, softened at its edge.
-  const shadow = ctx.createRadialGradient(x + drop, y + drop, outer * 0.6, x + drop, y + drop, outer + 1 + outer * 0.35);
-  shadow.addColorStop(0, 'rgba(0,0,0,0.38)');
-  shadow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = shadow;
-  ctx.beginPath();
-  ctx.arc(x + drop, y + drop, outer + 1 + outer * 0.35, 0, Math.PI * 2);
-  ctx.fill();
+  // Lit from the top left, with its shadow softened at its edge; or from the way the sun lies, the world casting its shadow.
+  const way = light < 0 ? -0.75 * Math.PI : light * 2 * Math.PI / LIGHT_WAYS, lightX = Math.cos(way), lightY = Math.sin(way);
+  if (light < 0) {
+    const shadow = ctx.createRadialGradient(x + drop, y + drop, outer * 0.6, x + drop, y + drop, outer + 1 + outer * 0.35);
+    shadow.addColorStop(0, 'rgba(0,0,0,0.38)');
+    shadow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.arc(x + drop, y + drop, outer + 1 + outer * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // The edge, its inserts, the groove and the face.
   circle(ctx, x, y, outer, css(ring));
   if (outer >= 5) {
@@ -203,13 +206,13 @@ function drawChip(ctx, look, x, y, radius, ringWidth, alive) {
   ctx.beginPath();
   ctx.arc(x, y, outer, 0, Math.PI * 2);
   ctx.clip();
-  const light = ctx.createLinearGradient(x - outer, y - outer, x + outer, y + outer);
-  light.addColorStop(0, 'rgba(255,255,255,0.14)');
-  light.addColorStop(0.5, 'rgba(255,255,255,0)');
-  light.addColorStop(1, 'rgba(0,0,0,0.22)');
-  ctx.fillStyle = light;
+  const lit = ctx.createLinearGradient(x + lightX * outer, y + lightY * outer, x - lightX * outer, y - lightY * outer);
+  lit.addColorStop(0, 'rgba(255,255,255,0.14)');
+  lit.addColorStop(0.5, 'rgba(255,255,255,0)');
+  lit.addColorStop(1, 'rgba(0,0,0,0.22)');
+  ctx.fillStyle = lit;
   ctx.fillRect(x - outer, y - outer, 2 * outer, 2 * outer);
-  const shineX = x - outer * 0.35, shineY = y - outer * 0.42, shine = ctx.createRadialGradient(shineX, shineY, 0, shineX, shineY, outer * 0.55);
+  const shineX = x + lightX * outer * 0.5, shineY = y + lightY * outer * 0.55, shine = ctx.createRadialGradient(shineX, shineY, 0, shineX, shineY, outer * 0.55);
   shine.addColorStop(0, `rgba(255,255,255,${alive ? 0.42 : 0.15})`);
   shine.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = shine;
@@ -225,14 +228,14 @@ function drawChip(ctx, look, x, y, radius, ringWidth, alive) {
   }
 }
 
-export function drawBitzkey(ctx, look, x, y, radius, ringWidth = RING_WIDTH, alive = true, opacity = 1) {
+export function drawBitzkey(ctx, look, x, y, radius, ringWidth = RING_WIDTH, alive = true, opacity = 1, light = -1) {
   if (opacity <= 0) return;
   look = { ...look, dot: shownColour(look.dot), ring: shownColour(look.ring), social: shownColour(look.social) };
   const scale = window.devicePixelRatio || 1;
   // Each look drawn is kept, up to LOOKS_KEPT, the least recently drawn let go first: its colours to within
   // LOOK_SHADES of each channel, so the nearly alike, as most Bitzkeys are, share one.
   const shades = [look.dot, look.ring, look.social].map((colour) => colour.map((channel) => Math.floor(channel / LOOK_SHADES)).join(','));
-  const key = `${shades.join('|')}|${look.species}|${radius}|${ringWidth}|${alive}|${scale}`;
+  const key = `${shades.join('|')}|${look.species}|${radius}|${ringWidth}|${alive}|${scale}|${light}`;
   let chip = chips.get(key);
   if (chip) chips.delete(key);  // put back below, as the most recently drawn
   else {
@@ -243,7 +246,7 @@ export function drawBitzkey(ctx, look, x, y, radius, ringWidth = RING_WIDTH, ali
     chip.reach = reach;
     const own = chip.getContext('2d');
     own.scale(scale, scale);
-    drawChip(own, look, reach, reach, radius, ringWidth, alive);
+    drawChip(own, look, reach, reach, radius, ringWidth, alive, light);
   }
   chips.set(key, chip);
   ctx.save();
@@ -669,4 +672,104 @@ export function drawMarks(ctx, x, y, reach, { hide = 0, herd = null, leader = nu
     spots.leader = { x: lx - small - 2, y: ly - small - 2, w: 2 * small + 4, h: 2 * small + 4 };
   }
   return spots;
+}
+
+// Where each of a square's Bitzkeys goes, as offsets from its centre, for their reaches (dot and ring) largest first:
+// the largest at the centre, the rest in rings round it by size, `gap` pixels apart, so none covers another. Rings
+// spill past the square when it is crowded.
+export function ringPlaces(reaches, gap = 1) {
+  const places = reaches.map(() => [0, 0]);
+  const width = (index, radius) => 2 * Math.asin(Math.min(1, (reaches[index] + gap / 2) / radius));
+  let next = 1, inner = reaches.length ? reaches[0] : 0;
+  while (next < reaches.length) {
+    const radius = inner + gap + reaches[next];
+    let used = 0, end = next;
+    while (end < reaches.length) {
+      const need = width(end, radius);
+      if (end > next && used + need > 2 * Math.PI + 1e-9) break;
+      used += need;
+      ++end;
+    }
+    const spare = Math.max(0, 2 * Math.PI - used) / (end - next);
+    let at = -Math.PI / 2;  // from the top, clockwise
+    for (let index = next; index < end; ++index) {
+      const need = width(index, radius), middle = at + need / 2;
+      places[index] = [radius * Math.cos(middle), radius * Math.sin(middle)];
+      at += need + spare;
+    }
+    inner = radius + reaches[next];
+    next = end;
+  }
+  return places;
+}
+
+// Terrain standing on the globe, close up: a rock for a ridge, a bush for a thicket, `size` across, its foot at (cx, cy + size / 2).
+export function drawRock(ctx, cx, cy, size, variant) {
+  const lean = (variant % 3 - 1) * 0.06;
+  const shape = (points, colour) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    points.forEach(([x, y], index) => ctx[index ? 'lineTo' : 'moveTo'](cx + (x + lean * (0.5 - y)) * size, cy + y * size));
+    ctx.closePath();
+    ctx.fill();
+  };
+  shape([[-0.48, 0.5], [-0.34, 0.02], [-0.06, -0.38], [0.22, -0.2], [0.42, 0.12], [0.48, 0.5]], 'rgb(112,102,92)');
+  shape([[-0.34, 0.02], [-0.06, -0.38], [0, 0.1], [-0.3, 0.42]], 'rgb(168,156,140)');  // its lit face
+  shape([[0.22, -0.2], [0.42, 0.12], [0.48, 0.5], [0.2, 0.5]], 'rgb(78,70,64)');  // its shaded face
+}
+
+export function drawBush(ctx, cx, cy, size, variant) {
+  const shift = (variant % 3 - 1) * 0.05;
+  const ball = (x, y, r, colour) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.arc(cx + (x + shift) * size, cy + y * size, Math.max(1, r * size), 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ball(-0.22, 0.22, 0.26, 'rgb(30,74,36)');
+  ball(0.22, 0.24, 0.25, 'rgb(30,74,36)');
+  ball(0, -0.02, 0.32, 'rgb(40,96,44)');
+  ball(-0.1, -0.12, 0.14, 'rgb(74,132,66)');  // lit from the upper left
+}
+
+// `light` in drawBitzkey, 0 to LIGHT_WAYS - 1, is the way the sun lies on the screen, clockwise from the east; -1, as
+// in portraits, lights it from the top left with a soft shadow painted below.
+export const LIGHT_WAYS = 8;
+export function lightWay(screenX, screenY) {
+  if (!screenX && !screenY) return -1;
+  const way = Math.round(Math.atan2(screenY, screenX) / (2 * Math.PI) * LIGHT_WAYS);
+  return ((way % LIGHT_WAYS) + LIGHT_WAYS) % LIGHT_WAYS;
+}
+
+// The sun, as the desktop version has it: over the middle of the day's half of the map, gliding west a day's width
+// each day length of turns (`turn` may fall between turns), over the equator in the mild seasons, south of it in the
+// northern winter and north in the southern, up to SUN_TILT. Its way in the globe's frame: x east at the map's middle
+// column, y toward the north pole, z out of the map's middle.
+export const SUN_TILT = 23.4 * Math.PI / 180, SHADOW_LONGEST = 4;
+export function sunAt(turn, width, dayLength, yearLength) {
+  if (width <= 0 || dayLength <= 0) return { x: 0, y: 0, z: 1 };
+  let noon = (-(turn % dayLength) * width / dayLength + 0.75 * width) % width;
+  if (noon < 0) noon += width;
+  const phase = yearLength > 0 ? (turn % yearLength) / yearLength : 0.125;
+  const tilt = -SUN_TILT * Math.sin(2 * Math.PI * (phase - 0.125)), longitude = (noon / width - 0.5) * 2 * Math.PI;
+  return { x: Math.cos(tilt) * Math.sin(longitude), y: Math.sin(tilt), z: Math.cos(tilt) * Math.cos(longitude) };
+}
+// The sun seen from a point of the map (in squares): the sine of its height, and its way along the ground east and north.
+export function sunLight(sun, mapX, mapY, width, height) {
+  const latitude = (0.5 - mapY / height) * Math.PI, longitude = (mapX / width - 0.5) * 2 * Math.PI;
+  const sinLat = Math.sin(latitude), cosLat = Math.cos(latitude), sinLong = Math.sin(longitude), cosLong = Math.cos(longitude);
+  return {
+    rise: sun.x * cosLat * sinLong + sun.y * sinLat + sun.z * cosLat * cosLong,
+    east: sun.x * cosLong - sun.z * sinLong,
+    north: -sun.x * sinLat * sinLong + sun.y * cosLat - sun.z * sinLat * cosLong,
+  };
+}
+export function daylight(rise) {  // 0 by night to 1 by day, through the twilight
+  const t = Math.max(0, Math.min(1, (rise + 0.1) / 0.22));
+  return t * t * (3 - 2 * t);
+}
+export const twilight = rise => Math.max(0, Math.min(1, 1 - Math.abs(rise - 0.02) / 0.14));  // the glow of dawn and dusk
+export function shadowLength(light) {  // how long a shadow falls for each unit of height
+  if (light.rise <= 0.02) return 0;
+  return Math.min(SHADOW_LONGEST, Math.hypot(light.east, light.north) / light.rise);
 }

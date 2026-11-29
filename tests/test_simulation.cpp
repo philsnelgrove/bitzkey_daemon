@@ -6571,6 +6571,41 @@ TEST_CASE("windfalls fall only deep in a thicket, and none with no thicket") {
     WINDFALL_DAYS = days;
 }
 
+TEST_CASE("following a told place: arriving, the pile gone first and forgetting are each tallied, with how near it came") {
+    Simulation simulation = world();
+    Bitzkey& comer = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 2, 5);
+    Bitzkey& loser = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 2, 8);
+    Bitzkey& forgetter = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 2, 10);
+    simulation.index_cells();
+    simulation.add_to_pile(8, 5, FruitPile, 5);
+    simulation.add_to_pile(9, 10, FruitPile, 5);
+    for (Bitzkey* hearer : {&comer, &loser, &forgetter}) {
+        hearer->told_kind = FruitPile;
+        hearer->told_until = simulation.turn() + 3;
+        hearer->told_closest = hearer->told_from = 6;
+    }
+    comer.told_x = 8;
+    comer.told_y = 5;
+    loser.told_x = 8;
+    loser.told_y = 8;  // no pile there
+    forgetter.told_x = 9;
+    forgetter.told_y = 10;
+    forgetter.told_until = simulation.turn() - 1;
+    comer.x = 7;
+    simulation.settle_told();
+    const Simulation::FollowTally& tally = simulation.follow_tally();
+    CHECK(tally.ended == 3);
+    CHECK(tally.arrived == 1);
+    CHECK(tally.gone_first == 1);
+    CHECK(tally.lapsed == 1);
+    CHECK(tally.came_nearer == 1);
+    CHECK(tally.from_steps == 18);
+    CHECK(tally.closest_steps == 13);
+    CHECK(comer.told_from == -1);
+    simulation.settle_told();
+    CHECK(tally.ended == 3);
+}
+
 TEST_CASE("order agreement: a hearer's agreement with its habit of hearing is credited to its caller it heard, felt and taught, either way") {
     Simulation simulation = world();
     Bitzkey& caller = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 5, 5);
