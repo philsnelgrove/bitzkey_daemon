@@ -2451,5 +2451,17 @@
 "Message units": "消息单位",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "呼唤在其词之后可继续的最多单位（声音或整词），每个都在知道前文后选择；0为无",
 "Order sample": "语序抽样",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "听到两个及以上单位的听者中，以颠倒顺序再思考一次的比例，用以衡量语序是否重要"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "听到两个及以上单位的听者中，以颠倒顺序再思考一次的比例，用以衡量语序是否重要",
+"Listener intent reward": "听从奖励",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "听者的行为符合呼叫者意图时获得的奖励：按双方的社交性和智力以及呼叫者对它的敬重缩放；0表示无",
+"Attend regard": "因敬重而关注",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "听到它敬重者的呼叫时，动物以额外概率关注该呼叫者：此值乘以它对呼叫者的敬重乘以它的社交性；0表示无",
+"Social scale": "社交倍率",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "每次呼叫互动的奖励乘以此值再乘以每一方的社交性和智力：中等的一对为1，社交而聪明的动物更多，迟钝的独行者更少；0表示无",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "每次呼叫互动的奖励乘以此值再乘以每一方的社交性和智力：中等的一对为1，社交而聪明的动物更多，迟钝的独行者更少",
+"Listener intent regard": "听从敬重",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "听从奖励乘以1加此值乘以听者对呼叫者的敬重：无敬重时1倍，完全敬重时最多1加此值倍；0表示无",
+"Call price": "呼叫代价",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "每次呼叫少教多少，以及敬重呼叫者却不照其所愿行事的听者按其敬重感到多少痛苦；只是感受，不以饥饿支付；0表示无",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "按其智力每一点的概率，看见所听到的同类呼叫者的动物理解其意思：学会在呼叫者呼叫之处发出该呼叫，并在听到时学会呼叫者随后做了什么、想要什么以及指向了什么；0表示无"
 }

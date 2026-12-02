@@ -2451,5 +2451,17 @@
 "Message units": "संदेश इकाइयाँ",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "अधिकतम इकाइयाँ (ध्वनियाँ, या पूरे शब्द) जिनसे पुकार अपने शब्दों के बाद आगे बढ़ सकती है, हर एक पिछले को जानकर चुनी; 0 कोई नहीं",
 "Order sample": "क्रम नमूना",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "दो या अधिक इकाइयाँ सुनने वालों का भाग जिन्हें उल्टे क्रम से फिर सोचा जाता है, यह मापने को कि क्रम मायने रखता है"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "दो या अधिक इकाइयाँ सुनने वालों का भाग जिन्हें उल्टे क्रम से फिर सोचा जाता है, यह मापने को कि क्रम मायने रखता है",
+"Listener intent reward": "सुनने का इनाम",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "सुनने वाले को कितना इनाम मिलता है जब उसके काम पुकारने वाले की मंशा से मेल खाते हैं: दोनों की मिलनसारिता और बुद्धि और पुकारने वाले के उसके प्रति आदर के अनुसार; 0 यानी कोई नहीं",
+"Attend regard": "आदर से ध्यान",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "जिसका वह आदर करता है उसकी पुकार सुनकर, जानवर अतिरिक्त संभावना से उस पर ध्यान देता है: यह गुणा पुकारने वाले के प्रति उसका आदर गुणा उसकी मिलनसारिता; 0 यानी कोई नहीं",
+"Social scale": "सामाजिक पैमाना",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "पुकार का हर इनाम इससे गुणा हर पक्ष की मिलनसारिता और बुद्धि से गुणा होता है: औसत जोड़ी के लिए 1, मिलनसार चतुर जानवरों के लिए अधिक, सुस्त अकेलों के लिए कम; 0 यानी कोई नहीं",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "पुकार का हर इनाम इससे गुणा हर पक्ष की मिलनसारिता और बुद्धि से गुणा होता है: औसत जोड़ी के लिए 1, मिलनसार चतुर जानवरों के लिए अधिक, सुस्त अकेलों के लिए कम",
+"Listener intent regard": "सुनने में आदर",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "सुनने का इनाम 1 जमा यह गुणा पुकारने वाले के प्रति सुनने वाले के आदर से गुणा होता है: बिना आदर 1 गुना, पूरे आदर पर 1 जमा यह तक; 0 यानी कोई नहीं",
+"Call price": "पुकार की कीमत",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "हर पुकार कितनी कम सिखाई जाती है, और जो सुनने वाला पुकारने वाले का आदर करता है पर उसकी चाही बात नहीं करता उसे आदर के अनुसार कितना दुख होता है; महसूस होता है, भूख में नहीं चुकाया जाता; 0 यानी कोई नहीं",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "उसकी बुद्धि के हर अंक पर संभावना कि जो अपनी जाति के सुने गए पुकारने वाले को देखता है वह समझ ले कि उसका क्या मतलब था: वह वह पुकार वहाँ करना सीखता है जहाँ पुकारने वाले ने की, और सुनकर, कि उसने फिर क्या किया, क्या चाहा और किस ओर इशारा किया; 0 यानी कोई नहीं"
 }

@@ -810,6 +810,14 @@ inline double ECHO = 0.0;  // 2 until 3.224: on the call bench it halved what ca
 // taught INTENT times the share of its hearers who then did that. Which sounds ask for what is left to them. 0 for none.
 inline double INTENT = 1.0;
 inline double WISH_LEARNING = 1.0;
+// Listener intent: a hearer whose own deeds match its caller's intent is rewarded, at LISTEN_INTENT,
+// scaled by both parties' sociability and intelligence and the caller's regard for it. The listener learns
+// that heeding a call pays. 0 for none.
+inline double LISTEN_INTENT = 0.1;
+// Listener intent regard: a listener who heeds a caller's intent is rewarded
+// extra, at LISTEN_INTENT times their regard for the caller, from 1x (no regard)
+// up to 1 + this times (full regard). 0 for none.
+inline double LISTEN_INTENT_REGARD = 1.0;
 // Pointing: as it calls, a caller points at one of the 21 outside things it foresees (the Point outputs, by their odds,
 // as it picks a sound), and those who hear it as their loudest sense where to look, how close the thing pointed at is to
 // them, but not what it is. When they next choose, how much less surprised by that thing they are than as they heard it
@@ -838,6 +846,16 @@ inline double WATCHED_REPEAT = 1.0;
 // unbidden, its own choice passed over and untaught, with chance KNOWN_ATTEND times its sociability; strangers it
 // still chooses whether to heed. 0 for off.
 inline double KNOWN_ATTEND = 1.0;
+// Attend regard: hearing a call from one it regards, an animal attends to that caller with extra
+// chance, ATTEND_REGARD times its regard for the caller times its sociability. The more it holds
+// the caller, the more likely it turns to hear. 0 for none.
+inline double ATTEND_REGARD = 0.5;
+// Social scale: every call interaction reward is multiplied by this times each party's sociability
+// and intelligence. 1 for the middling pair; more for sociable clever animals, less for dull loners.
+inline double SOCIAL_SCALE = 1.0;
+// Call price: each call is taught this much less, times SOCIAL_SCALE, and a hearer that regards its caller but does not
+// do what it wanted feels this times its regard, its care and the pair's scale as a pain. Felt only: hunger is CALL_COST's.
+inline double CALL_PRICE = 0.5;
 // The arena, for experiments only (both 0, off, in any ordinary world): an animal senses only the first ARENA_THINGS of
 // the outside things in ARENA_ORDER (grass, plant, herd, then threat, then the rest as listed), the rest read as none;
 // and with chance ARENA_BLIND one that heard a call senses none of them that turn, so the call is all it has to go by.
@@ -1184,8 +1202,9 @@ inline double WATCH_LEARNING = 0.25;
 inline double CHILD_CALL_LEARNING = 1.0;
 // Body language: one that sees the caller of its kind it hears may read what it meant, a chance of BODY_LANGUAGE for
 // each point of its intellect (none at 0): it learns, as a child its parent's call, to make that call where the caller
-// made it and, hearing it, what the caller then did. Unseen, or not read, a call is only what its own turns teach it.
-inline double BODY_LANGUAGE = 0.1;
+// made it and, hearing it, what the caller then did, what the caller wanted (its intent), and what the caller pointed
+// at. Unseen, or not read, a call is only what its own turns teach it.
+inline double BODY_LANGUAGE = 0.6;
 inline double ELDER_COMFORT = 0.5;
 inline int ELDER_REACH = 3;
 inline double FOLLOW_SAFETY = 0.5;
@@ -1885,6 +1904,7 @@ struct Bitzkey {
     int held_intent = -1;
     unsigned wishes_done = 0;
     int intent_met = 0;
+    double intent_scale_sum = 0.0;  // sum of social_intel_scale over listeners who met its intent
     double wish_advantage = 0.0;
     bool wish_judged = false;
     // Pointing: the thing it pointed at as it last called (-1 none) and the turn, and the same of the call before (a

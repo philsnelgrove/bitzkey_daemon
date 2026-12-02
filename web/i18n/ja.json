@@ -2451,5 +2451,17 @@
 "Message units": "伝言の単位",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "呼び声が言葉の後に続けられる単位（音、または丸ごとの言葉）の最大数。それぞれ前を知って選ぶ。0で無し",
 "Order sample": "語順の標本",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "2単位以上を聞いた聞き手のうち、単位を逆順にしてもう一度考える割合。語順が重要か測るため"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "2単位以上を聞いた聞き手のうち、単位を逆順にしてもう一度考える割合。語順が重要か測るため",
+"Listener intent reward": "聞き従う報酬",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "聞き手の行いが呼び手の意図に合ったときの報酬の大きさ：双方の社交性と知性、および呼び手の聞き手への敬意で増減；0でなし",
+"Attend regard": "敬意による注意",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "敬う相手の呼び声を聞くと、その呼び手に注意を向ける確率が上がる：この値×呼び手への敬意×自分の社交性；0でなし",
+"Social scale": "社会的倍率",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "呼び声によるすべての報酬にこの値と双方の社交性・知性を掛ける：平均的な二頭で1、社交的で賢い動物ほど大きく、鈍い一匹狼ほど小さい；0でなし",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "呼び声によるすべての報酬にこの値と双方の社交性・知性を掛ける：平均的な二頭で1、社交的で賢い動物ほど大きく、鈍い一匹狼ほど小さい",
+"Listener intent regard": "聞き従う敬意",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "聞き従う報酬に1＋この値×聞き手の呼び手への敬意を掛ける：敬意なしで1倍、敬意最大で1＋この値倍まで；0でなし",
+"Call price": "呼び声の代価",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "各呼び声がどれだけ少なく教えられるか、また呼び手を敬いながら望みに従わない聞き手が敬意に応じてどれだけ苦しむか；感じるだけで空腹では払わない；0でなし",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "知性1点ごとの確率で、聞いた同種の呼び手を見る者がその意味を理解する：呼び手が呼んだ場所でその呼び声を出すこと、聞いたときに呼び手がその後したこと、望んだこと、指したものを学ぶ；0でなし"
 }

@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 627 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 632 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 627 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (298 rules)
+6. [Mind](#6-mind) (303 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -2020,6 +2020,30 @@ How much a caller learns what it wants of those who hear it: each deed they then
 
 Default **1**; from 0 to 2, in steps of 0.05.
 
+#### 6.55.2 Listener intent reward (`LISTEN_INTENT`)
+
+How much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none.
+
+Default **0.1**; from 0 to 2, in steps of 0.05.
+
+#### 6.55.3 Call price (`CALL_PRICE`)
+
+How much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none.
+
+Default **0.5**; from 0 to 2, in steps of 0.05.
+
+#### 6.55.4 Social scale (`SOCIAL_SCALE`)
+
+Every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners.
+
+Default **1**; from 0 to 2, in steps of 0.05.
+
+#### 6.55.5 Listener intent regard (`LISTEN_INTENT_REGARD`)
+
+Listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none.
+
+Default **1**; from 0 to 9, in steps of 0.05.
+
 ### 6.56 Pointing (`POINTING`)
 
 How much a caller learns what to point at as it calls: those who hear it sense how close the thing it points at is to them, not what it is, and each thing is valued by how much less surprised by it they then were, as a share of its learning; 0 for none.
@@ -2067,6 +2091,12 @@ Default **1**; from 0 to 1, in steps of 1.
 When one it knows (an acquaintance, a parent or its young) calls or points, an animal attends unbidden, with this chance times its sociability; strangers it still chooses whether to heed; 0 for off.
 
 Default **1**; from 0 to 1, in steps of 0.01.
+
+#### 6.59.1 Attend regard (`ATTEND_REGARD`)
+
+Hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none.
+
+Default **0.5**; from 0 to 1, in steps of 0.01.
 
 ### 6.60 Arena things (`ARENA_THINGS`)
 
@@ -2322,9 +2352,9 @@ Default **1**; from 0 to 2, in steps of 0.05.
 
 ### 6.78 Body language (`BODY_LANGUAGE`)
 
-Chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did; 0 for none.
+Chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none.
 
-Default **0.1**; from 0 to 0.2, in steps of 0.01.
+Default **0.6**; from 0 to 1, in steps of 0.01.
 
 #### 6.78.1 Elder comfort (`ELDER_COMFORT`)
 
@@ -2732,7 +2762,7 @@ Default **24**; from 0 to 300, in steps of 1.
 
 Days, on average, between windfalls (a fruiting tree or a carcass) somewhere on the land, where none sees them; 0: none.
 
-Default **7**; from 0 to 100, in steps of 0.5.
+Default **90**; from 0 to 100, in steps of 0.5.
 
 #### 7.4.1 Windfall fruit (`WINDFALL_FRUIT`)
 

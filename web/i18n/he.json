@@ -2451,5 +2451,17 @@
 "Message units": "יחידות הודעה",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "מרב היחידות (צלילים, או מילים שלמות) שקריאה יכולה להמשיך בהן אחרי מילותיה, כל אחת נבחרת בידיעת הקודם; 0 לאף אחת",
 "Order sample": "מדגם סדר",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "חלק משומעי שתי יחידות או יותר הנחשבים שוב עם היחידות בסדר הפוך, כדי למדוד אם הסדר משנה"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "חלק משומעי שתי יחידות או יותר הנחשבים שוב עם היחידות בסדר הפוך, כדי למדוד אם הסדר משנה",
+"Listener intent reward": "תגמול על היענות",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "כמה מתוגמל שומע כשמעשיו תואמים את כוונת הקורא: לפי החברותיות והתבונה של שניהם וההערכה של הקורא אליו; 0 ללא",
+"Attend regard": "קשב מתוך הערכה",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "בשומעו קריאה ממי שהוא מעריך, בעל חיים מקשיב לקורא בסיכוי נוסף: זה כפול הערכתו לקורא כפול חברותיותו; 0 ללא",
+"Social scale": "קנה מידה חברתי",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "כל תגמול מקריאה מוכפל בזה כפול החברותיות והתבונה של כל צד: 1 לזוג ממוצע, יותר לבעלי חיים חברותיים ונבונים, פחות לבודדים קהים; 0 ללא",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "כל תגמול מקריאה מוכפל בזה כפול החברותיות והתבונה של כל צד: 1 לזוג ממוצע, יותר לבעלי חיים חברותיים ונבונים, פחות לבודדים קהים",
+"Listener intent regard": "הערכה בהיענות",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "התגמול על היענות מוכפל ב-1 ועוד זה כפול הערכת השומע לקורא: פי 1 ללא הערכה, עד 1 ועוד זה בהערכה מלאה; 0 ללא",
+"Call price": "מחיר קריאה",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "בכמה פחות כל קריאה נלמדת, וכמה כואב, לפי הערכתו, לשומע שמעריך את הקורא אך אינו עושה את מה שרצה; מורגש, לא משולם ברעב; 0 ללא",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "סיכוי, לכל נקודת תבונה, שמי שרואה את הקורא מבני מינו שהוא שומע יבין למה התכוון: לומד לקרוא כך היכן שהקורא קרא, ובשומעו, מה הקורא עשה אחר כך, מה רצה ועל מה הצביע; 0 ללא"
 }

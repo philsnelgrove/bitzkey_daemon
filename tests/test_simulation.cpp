@@ -6503,7 +6503,7 @@ TEST_CASE("influence: deafened senses hear nothing; a call that moved a hearer i
     simulation.credit_callers({&caller, &hearer}, {0.0, 0.0});
     CHECK(caller.influence_hearers == 1);
     CHECK(caller.influence_credit == doctest::Approx(0.4));
-    CHECK(caller.reward == doctest::Approx(INFLUENCE_JOY * 0.4 * caller.feeling(Sociability) * caller.value(TalkValue)));
+    CHECK(caller.reward == doctest::Approx(INFLUENCE_JOY * 0.4 * SOCIAL_SCALE * (0.5 + hearer.feeling(Sociability)) * (0.5 + caller.feeling(Sociability)) * (0.5 + hearer.intelligence()) * (0.5 + caller.intelligence()) * caller.value(TalkValue)));
     CHECK(simulation.influence_tally()[static_cast<std::size_t>(Species::Omnivore)].moved == 1);
     hearer.influence_turn = now - 5;  // a choice it made before: nothing
     simulation.credit_callers({&caller, &hearer}, {0.0, 0.0});
@@ -6622,7 +6622,7 @@ TEST_CASE("order agreement: a hearer's agreement with its habit of hearing is cr
     simulation.credit_callers({&caller, &hearer}, {0.0, 0.0});
     CHECK(caller.order_hearers == 1);
     CHECK(caller.order_credit == doctest::Approx(-0.5));
-    CHECK(caller.reward == doctest::Approx(ORDER_JOY * -0.5 * caller.feeling(Sociability) * caller.value(TalkValue)));
+    CHECK(caller.reward == doctest::Approx(ORDER_JOY * -0.5 * SOCIAL_SCALE * (0.5 + hearer.feeling(Sociability)) * (0.5 + caller.feeling(Sociability)) * (0.5 + hearer.intelligence()) * (0.5 + caller.intelligence()) * caller.value(TalkValue)));
     hearer.order_from = caller.identifier + 1;  // heard from another: nothing to this one
     simulation.credit_callers({&caller, &hearer}, {0.0, 0.0});
     CHECK(caller.order_credit == 0.0);

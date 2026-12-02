@@ -2557,9 +2557,10 @@ void Simulation::settle_call(Bitzkey& agent) {
     const double rate = learning_rate(agent);
     if (rate <= 0 || !agent.brain) return;
     double target = agent.held_call_target;
+    if (CALL_PRICE > 0) target -= CALL_PRICE * SOCIAL_SCALE;  // the price of calling, felt as a lesson (see CALL_PRICE)
     if (relieved) target += NAMING_RELIEF;
     if (agent.call_listeners > 0) target += CALL_EMPATHY * agent.feeling(Empathy) * agent.call_credit / agent.call_listeners;
-    if (agent.call_listeners > 0 && agent.held_intent >= 0) target += INTENT * agent.intent_met / static_cast<double>(agent.call_listeners);
+    if (agent.call_listeners > 0 && agent.held_intent >= 0) target += INTENT * agent.intent_scale_sum * SOCIAL_SCALE / static_cast<double>(agent.call_listeners);
     if (agent.arena_listeners > 0) target += ARENA_PAYOFF * agent.arena_credit / agent.arena_listeners;
     target += INFLUENCE_LESSON * agent.influence_credit;  // how far it moved its hearers (see INFLUENCE_JOY)
     target += ORDER_LESSON * agent.order_credit;  // said as its hearers are used to hearing (see ORDER_JOY)
@@ -2605,6 +2606,13 @@ namespace {
 // What two minds bring to a word learnt between them (the user's idea): each one's intellect, 0..7, at least 1, multiplied.
 double minds_met(const Bitzkey& listener, const Bitzkey& speaker) {
     return static_cast<double>(std::max(1, static_cast<int>(listener.mind[Intellect]))) * std::max(1, static_cast<int>(speaker.mind[Intellect]));
+}
+// How much a call's pay is worth to a pair: each party's sociability (a half plus its trait) and
+// intelligence (a half plus its share), multiplied. 1 for middling pair, up to 4 for two extremes,
+// down to 1/16 for two zeros. The more sociable and clever each is, the more a call means.
+double social_intel_scale(const Bitzkey& a, const Bitzkey& b) {
+    return (0.5 + a.feeling(Sociability)) * (0.5 + b.feeling(Sociability)) *
+           (0.5 + a.intelligence()) * (0.5 + b.intelligence());
 }
 }  // namespace
 
@@ -2733,6 +2741,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         agent->order_hearers = 0;
         agent->wishes_done = 0;
         agent->intent_met = 0;
+        agent->intent_scale_sum = 0.0;
         agent->wish_judged = wishing && agent->call_held && agent->has_last_senses && agent->chosen_turn == turn_ - 1;
         agent->wish_advantage = agent->wish_judged ? targets[index] - agent->chosen_value : 0.0;
     }
@@ -2750,7 +2759,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             caller->influence_credit += moved;
             caller->influence_life += moved;
             caller->influence_moved += moved > 0.05;
-            caller->reward += INFLUENCE_JOY * moved * caller->feeling(Sociability) * caller->value(TalkValue);
+            caller->reward += INFLUENCE_JOY * moved * SOCIAL_SCALE * social_intel_scale(listener, *caller) * caller->value(TalkValue);
             InfluenceTally& tally = influence_tally_[static_cast<std::size_t>(caller->species)];
             ++tally.credited;
             tally.moved += moved > 0.05;
@@ -2768,7 +2777,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             caller->order_hearers < INFLUENCE_HEARERS) {
             ++caller->order_hearers;
             caller->order_credit += listener.order_agreed;
-            caller->reward += ORDER_JOY * listener.order_agreed * caller->feeling(Sociability) * caller->value(TalkValue);
+            caller->reward += ORDER_JOY * listener.order_agreed * SOCIAL_SCALE * social_intel_scale(listener, *caller) * caller->value(TalkValue);
             MessageTally& tally = message_tally_[static_cast<std::size_t>(caller->species)];
             ++tally.agree_credited;
             tally.agree_credit += listener.order_agreed;
@@ -2779,7 +2788,8 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             ++caller->arena_listeners;
         }
         const double care = family(*caller, listener) ? 1.0 : std::max(0.25, regard_for(*caller, listener));
-        if (CALL_EMPATHY > 0) caller->call_credit += care * (targets[index] - listener.chosen_value);
+        const double scale = SOCIAL_SCALE * social_intel_scale(listener, *caller);
+        if (CALL_EMPATHY > 0) caller->call_credit += care * scale * (targets[index] - listener.chosen_value);
         ++caller->call_listeners;
         if (!wishing) continue;
         const unsigned deeds = deeds_of(listener, *caller);
@@ -2787,7 +2797,19 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         if (caller->held_intent < 0) continue;
         const bool met = (deeds >> caller->held_intent) & 1U;
         caller->intent_met += met;
+        if (met) caller->intent_scale_sum += social_intel_scale(listener, *caller);
         intent_tally_[static_cast<std::size_t>(caller->species)].count(caller->held_intent, deeds);
+        if (met && LISTEN_INTENT > 0) {
+            const double listener_regard = std::clamp(regard_for(listener, *caller), 0.0, 1.0);
+            const double regard_multiplier = 1.0 + LISTEN_INTENT_REGARD * listener_regard;
+            agents[index]->reward += LISTEN_INTENT * scale * care * regard_multiplier;  // felt next turn, as the Python version's
+        } else if (!met && CALL_PRICE > 0) {
+            // Ignoring a caller's intent costs the listener, scaled by regard and social scale.
+            const double listener_regard = std::clamp(regard_for(listener, *caller), 0.0, 1.0);
+            if (listener_regard > 0.0) {
+                agents[index]->reward -= CALL_PRICE * scale * care * listener_regard;
+            }
+        }
         if (gathering_intent_) {
             IntentWindow& window = intent_window_[static_cast<std::size_t>(caller->species)];
             window.heard.count(caller->held_intent, deeds);
@@ -3551,6 +3573,20 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         }
         // Attention: hearing a call, or seeing one point, whether to attend to that one, by its brain's odds.
         agent.attend_choice = -1;
+        // Priority: hearing one it regards, it turns to that caller, the more surely the more sociable.
+        if (POINTING > 0 && !idle[index] && situation.attend_to >= 0 && ATTEND_REGARD > 0 &&
+            agent.attend_choice < 0) {
+            const Bitzkey* regard_caller = find_agent(situation.attend_to);
+            if (regard_caller && regard_caller->alive() && regard_caller != &agent) {
+                const double regard = std::clamp(regard_for(agent, *regard_caller), 0.0, 1.0);
+                if (regard > 0 &&
+                    whim(agent.identifier ^ 0x52454741, turn_) < ATTEND_REGARD * regard * agent.feeling(Sociability)) {
+                    agent.attend_choice = AttendForced;
+                    agent.attending = situation.attend_to;
+                    agent.attend_turn = turn_;
+                }
+            }
+        }
         // One it knows calls or points: it turns to that one, unbidden, the more surely the more sociable it is.
         if (POINTING > 0 && !idle[index] && situation.attend_to >= 0 && situation.attend_known && KNOWN_ATTEND > 0 &&
             whim(agent.identifier ^ 0x4B4E4F57, turn_) < KNOWN_ATTEND * agent.feeling(Sociability)) {
@@ -4245,11 +4281,25 @@ void Simulation::read_body_language(Bitzkey& listener, double target, double cal
         if (gpu_) queue_lesson(listener, senses, output, value, rate, false, 0.0);
         else listener.own_brain().learn(senses, output, value, rate);
     };
+    const Senses senses = COPY_OWN_SENSES ? listener.last_senses : caller->last_senses;
     const double copied = copied_call_target(listener, *caller, call_target);
     for (const int output : utterance_outputs(*caller)) {  // its whole call, sound by sound
-        if (output >= 0) lesson(COPY_OWN_SENSES ? listener.last_senses : caller->last_senses, output, copied);
+        if (output >= 0) lesson(senses, output, copied);
     }
-    lesson(listener.last_senses, caller->last_choice, target);
+    lesson(listener.last_senses, caller->last_choice, target);  // what the caller then did
+    if (caller->intent >= 0) {  // what the caller wanted as it called
+        const int intent_output = WISH + caller->intent;
+        for (const int output : utterance_outputs(*caller)) {
+            if (output >= 0) lesson(senses, intent_output, copied);
+        }
+    }
+    const int pointed = caller->pointed_at(turn_ - 1);
+    if (pointed >= 0 && pointed < OUTSIDE_SEEN) {  // what the caller pointed at as it called: one of the outside things
+        const int point_output = POINT + pointed;
+        for (const int output : utterance_outputs(*caller)) {
+            if (output >= 0) lesson(senses, point_output, copied);
+        }
+    }
 }
 
 void Simulation::copy_cue(Bitzkey& listener) {

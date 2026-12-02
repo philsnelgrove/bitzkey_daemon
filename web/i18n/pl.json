@@ -2451,5 +2451,17 @@
 "Message units": "Jednostki wiadomości",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "najwięcej jednostek (dźwięków lub całych słów), którymi wołanie może ciągnąć się po swoich słowach, każda wybrana ze znajomością poprzednich; 0 bez",
 "Order sample": "Próbka kolejności",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "część słuchaczy dwóch lub więcej jednostek rozważanych ponownie z jednostkami odwróconymi, by zmierzyć, czy kolejność ma znaczenie"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "część słuchaczy dwóch lub więcej jednostek rozważanych ponownie z jednostkami odwróconymi, by zmierzyć, czy kolejność ma znaczenie",
+"Listener intent reward": "Nagroda za posłuch",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "jak bardzo słuchacz jest nagradzany, gdy jego czyny zgadzają się z zamiarem wołającego: według towarzyskości i inteligencji obu oraz szacunku wołającego dla niego; 0 to brak",
+"Attend regard": "Uwaga z szacunku",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "słysząc wołanie kogoś, kogo szanuje, zwierzę zwraca uwagę na wołającego z dodatkową szansą: to razy jego szacunek dla wołającego razy jego towarzyskość; 0 to brak",
+"Social scale": "Skala społeczna",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "każda nagroda z wołania jest mnożona przez to razy towarzyskość i inteligencję każdej strony: 1 dla przeciętnej pary, więcej dla towarzyskich bystrych zwierząt, mniej dla tępych samotników; 0 to brak",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "każda nagroda z wołania jest mnożona przez to razy towarzyskość i inteligencję każdej strony: 1 dla przeciętnej pary, więcej dla towarzyskich bystrych zwierząt, mniej dla tępych samotników",
+"Listener intent regard": "Szacunek przy posłuchu",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "nagroda za posłuch jest mnożona przez 1 plus to razy szacunek słuchacza dla wołającego: 1x bez szacunku, do 1 plus to przy pełnym szacunku; 0 to brak",
+"Call price": "Cena wołania",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "o ile mniej uczy się każdego wołania i jak bardzo cierpi, według szacunku, słuchacz, który szanuje wołającego, ale nie robi tego, czego chciał; odczuwane, nie płacone głodem; 0 to brak",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "szansa, na każdy punkt intelektu, że ten, kto widzi słyszanego wołającego swego gatunku, zrozumie, co miał na myśli: uczy się wołać tak tam, gdzie wołający to zrobił, a słysząc to, co wołający potem zrobił, czego chciał i na co wskazał; 0 to brak"
 }

@@ -2451,5 +2451,17 @@
 "Message units": "Одиниці повідомлення",
 "the most units (sounds, or words said whole) a call may go on with after its words, each chosen knowing what came before; 0 for none": "найбільше одиниць (звуків або цілих слів), якими поклик може тривати після своїх слів, кожна обрана зі знанням попереднього; 0 — жодних",
 "Order sample": "Вибірка порядку",
-"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "частка слухачів двох і більше одиниць, яких обмірковують знову з одиницями в зворотному порядку, щоб виміряти, чи важить порядок"
+"share of hearers of two units or more thought again with the units reversed, to measure whether order matters": "частка слухачів двох і більше одиниць, яких обмірковують знову з одиницями в зворотному порядку, щоб виміряти, чи важить порядок",
+"Listener intent reward": "Нагорода за послух",
+"how much a hearer is rewarded when its own deeds match its caller's intent: scaled by both parties' sociability and intelligence and the caller's regard for it; 0 for none": "наскільки слухача винагороджено, коли його дії збігаються з наміром того, хто кличе: за товариськістю й розумом обох і повагою того, хто кличе, до нього; 0 — немає",
+"Attend regard": "Увага з поваги",
+"hearing a call from one it regards, an animal attends to that caller with extra chance: this times its regard for the caller times its sociability; 0 for none": "почувши поклик того, кого поважає, тварина звертає увагу на нього з додатковою ймовірністю: це помножене на її повагу до того, хто кличе, і на її товариськість; 0 — немає",
+"Social scale": "Соціальна шкала",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners; 0 for none": "кожна нагорода від поклику множиться на це й на товариськість і розум кожної сторони: 1 для середньої пари, більше для товариських кмітливих тварин, менше для тупуватих одинаків; 0 — немає",
+"every call interaction reward is multiplied by this times each party's sociability and intelligence: 1 for the middling pair, more for sociable clever animals, less for dull loners": "кожна нагорода від поклику множиться на це й на товариськість і розум кожної сторони: 1 для середньої пари, більше для товариських кмітливих тварин, менше для тупуватих одинаків",
+"Listener intent regard": "Повага при послуху",
+"listener intent reward is multiplied by 1 plus this times the listener's regard for the caller: 1x at no regard, up to 1 plus this times at full regard; 0 for none": "нагорода за послух множиться на 1 плюс це помножене на повагу слухача до того, хто кличе: 1x без поваги, до 1 плюс це при повній повазі; 0 — немає",
+"Call price": "Ціна поклику",
+"how much less each call is taught, and how much a hearer that regards its caller but does not do what it wanted is pained, by its regard; felt, not paid in hunger; 0 for none": "наскільки менше навчається кожен поклик і наскільки страждає, за своєю повагою, слухач, що поважає того, хто кличе, але не робить, чого той хотів; відчувається, не сплачується голодом; 0 — немає",
+"chance, for each point of its intellect, that one who sees the caller of its kind it hears understands what it meant: it learns to make that call where the caller made it, and, hearing it, what the caller then did, what the caller wanted, and what the caller pointed at; 0 for none": "ймовірність, на кожен пункт розуму, що той, хто бачить почутого клича свого виду, зрозуміє, що той мав на увазі: вчиться кликати так там, де той кликав, а почувши — що той потім зробив, чого хотів і на що вказав; 0 — немає"
 }
