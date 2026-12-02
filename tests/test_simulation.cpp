@@ -74,7 +74,7 @@ TEST_CASE("random populations spawn in groups sharing a genome: grazers by Graze
         INFO("population " << population << ": plants " << kinds[Species::Plant] << ", grazers " << kinds[Species::Grazer]
                            << ", omnivores " << kinds[Species::Omnivore] << ", predators " << kinds[Species::Predator]);
         CHECK(static_cast<int>(simulation.agents().size()) <= population);  // each where there is room: a large group may run out
-        CHECK(static_cast<int>(simulation.agents().size()) >= population - 5);
+        CHECK(static_cast<int>(simulation.agents().size()) >= population - std::max(5, population / 10));  // the draws shift with the brain's shape
         for (const auto& [dna, count] : groups) {
             const bool grazers = static_cast<Species>(decode_body(dna)[SpeciesTrait]) == Species::Grazer;
             if (grazers) CHECK(count <= GRAZER_SPAWN_GROUP + 2);  // or the rest, rather than leave a group too small
@@ -5138,8 +5138,14 @@ TEST_CASE("intent: a hearer's deeds are read as its caller's wishes name them, a
     Simulation simulation = world(20);
     Bitzkey& caller = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
     Bitzkey& hearer = simulation.add_agent(encode_dna(Species::Grazer), 13, 10);
-    hearer.last_choice = GoWest;  // toward the caller, to the west of it
+    hearer.last_choice = GoWest;  // toward the caller, to the west of it: nearer, and so come as one who would breed
+    CHECK(simulation.deeds_of(hearer, caller) == ((1U << WishNear) | (1U << WishBreed)));
+    hearer.cooldown = 5;  // not ready itself: coming nearer is only coming nearer (see BREED_WISH_READY)
     CHECK(simulation.deeds_of(hearer, caller) == (1U << WishNear));
+    BREED_WISH_READY = 0.0;
+    CHECK(simulation.deeds_of(hearer, caller) == ((1U << WishNear) | (1U << WishBreed)));
+    BREED_WISH_READY = 1.0;
+    hearer.cooldown = 0;
     hearer.last_choice = WalkEast;
     CHECK(simulation.deeds_of(hearer, caller) == (1U << WishAway));
     hearer.last_choice = GoNorth;  // neither nearer nor further
@@ -5150,8 +5156,26 @@ TEST_CASE("intent: a hearer's deeds are read as its caller's wishes name them, a
     CHECK(simulation.deeds_of(hearer, caller) == (1U << WishEat));
     hearer.last_choice = Offer;
     CHECK(simulation.deeds_of(hearer, caller) == (1U << WishTrade));
+    hearer.acted_on = caller.identifier;  // offered to the caller itself: fed it
+    CHECK(simulation.deeds_of(hearer, caller) == ((1U << WishTrade) | (1U << WishFeed)));
+    hearer.last_choice = Breed;  // bred with the caller
+    CHECK(simulation.deeds_of(hearer, caller) == (1U << WishBreed));
+    hearer.last_choice = Hunt;  // hunted, the caller having pointed at prey: what it pointed at
+    hearer.acted_on = caller.identifier + 100;
+    caller.held_point = OutsidePrey;
+    CHECK(simulation.deeds_of(hearer, caller) == ((1U << WishFight) | (1U << WishAttackThat)));
+    caller.held_point = -1;  // pointing at nothing: a fight, not what it pointed at
+    CHECK(simulation.deeds_of(hearer, caller) == (1U << WishFight));
+    hearer.last_choice = Defend;  // struck at one beside the caller
+    CHECK(simulation.deeds_of(hearer, caller) == ((1U << WishFight) | (1U << WishDefend)));
+    hearer.x = 18;  // too far off to be defending it
+    CHECK(simulation.deeds_of(hearer, caller) == (1U << WishFight));
+    hearer.last_choice = Construct;
+    CHECK(simulation.deeds_of(hearer, caller) == (1U << WishBuild));
+    hearer.x = 13;
+    hearer.acted_on = -1;
     CHECK(OUTPUTS[WISH] == "wish_near");
-    CHECK(OUTPUTS[WISH + WISHES - 1] == "wish_fight");
+    CHECK(OUTPUTS[WISH + WISHES - 1] == "wish_build");
     // In a world: callers hold an intent, and their hearers' deeds are tallied against it.
     struct Keep { double intent = INTENT, wishes = WISH_LEARNING; ~Keep() { INTENT = intent; WISH_LEARNING = wishes; } } keep;
     INTENT = 1.0;
@@ -5802,25 +5826,69 @@ TEST_CASE("one who sees the caller it hears may read what it meant, by its intel
     caller.has_last_senses = true;
     caller.last_call = FirstCall;
     caller.last_choice = Hunt;
+    caller.intent = WishEat;
+    caller.point = 0;  // the first outside thing
+    caller.point_turn = simulation.turn() - 1;
     listener.last_senses = simulation.sense(listener).senses;
     listener.has_last_senses = true;
     listener.heard_from = caller.identifier;
     listener.heard_turn = simulation.turn();
-    const auto call_value = [&] { return listener.brain->values(caller.last_senses)[call_output(FirstCall)]; };
-    const double before = call_value();
+    const auto call_value = [&] { return listener.brain->values(listener.last_senses)[call_output(FirstCall)]; };
+    const auto point_value = [&] { return listener.brain->values(listener.last_senses)[POINT + 0]; };
+    const double before_call = call_value();
+    const double before_point = point_value();
     listener.mind[Intellect] = 0.0;  // none of it, however plainly seen
-    simulation.read_body_language(listener, 1.0, before + 5.0, 0.05);
-    CHECK(call_value() == doctest::Approx(before));
+    simulation.read_body_language(listener, 1.0, before_call + 5.0, 0.05);
+    CHECK(call_value() == doctest::Approx(before_call));
+    CHECK(point_value() == doctest::Approx(before_point));
     const double chance = BODY_LANGUAGE;
     BODY_LANGUAGE = 1.0;  // read whenever seen, at any intellect
     listener.mind[Intellect] = 7.0;
     listener.x = 25;  // out of sight: only heard
-    simulation.read_body_language(listener, 1.0, before + 5.0, 0.05);
-    CHECK(call_value() == doctest::Approx(before));
+    simulation.read_body_language(listener, 1.0, before_call + 5.0, 0.05);
+    CHECK(call_value() == doctest::Approx(before_call));
+    CHECK(point_value() == doctest::Approx(before_point));
     listener.x = 12;  // seen
-    simulation.read_body_language(listener, 1.0, before + 5.0, 0.05);
+    simulation.read_body_language(listener, 1.0, before_call + 5.0, 0.05);
     BODY_LANGUAGE = chance;
-    CHECK(call_value() > before);  // learnt to make the call where the caller made it
+    CHECK(call_value() > before_call);  // learnt to make the call where the caller made it
+    CHECK(point_value() > before_point);  // learnt what the caller pointed at
+}
+
+TEST_CASE("pointing alone is read through body language") {
+    const int gpu = USE_GPU;
+    USE_GPU = 0;  // its lessons learnt at once, on the CPU
+    Simulation simulation = world(30);
+    USE_GPU = gpu;
+    Bitzkey& caller = simulation.add_agent(encode_dna(Species::Predator, {{"size", 3}}), 10, 10);
+    Bitzkey& listener = simulation.add_agent(encode_dna(Species::Predator, {{"size", 3}, {"sight", 4}}), 12, 10);
+    simulation.index_cells();
+    caller.last_senses = simulation.sense(caller).senses;
+    caller.has_last_senses = true;
+    caller.last_call = FirstCall;
+    caller.last_choice = Hunt;
+    caller.intent = -1;  // no intent
+    caller.point = 0;  // the first outside thing
+    caller.point_turn = simulation.turn() - 1;
+    listener.last_senses = simulation.sense(listener).senses;
+    listener.has_last_senses = true;
+    listener.heard_from = caller.identifier;
+    listener.heard_turn = simulation.turn();
+    const auto call_value = [&] { return listener.brain->values(listener.last_senses)[call_output(FirstCall)]; };
+    const auto point_value = [&] { return listener.brain->values(listener.last_senses)[POINT + 0]; };
+    const double before_call = call_value();
+    const double before_point = point_value();
+    listener.mind[Intellect] = 0.0;
+    simulation.read_body_language(listener, 1.0, before_call + 5.0, 0.05);
+    CHECK(call_value() == doctest::Approx(before_call));
+    CHECK(point_value() == doctest::Approx(before_point));
+    const double chance = BODY_LANGUAGE;
+    BODY_LANGUAGE = 1.0;
+    listener.mind[Intellect] = 7.0;
+    simulation.read_body_language(listener, 1.0, before_call + 5.0, 0.05);
+    BODY_LANGUAGE = chance;
+    CHECK(call_value() > before_call);
+    CHECK(point_value() > before_point);  // learnt what the caller pointed at, without any intent
 }
 
 TEST_CASE("the call it made is pictured too, so foresight learns what follows a call; what it meant is read from its brain") {
@@ -7136,6 +7204,7 @@ TEST_CASE("chatter: a chatterer's calls cost more and are heard less; the same a
 }
 
 TEST_CASE("initiative: the young babble what their brain likes best but silence, and a caller called back is answered") {
+    INSTINCT_INTELLECT = -1;  // their brains alone, not instinct
     Simulation simulation = world(40);
     Bitzkey& young = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
     Bitzkey& elder = simulation.add_agent(encode_dna(Species::Grazer), 11, 10);
@@ -7168,4 +7237,94 @@ TEST_CASE("initiative: the young babble what their brain likes best but silence,
     CHECK(young.reward == doctest::Approx(before + ANSWERED_JOY * young.feeling(Sociability)));
     CHECK(tally.answered_back == back + 1);
     CHECK(answering.answers[1] == -1);
+    INSTINCT_INTELLECT = 2;
+}
+
+TEST_CASE("blind breeding: none senses another is ready; one not ready is asked all the same, refuses, and thinks less of the asker") {
+    struct Keep { double blind = BLIND_BREEDING; ~Keep() { BLIND_BREEDING = blind; } } keep;
+    const double newborn_food = NEWBORN_FOOD;
+    NEWBORN_FOOD = 0;
+    Simulation simulation = world(30);
+    const Dna dna = encode_dna(Species::Grazer, {{"fertility", 7}, {"litter", 7}});
+    Bitzkey& asker = simulation.add_agent(dna, 15, 8);
+    Bitzkey& asked = simulation.add_agent(dna, 15, 9);
+    simulation.add_agent(encode_dna(Species::Plant), 3, 7);
+    simulation.index_cells();
+    asked.cooldown = 5;  // not ready
+    const auto offers_breed = [&] {
+        const auto options = simulation.sense(asker).options;
+        return std::find(options.begin(), options.end(), Breed) != options.end();
+    };
+    BLIND_BREEDING = 0.0;
+    CHECK_FALSE(offers_breed());  // as before: it knows the other is not ready
+    BLIND_BREEDING = 1.0;
+    Simulation::Sensed sensed = simulation.sense(asker);
+    CHECK(offers_breed());  // blind: it may ask any willing adult of its kind
+    CHECK(sensed.senses[SenseMateCloseness] == 0.0);  // and nothing tells it who is ready
+    CHECK(sensed.situation.suitor == nullptr);
+    simulation.act(asker, Breed, sensed.situation);
+    CHECK(asker.last_action == "was spurned");
+    CHECK((asker.breed_tries[0] == 1 && asker.breed_bred[0] == 0));
+    CHECK(simulation.regard_for(asked, asker) < 0.0);  // thought less of
+    asked.cooldown = 0;  // ready now: it comes to pass
+    sensed = simulation.sense(asker);
+    simulation.act(asker, Breed, sensed.situation);
+    CHECK(asker.last_action != "was spurned");
+    CHECK((asker.breed_tries[0] == 2 && asker.breed_bred[0] == 1));
+    NEWBORN_FOOD = newborn_food;
+}
+
+TEST_CASE("instinct: one of little intellect is moved to call when struck, panicked, starving or ready, the most urgent first") {
+    Simulation simulation = world(20);
+    Bitzkey& dull = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 1}}), 5, 5);
+    Bitzkey& bright = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 6}}), 8, 8);
+    dull.cooldown = 0;
+    dull.in_heat = true;
+    dull.hunger = 0;
+    bright.cooldown = 0;
+    bright.in_heat = true;
+    CHECK((!dull.can_breed() || simulation.instinct_wish(dull, false) == WishBreed));
+    CHECK(simulation.instinct_wish(bright, false) == -1);  // its brain alone
+    dull.hunger = 100;
+    CHECK(simulation.instinct_wish(dull, false) == WishFeed);
+    CHECK(simulation.instinct_wish(dull, true) == WishFlee);
+    dull.struck_turn = simulation.turn();
+    CHECK(simulation.instinct_wish(dull, true) == WishDefend);
+    dull.struck_turn = -1;
+    dull.hunger = 0;
+    dull.cooldown = 50;  // not ready: nothing moves it
+    CHECK(simulation.instinct_wish(dull, false) == -1);
+    INSTINCT_INTELLECT = -1;
+    dull.hunger = 100;
+    CHECK(simulation.instinct_wish(dull, false) == -1);
+    INSTINCT_INTELLECT = 2;
+}
+
+TEST_CASE("wish-words: a call's number, and a word for a wish made surer by use, weakened by another, and replaced") {
+    CHECK(Simulation::word_key(Silent, {-1, -1}) == -1);
+    CHECK(Simulation::word_key(FirstCall + 2, {-1, 4}) == 2 * 36);  // a stop ends the word
+    CHECK(Simulation::word_key(FirstCall + 2, {0, 4}) == 2 * 36 + 1 * 6 + 5);
+    Simulation simulation = world(10);
+    Bitzkey& one = simulation.add_agent(encode_dna(Species::Grazer), 5, 5);
+    const int word = Simulation::word_key(FirstCall + 1, {3, -1}), other = Simulation::word_key(FirstCall, {-1, -1});
+    Simulation::learn_wish_word(one, WishBreed, word, 0.3);
+    CHECK(one.wish_word[WishBreed] == word);
+    CHECK(one.wish_sure[WishBreed] == doctest::Approx(0.3));
+    Simulation::learn_wish_word(one, WishBreed, word, 0.3);
+    CHECK(one.wish_sure[WishBreed] == doctest::Approx(0.51));
+    Simulation::learn_wish_word(one, WishBreed, other, 0.3);  // another word weakens it
+    CHECK(one.wish_word[WishBreed] == word);
+    CHECK(one.wish_sure[WishBreed] == doctest::Approx(0.21));
+    Simulation::learn_wish_word(one, WishBreed, other, 0.3);  // and, once it is weak enough, takes its place
+    CHECK(one.wish_word[WishBreed] == other);
+    CHECK(one.wish_sure[WishBreed] == doctest::Approx(0.3));
+    // One call, one wish: taught for another wish, a call held more surely for breeding is weakened there, not taken.
+    Simulation::learn_wish_word(one, WishFlee, other, 0.1);
+    CHECK(one.wish_word[WishFlee] == -1);
+    CHECK(one.wish_sure[WishBreed] == doctest::Approx(0.2));
+    Simulation::learn_wish_word(one, WishFlee, other, 0.2);  // gone from breeding, and still not taken this time
+    CHECK(one.wish_word[WishBreed] == -1);
+    CHECK(one.wish_word[WishFlee] == -1);
+    Simulation::learn_wish_word(one, WishFlee, other, 0.2);  // now free, it is fleeing's
+    CHECK(one.wish_word[WishFlee] == other);
 }

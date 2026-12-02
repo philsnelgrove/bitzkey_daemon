@@ -34,6 +34,7 @@ struct Grown : doctest::IReporter {
         bitzkey::LEARNING_FLOOR = 0.0;  // the dullest learn nothing, as when the older tests were written, unless a test says so
         bitzkey::WEATHER_GRACE = 0.0;  // the weather harms a test's animals at once, unless a test says so
         bitzkey::SMALL_HIDING = 0.0;  // a test's hunter strikes what it strikes at, unless a test says so
+        bitzkey::BLIND_BREEDING = 0.0;  // animals see who is ready to breed, as the older tests were written, unless a test says so
     }
     void report_query(const doctest::QueryData&) override {}
     void test_run_start() override {}

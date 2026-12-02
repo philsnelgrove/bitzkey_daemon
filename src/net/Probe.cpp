@@ -2088,6 +2088,101 @@ Json Probe::language(Simulation& world) const {
                              {"moved_share", ratio(static_cast<double>(got.moved), static_cast<double>(got.credited))},
                              {"by_what_the_call_held", by_kind}, {"by_first_sound", by_sound}};
              }()},
+            {"comprehension", [&] {  // since loaded, measuring only: did the call's content, not its finger, make hearers expect what was pointed at
+                 Json out = Json::object();
+                 for (int finger = 0; finger < 2; ++finger) {
+                     const Simulation::ComprehensionTally& got = world.comprehension_tally()[static_cast<std::size_t>(species)][static_cast<std::size_t>(finger)];
+                     const double n = static_cast<double>(got.judged);
+                     const double lift = ratio(got.pointed - got.others, n);
+                     const double spread = n > 1 ? std::sqrt(std::max(0.0, got.lift_sq / n - lift * lift)) : 0.0;
+                     out[finger ? "finger_seen" : "finger_unseen"] = {{"judged", got.judged}, {"pointed_thing_change", ratio(got.pointed, n)},
+                         {"other_things_change", ratio(got.others, n)}, {"lift", lift}, {"lift_se", n > 1 ? spread / std::sqrt(n) : 0.0},
+                         {"mean_abs_change", ratio(got.shift, n)}, {"choice_moved", ratio(got.moved, n)}};
+                 }
+                 return out;
+             }()},
+            {"wish_words", [&] {  // see WISH_WORDS: of the living, how many hold a word for each wish, and how many hold the commonest
+                 const Simulation::WishWordTally& got = world.wish_word_tally()[static_cast<std::size_t>(species)];
+                 Json by_wish = Json::object();
+                 for (int wish = 0; wish < WISHES; ++wish) {
+                     std::map<int, long long> words;
+                     long long holders = 0;
+                     for (const Bitzkey* one : world.living()) {
+                         if (one->species != species || one->wish_sure[static_cast<std::size_t>(wish)] < 0.2) continue;
+                         ++holders;
+                         ++words[one->wish_word[static_cast<std::size_t>(wish)]];
+                     }
+                     long long top = 0;
+                     int top_word = -1;
+                     for (const auto& [word, count] : words) if (count > top) { top = count; top_word = word; }
+                     std::string said;
+                     if (top_word >= 0) {
+                         said = std::to_string(top_word / 36 + 1);
+                         const int a = top_word / 6 % 6, b = top_word % 6;
+                         if (a > 0) said += "-" + std::to_string(a);
+                         if (a > 0 && b > 0) said += "-" + std::to_string(b);
+                     }
+                     by_wish[std::string(OUTPUTS[static_cast<std::size_t>(WISH + wish)].substr(5))] = {
+                         {"holders", holders}, {"words", words.size()}, {"commonest", said},
+                         {"commonest_share", ratio(static_cast<double>(top), static_cast<double>(holders))},
+                         {"recognised", {{"hearers", got.by_recognised[static_cast<std::size_t>(wish)]},
+                                         {"met_share", ratio(static_cast<double>(got.by_recognised_met[static_cast<std::size_t>(wish)]), static_cast<double>(got.by_recognised[static_cast<std::size_t>(wish)]))}}},
+                         {"not_recognised", {{"hearers", got.by_unrecognised[static_cast<std::size_t>(wish)]},
+                                             {"met_share", ratio(static_cast<double>(got.by_unrecognised_met[static_cast<std::size_t>(wish)]), static_cast<double>(got.by_unrecognised[static_cast<std::size_t>(wish)]))}}}};
+                 }
+                 return Json{{"on", WISH_WORDS > 0}, {"met_in_window", got.met},
+                             {"recognised", {{"hearers", got.recognised}, {"met_share", ratio(static_cast<double>(got.recognised_met), static_cast<double>(got.recognised))}}},
+                             {"not_recognised", {{"hearers", got.unrecognised}, {"met_share", ratio(static_cast<double>(got.unrecognised_met), static_cast<double>(got.unrecognised))}}},
+                             {"by_wish", by_wish}};
+             }()},
+            {"mating_call", [&] {  // since loaded, the living, the dead and those gone alike (see BLIND_BREEDING)
+                 Simulation::MatingTally all = world.mating_departed()[static_cast<std::size_t>(species)];
+                 for (const auto& held : world.agents()) {
+                     if (held->species == species) all.add(*held);
+                 }
+                 const auto& tries = all.tries;
+                 const auto& bred = all.bred;
+                 const auto& wishes = all.wishes;
+                 const auto& sounds = all.sounds;
+                 std::array<long long, 2> calls{};
+                 for (std::size_t k = 0; k < 2; ++k)
+                     for (std::size_t s = 0; s < 5; ++s) calls[k] += sounds[k][s];
+                 // How much a call's first sound tells whether its caller was ready to breed, in bits, and that by chance
+                 // (the bias of a table this size with no tie at all, about (cells - 1) / (2 n ln 2)).
+                 double bits = 0.0;
+                 const double n = static_cast<double>(calls[0] + calls[1]);
+                 for (std::size_t k = 0; k < 2; ++k)
+                     for (std::size_t s = 0; s < 5; ++s) {
+                         const double cell = static_cast<double>(sounds[k][s]);
+                         double col = 0.0;
+                         for (std::size_t r = 0; r < 2; ++r) col += static_cast<double>(sounds[r][s]);
+                         if (cell > 0) bits += cell / n * std::log2(cell * n / (static_cast<double>(calls[k]) * col));
+                     }
+                 Json first_sounds = Json::object();
+                 for (std::size_t k = 0; k < 2; ++k) {
+                     Json row = Json::array();
+                     for (std::size_t s = 0; s < 5; ++s) row.push_back(sounds[k][s]);
+                     first_sounds[k ? "ready" : "not_ready"] = row;
+                 }
+                 return Json{{"blind_breeding", BLIND_BREEDING > 0},
+                             {"wished_matings", {{"taught_callers", all.wished_matings}, {"taught_hearers", all.wished_comings}}},  // see WISHED_MATING_JOY
+                             {"tries", {{"after_a_call_from_the_one_asked", tries[1]}, {"unprompted", tries[0]}}},
+                             {"success_share", {{"after_a_call_from_the_one_asked", ratio(static_cast<double>(bred[1]), static_cast<double>(tries[1]))},
+                                                {"unprompted", ratio(static_cast<double>(bred[0]), static_cast<double>(tries[0]))}}},
+                             {"calls", {{"ready", calls[1]}, {"not_ready", calls[0]}}},
+                             {"breed_wish_share", {{"ready", ratio(static_cast<double>(wishes[1]), static_cast<double>(calls[1]))},
+                                                   {"not_ready", ratio(static_cast<double>(wishes[0]), static_cast<double>(calls[0]))}}},
+                             {"first_sound_by_readiness", first_sounds},
+                             {"sound_tells_readiness_bits", n > 0 ? Json(bits) : Json(nullptr)},
+                             {"by_chance_bits", n > 0 ? Json(4.0 / (2.0 * n * std::log(2.0))) : Json(nullptr)}};
+             }()},
+            {"cue_desire", [&] {  // since loaded (see CUE_DESIRE): choices made having heard a sound, wanting, doing it, paid
+                 const Simulation::CueTally& got = world.cue_tally()[static_cast<std::size_t>(species)];
+                 const double heard = static_cast<double>(got.heard);
+                 return Json{{"on", CUE_DESIRE > 0}, {"blind", CUE_BLIND > 0}, {"heard", got.heard}, {"wanting_share", ratio(static_cast<double>(got.wanted), heard)},
+                             {"did_wanted_share", ratio(static_cast<double>(got.done), static_cast<double>(got.wanted))},
+                             {"paid_share_of_done", ratio(static_cast<double>(got.paid), static_cast<double>(got.done))}};
+             }()},
             {"initiative", [&] {  // see BABBLE and ANSWERED_JOY
                  const Simulation::InitiativeTally& got = world.initiative_tally()[static_cast<std::size_t>(species)];
                  return Json{{"calls", got.calls}, {"babbled", got.babbled}, {"babble_share", ratio(static_cast<double>(got.babbled), static_cast<double>(got.calls))},
@@ -2127,7 +2222,17 @@ Json Probe::language(Simulation& world) const {
         }
         result[std::string(species_name(species))]["intent"] = {
             {"hearers", tally.hearers}, {"met", ratio(static_cast<double>(tally.met), static_cast<double>(tally.hearers))},
-            {"by_chance", tally.hearers > 0 ? Json(intent_chance) : Json(nullptr)}, {"intended", intended}, {"done", done}};
+            {"by_chance", tally.hearers > 0 ? Json(intent_chance) : Json(nullptr)}, {"intended", intended}, {"done", done},
+            {"by_wish", [&] {  // of hearers of a caller with each wish, the share who did it, against the share who did it of all hearers
+                 Json out = Json::object();
+                 for (int wish = 0; wish < WISHES; ++wish) {
+                     const auto at = static_cast<std::size_t>(wish);
+                     out[std::string(OUTPUTS[static_cast<std::size_t>(WISH + wish)].substr(5))] = {
+                         {"hearers", tally.intended[at]}, {"met_share", ratio(static_cast<double>(tally.met_by[at]), static_cast<double>(tally.intended[at]))},
+                         {"by_chance", ratio(static_cast<double>(tally.done[at]), static_cast<double>(tally.hearers))}};
+                 }
+                 return out;
+             }()}};
         // Pointing, since the world began or was loaded: at each thing, how often its callers pointed, how much less
         // surprised by it their hearers then were, and which first sounds went with it; and how much the first sound
         // tells of the thing pointed at (mutual information, bits), against what as many calls would show by chance.

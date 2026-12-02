@@ -395,6 +395,16 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                     agent.wooed_turn, agent.came_turn, agent.wooed_taught_turn, agent.came_taught_turn, agent.wooed_said ? 1 : 0,
                     agent.matings, agent.wooed_count, agent.came_count, agent.wooed_far_total,
                     std::vector<int>(agent.woo_calls.begin(), agent.woo_calls.end())}},
+        {"wish_words", std::vector<int>(agent.wish_word.begin(), agent.wish_word.end())},
+        {"wish_sure", std::vector<double>(agent.wish_sure.begin(), agent.wish_sure.end())},
+        {"acted_on", agent.acted_on},  // whom it last acted on, as its deeds are read against wishes
+        {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
+                           agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
+                           agent.breed_wish_outputs[0], agent.breed_wish_outputs[1], agent.breed_wish_outputs[2]}},  // see WISHED_MATING_JOY
+        {"breed_wish_senses", agent.wished_mating_turn > agent.wished_mating_taught_turn ? numbers.senses(agent.breed_wish_senses) : json(nullptr)},
+        {"breed_come_senses", agent.breed_come_deed >= 0 ? numbers.senses(agent.breed_come_senses) : json(nullptr)},
+        {"wish_heard", {agent.wish_heard_from, agent.wish_heard_turn, agent.wish_heard_wish, agent.wish_heard_word, agent.wish_met_turn,
+                        agent.wish_recognised ? 1 : 0}},
         {"heard_orders", [&] {  // see ORDER_JOY
              std::vector<int> all;
              for (const auto& row : agent.heard_orders) all.insert(all.end(), row.begin(), row.end());
@@ -852,6 +862,41 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->wooed_far_total = w.at(13).get<int>();
         const auto calls = w.at(14).get<std::vector<int>>();
         for (std::size_t i = 0; i < agent->woo_calls.size() && i < calls.size(); ++i) agent->woo_calls[i] = calls[i];
+        if (record.contains("wish_words") && record.contains("wish_sure")) {  // see WISH_WORDS
+            const auto words = record.at("wish_words").get<std::vector<int>>();
+            const auto sure = record.at("wish_sure").get<std::vector<double>>();
+            for (std::size_t i = 0; i < agent->wish_word.size() && i < words.size() && i < sure.size(); ++i) {
+                agent->wish_word[i] = words[i];
+                agent->wish_sure[i] = sure[i];
+            }
+        }
+        agent->acted_on = record.value("acted_on", -1);
+        if (record.contains("wished_mating")) {  // see WISHED_MATING_JOY
+            const auto m = record.at("wished_mating").get<std::vector<int>>();
+            if (m.size() >= 10) {
+                agent->breed_wish_from = m[0];
+                agent->breed_wish_turn = m[1];
+                agent->wished_mating_turn = m[2];
+                agent->wished_mating_taught_turn = m[3];
+                agent->breed_come_deed = m[4];
+                agent->wished_came_turn = m[5];
+                agent->wished_came_taught_turn = m[6];
+                agent->breed_wish_outputs = {m[7], m[8], m[9]};
+            }
+        }
+        if (record.contains("breed_wish_senses") && !record.at("breed_wish_senses").is_null()) agent->breed_wish_senses = numbers.senses(record.at("breed_wish_senses"));
+        if (record.contains("breed_come_senses") && !record.at("breed_come_senses").is_null()) agent->breed_come_senses = numbers.senses(record.at("breed_come_senses"));
+        if (record.contains("wish_heard")) {  // the wish it last heard, still to be met (see WISH_WINDOW)
+            const auto heard = record.at("wish_heard").get<std::vector<int>>();
+            if (heard.size() >= 6) {
+                agent->wish_heard_from = heard[0];
+                agent->wish_heard_turn = heard[1];
+                agent->wish_heard_wish = heard[2];
+                agent->wish_heard_word = heard[3];
+                agent->wish_met_turn = heard[4];
+                agent->wish_recognised = heard[5] != 0;
+            }
+        }
         if (record.contains("heard_orders")) {
             const auto all = record.at("heard_orders").get<std::vector<int>>();
             for (std::size_t i = 0; i < all.size() && i < 16; ++i) agent->heard_orders[i / 4][i % 4] = all[i];

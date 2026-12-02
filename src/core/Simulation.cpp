@@ -749,7 +749,20 @@ void Simulation::spawn_group(Dna dna, int size, const std::shared_ptr<const Brai
         const int dy = static_cast<int>(rng().randint(-SPAWN_SPREAD, SPAWN_SPREAD));
         Cell aim{py_mod(x + dx, width_), y + dy};
         if (biome && std::find(biome->begin(), biome->end(), aim) == biome->end()) aim = Cell{x, y};  // kept in its biome
-        if (const auto spot = spot_near(aim, space, terrain)) {  // only where there is room
+        auto spot = spot_near(aim, space, terrain);
+        if (biome && spot && std::find(biome->begin(), biome->end(), *spot) == biome->end()) {
+            // Crowded out of its biome: the nearest square of the biome with room instead, if there is one.
+            std::optional<Cell> inside;
+            int best = 0;
+            for (const Cell& cell : *biome) {
+                if (!suits(terrain, cell) || room_in(cell) < space) continue;
+                const int across = std::abs(cell.x - aim.x);
+                const int apart = std::min(across, width_ - across) + std::abs(cell.y - aim.y);
+                if (!inside || apart < best) inside = cell, best = apart;
+            }
+            if (inside) spot = inside;
+        }
+        if (spot) {  // only where there is room
             add_agent(dna, spot->x, spot->y, brain ? std::make_shared<Brain>(*brain) : nullptr, mind);
         }
     }
@@ -1113,7 +1126,10 @@ void Simulation::take_turn() {
         }
     }
     for (auto& agent : agents_) {
-        if (agent->died_turn && turn_ - *agent->died_turn >= CORPSE_TURNS) departed_.push_back(std::move(agent));
+        if (agent->died_turn && turn_ - *agent->died_turn >= CORPSE_TURNS) {
+            mating_departed_[static_cast<std::size_t>(agent->species)].add(*agent);  // its counts kept for the probe
+            departed_.push_back(std::move(agent));
+        }
     }
     std::erase_if(agents_, [](const std::unique_ptr<Bitzkey>& agent) { return !agent; });
     identifiers_.clear();  // out of step with them now
@@ -1502,6 +1518,7 @@ Senses Simulation::deafened(const Senses& senses) {
     clear(SenseMeant, SenseMeant + LEXICON_SENSES);
     clear(SenseNamed, SenseNamed + NAME_SENSES);
     clear(SenseMeantDeed, SenseMeantDeed + ACTION_COUNT);
+    clear(SenseHeardWish, SenseHeardWish + WISHES);
     clear(SenseUtterance2, SenseImagined);
     return deaf;
 }
@@ -1541,6 +1558,7 @@ Senses Simulation::scrambled(const Senses& senses, int seed) {
     for (int sense = SenseMeant; sense < SenseMeant + LEXICON_SENSES; ++sense) out[static_cast<std::size_t>(sense)] = 0.0;
     for (int sense = SenseNamed; sense < SenseNamed + NAME_SENSES; ++sense) out[static_cast<std::size_t>(sense)] = 0.0;
     for (int deed = 0; deed < ACTION_COUNT; ++deed) out[static_cast<std::size_t>(SenseMeantDeed + deed)] = 0.0;
+    for (int wish = 0; wish < WISHES; ++wish) out[static_cast<std::size_t>(SenseHeardWish + wish)] = 0.0;
     return out;
 }
 
@@ -2136,6 +2154,7 @@ std::vector<Senses> Simulation::hearing_itself(const Bitzkey& agent) {
     for (int part = 0; part < LEXICON_SENSES; ++part) quiet[static_cast<std::size_t>(SenseMeant + part)] = 0.0;
     for (int part = 0; part < NAME_SENSES; ++part) quiet[static_cast<std::size_t>(SenseNamed + part)] = 0.0;
     for (int deed = 0; deed < ACTION_COUNT; ++deed) quiet[static_cast<std::size_t>(SenseMeantDeed + deed)] = 0.0;
+    for (int wish = 0; wish < WISHES; ++wish) quiet[static_cast<std::size_t>(SenseHeardWish + wish)] = 0.0;
     for (int place = 0; place < MAX_SOUNDS; ++place) {
         for (int sound = 0; sound < CALL_COUNT; ++sound) quiet[static_cast<std::size_t>(utterance2_sense(place, sound))] = 0.0;
     }
@@ -2514,14 +2533,14 @@ void Simulation::teach_hawking(Bitzkey& agent) {
 
 void Simulation::teach_wooing(Bitzkey& agent) {
     // A wooed mating: as caller, its call then taught, against what it sensed as it called; as comer, the move it made on hearing.
-    if (WOO_JOY <= 0 || !agent.brain) return;
+    if ((WOO_JOY <= 0 && WISHED_MATING_JOY <= 0) || !agent.brain) return;
     const double rate = learning_rate(agent);
     const double value = limited_value(mating_joy(agent, WOO_JOY));
     const auto lesson = [&](const Senses& senses, int output) {
         if (gpu_) queue_lesson(agent, senses, output, value, rate, false, 0.0);
         else learning_brain(agent).learn(senses, output, value, rate);
     };
-    if (agent.wooed_turn >= 0 && agent.wooed_turn > agent.wooed_taught_turn) {
+    if (WOO_JOY > 0 && agent.wooed_turn >= 0 && agent.wooed_turn > agent.wooed_taught_turn) {
         agent.wooed_taught_turn = agent.wooed_turn;
         if (agent.wooed_said && rate > 0) {
             Senses senses{};
@@ -2538,7 +2557,28 @@ void Simulation::teach_wooing(Bitzkey& agent) {
             }
         }
     }
-    if (agent.came_turn >= 0 && agent.came_turn > agent.came_taught_turn) {
+    if (WISHED_MATING_JOY > 0 && agent.wished_mating_turn >= 0 && agent.wished_mating_turn > agent.wished_mating_taught_turn) {
+        agent.wished_mating_taught_turn = agent.wished_mating_turn;  // its wish to breed, which brought a mate (see WISHED_MATING_JOY)
+        if (rate > 0) {
+            const double wished = limited_value(mating_joy(agent, WISHED_MATING_JOY));
+            if (gpu_) queue_lesson(agent, agent.breed_wish_senses, WISH + WishBreed, wished, rate, false, 0.0);
+            else learning_brain(agent).learn(agent.breed_wish_senses, WISH + WishBreed, wished, rate);
+            for (const int output : agent.breed_wish_outputs) {  // and the sounds it made with it (the user's choice)
+                if (output < 0) continue;
+                if (gpu_) queue_lesson(agent, agent.breed_wish_senses, output, wished, rate, false, 0.0);
+                else learning_brain(agent).learn(agent.breed_wish_senses, output, wished, rate);
+            }
+        }
+    }
+    if (WISHED_MATING_JOY > 0 && agent.wished_came_turn >= 0 && agent.wished_came_turn > agent.wished_came_taught_turn) {
+        agent.wished_came_taught_turn = agent.wished_came_turn;  // the deed with which it met a wish to breed, which brought a mating
+        if (rate > 0 && agent.breed_come_deed >= 0) {
+            const double came = limited_value(mating_joy(agent, WISHED_MATING_JOY));
+            if (gpu_) queue_lesson(agent, agent.breed_come_senses, agent.breed_come_deed, came, rate, false, 0.0);
+            else learning_brain(agent).learn(agent.breed_come_senses, agent.breed_come_deed, came, rate);
+        }
+    }
+    if (WOO_JOY > 0 && agent.came_turn >= 0 && agent.came_turn > agent.came_taught_turn) {
         agent.came_taught_turn = agent.came_turn;
         if (WOO_COMER && rate > 0 && agent.woo_deed >= 0) lesson(agent.woo_senses, agent.woo_deed);
     }
@@ -2701,6 +2741,74 @@ int Simulation::held_first_sound(const Bitzkey& caller) {
     return sound >= 0 && sound < CALL_COUNT ? sound : -1;
 }
 
+namespace {
+constexpr int FOE_THING = 11;  // the foe among the outside things (OUTSIDE_SENSES: SenseFoeCloseness)
+}  // namespace
+
+int Simulation::word_key(int call, const std::array<int, MAX_SOUNDS - 1>& sounds) {
+    if (call < FirstCall) return -1;
+    int key = call - FirstCall;
+    bool stopped = false;
+    for (const int sound : sounds) {
+        stopped = stopped || sound < 0;
+        key = key * 6 + (stopped ? 0 : sound + 1);
+    }
+    return key;
+}
+
+void Simulation::learn_wish_word(Bitzkey& agent, int wish, int key, double rate) {
+    // Its word for the wish made the surer, or another's, if this one is, weakened, and replaced once it is gone.
+    if (wish < 0 || wish >= WISHES || key < 0 || rate <= 0) return;
+    int& word = agent.wish_word[static_cast<std::size_t>(wish)];
+    double& sure = agent.wish_sure[static_cast<std::size_t>(wish)];
+    // One call, one wish (the user's choice): the call held as the word for another wish is weakened there; held there
+    // more surely than here, it is not taken for this wish this time.
+    const double here = word == key ? sure : 0.0;
+    bool outheld = false;
+    for (int other = 0; other < WISHES; ++other) {
+        const auto at = static_cast<std::size_t>(other);
+        if (other == wish || agent.wish_word[at] != key) continue;
+        outheld = outheld || agent.wish_sure[at] > here;
+        agent.wish_sure[at] -= rate;
+        if (agent.wish_sure[at] <= 0) {
+            agent.wish_sure[at] = 0.0;
+            agent.wish_word[at] = -1;
+        }
+    }
+    if (outheld) return;
+    if (word == key) {
+        sure += rate * (1.0 - sure);
+    } else if (word < 0 || sure <= rate) {
+        word = key;
+        sure = rate;
+    } else {
+        sure -= rate;
+    }
+}
+
+int Simulation::choose_wish(const Bitzkey& agent, const Values& values, bool panic) const {
+    // Its brain's likeliest wish, but by instinct (see INSTINCT_INTELLECT): never to breed when it cannot, and as moved.
+    const bool instinctive = INSTINCT_INTELLECT >= 0 && agent.mind[Intellect] <= INSTINCT_INTELLECT;
+    const bool ready = agent.can_breed();
+    int intent = -1;
+    for (int wish = 0; wish < WISHES; ++wish) {
+        if (wish == WishBreed && instinctive && !ready) continue;
+        if (intent < 0 || values[static_cast<std::size_t>(WISH + wish)] > values[static_cast<std::size_t>(WISH + intent)]) intent = wish;
+    }
+    const int moved = instinctive ? instinct_wish(agent, panic) : -1;
+    return moved >= 0 ? moved : intent;
+}
+
+int Simulation::instinct_wish(const Bitzkey& agent, bool panic) const {
+    // What moves one of little intellect to call by instinct (see INSTINCT_INTELLECT), most urgent first; -1 for nothing.
+    if (INSTINCT_INTELLECT < 0 || agent.species == Species::Plant || agent.mind[Intellect] > INSTINCT_INTELLECT) return -1;
+    if (agent.struck_turn >= 0 && agent.struck_turn >= turn_ - 1) return WishDefend;
+    if (agent.panicked || panic) return WishFlee;
+    if (agent.hunger >= 100) return WishFeed;
+    if (agent.can_breed()) return WishBreed;
+    return -1;
+}
+
 unsigned Simulation::deeds_of(const Bitzkey& hearer, const Bitzkey& caller) const {
     const int choice = hearer.last_choice;
     unsigned deeds = 0;
@@ -2709,9 +2817,24 @@ unsigned Simulation::deeds_of(const Bitzkey& hearer, const Bitzkey& caller) cons
         const Heading& heading = HEADINGS[static_cast<std::size_t>(choice - GoNorth)];
         const int east = py_mod(caller.x - hearer.x + width_ / 2, width_) - width_ / 2, south = caller.y - hearer.y;
         const int toward = heading.dx * east + heading.dy * south;
-        if (toward > 0) deed(WishNear);
+        if (toward > 0) {
+            deed(WishNear);
+            if (BREED_WISH_READY <= 0 || hearer.can_breed()) deed(WishBreed);  // coming near a caller who would breed, ready itself: understood
+        }
         if (toward < 0) deed(WishAway);
     }
+    const int on = hearer.acted_on;
+    const int near_caller = distance(caller.x, caller.y, hearer.x, hearer.y);
+    if (choice == Breed && on == caller.identifier) deed(WishBreed);
+    if (choice == Hunt || choice == Attack || choice == Shoot) {  // what the caller pointed at: that one, or one of that kind of thing
+        const int pointed = caller.held_point;
+        if ((pointed == PointOne && on >= 0 && (on == caller.point_one || on == caller.prior_point_one)) ||
+            (on >= 0 && (pointed == OutsideThreat || pointed == OutsidePrey || pointed == FOE_THING))) deed(WishAttackThat);
+    }
+    if ((choice == Give || choice == Offer) && on == caller.identifier) deed(WishFeed);
+    if (choice == FeedYoung && (caller.mother == hearer.identifier || caller.father == hearer.identifier) && near_caller <= 1) deed(WishFeed);
+    if (choice == Defend && near_caller <= 3) deed(WishDefend);  // struck at one beside the caller
+    if (choice == Construct || choice == BuildRoad) deed(WishBuild);
     switch (choice) {
         case Flee: deed(WishFlee); break;
         case Rest: deed(WishRest); break;
@@ -2744,6 +2867,34 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         agent->intent_scale_sum = 0.0;
         agent->wish_judged = wishing && agent->call_held && agent->has_last_senses && agent->chosen_turn == turn_ - 1;
         agent->wish_advantage = agent->wish_judged ? targets[index] - agent->chosen_value : 0.0;
+    }
+    // Wish-words (see WISH_WORDS): a hearer whose deed met the wish it heard within the window; each takes up the word.
+    for (std::size_t index = 0; index < agents.size() && WISH_WORDS > 0; ++index) {
+        Bitzkey& listener = *agents[index];
+        if (!listener.has_last_senses || listener.chosen_turn != turn_ - 1 || listener.wish_heard_from < 0 || listener.wish_heard_wish < 0 ||
+            listener.wish_met_turn == listener.wish_heard_turn || listener.chosen_turn < listener.wish_heard_turn ||
+            listener.chosen_turn - listener.wish_heard_turn >= WISH_WINDOW) continue;
+        Bitzkey* caller = find_agent(listener.wish_heard_from);
+        if (!caller || !caller->alive() || caller == &listener) continue;
+        const int wish = listener.wish_heard_wish;
+        const bool first = listener.chosen_turn == listener.wish_heard_turn;
+        WishWordTally& tally = wish_word_tally_[static_cast<std::size_t>(listener.species)];
+        const auto at = static_cast<std::size_t>(wish);
+        if (first) {
+            ++(listener.wish_recognised ? tally.recognised : tally.unrecognised);
+            ++(listener.wish_recognised ? tally.by_recognised[at] : tally.by_unrecognised[at]);
+        }
+        if (!((deeds_of(listener, *caller) >> wish) & 1U)) continue;
+        listener.wish_met_turn = listener.wish_heard_turn;
+        ++tally.met;
+        ++(listener.wish_recognised ? tally.recognised_met : tally.unrecognised_met);
+        ++(listener.wish_recognised ? tally.by_recognised_met[at] : tally.by_unrecognised_met[at]);
+        learn_wish_word(*caller, wish, listener.wish_heard_word, WISH_ADOPT);
+        learn_wish_word(listener, wish, listener.wish_heard_word, WISH_ADOPT);
+        if (!first && HEEDED_JOY > 0 && (wish != WishBreed || caller->can_breed())) {  // met late: heeded all the same
+            const double care = family(*caller, listener) ? 1.0 : std::max(0.25, regard_for(*caller, listener));
+            caller->reward += HEEDED_JOY * SOCIAL_SCALE * social_intel_scale(listener, *caller) * care * caller->value(TalkValue);
+        }
     }
     if (CALL_EMPATHY <= 0 && !wishing && ARENA_PAYOFF <= 0 && INFLUENCE_JOY <= 0 && INFLUENCE_LESSON <= 0 && ORDER_JOY <= 0 && ORDER_LESSON <= 0) return;
     for (std::size_t index = 0; index < agents.size(); ++index) {
@@ -2798,6 +2949,16 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         const bool met = (deeds >> caller->held_intent) & 1U;
         caller->intent_met += met;
         if (met) caller->intent_scale_sum += social_intel_scale(listener, *caller);
+        if (met && HEEDED_JOY > 0 && caller->intent_met <= INFLUENCE_HEARERS && (caller->held_intent != WishBreed || caller->can_breed()))  // heeded (see HEEDED_JOY); a wish to breed only when ready
+            caller->reward += HEEDED_JOY * scale * care * caller->value(TalkValue);
+        if (met && caller->held_intent == WishBreed && WISHED_MATING_JOY > 0) {  // it may yet come to a mating (see WISHED_MATING_JOY)
+            agents[index]->breed_wish_from = caller->identifier;
+            agents[index]->breed_wish_turn = turn_;
+            agents[index]->breed_come_deed = listener.last_choice;
+            agents[index]->breed_come_senses = listener.last_senses;
+            caller->breed_wish_senses = caller->call_senses;
+            caller->breed_wish_outputs = caller->call_outputs;
+        }
         intent_tally_[static_cast<std::size_t>(caller->species)].count(caller->held_intent, deeds);
         if (met && LISTEN_INTENT > 0) {
             const double listener_regard = std::clamp(regard_for(listener, *caller), 0.0, 1.0);
@@ -3138,6 +3299,37 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         });
     }
     std::vector<Values> heard_as(hearing.size());
+    // Heeding the respected (see HEED_RESPECT): each hearer of a caller of its kind it respects, its goal felt less, and
+    // thought again with the call taken out.
+    std::vector<std::size_t> respect_of;
+    std::vector<double> respect_by;
+    std::vector<Senses> respect_senses;
+    if ((HEED_RESPECT > 0 || HEED_REGARD > 0 || GOAL_YIELD > 0) && !DEAF) {
+        for (const std::size_t index : asked) {
+            const Bitzkey& agent = *agents[index];
+            const int from = plans[index].situation.heard_from;
+            if (from < 0 || from == agent.identifier || agent.species == Species::Plant) continue;
+            const Bitzkey* caller = find_agent(from);
+            if (!caller || !caller->alive() || caller->species != agent.species) continue;
+            const bool kin = family(agent, *caller);
+            const double regard = kin ? 1.0 : std::clamp(regard_for(agent, *caller), 0.0, 1.0);
+            const bool known = kin || herd_mate(agent, *caller) ||
+                               std::any_of(agent.known.begin(), agent.known.end(), [&](const Acquaintance& a) { return a.identifier == from; });
+            const double respect = known ? 1.0 : regard;  // its herd and those it knows wholly, as family
+            if (respect <= 0) continue;
+            Senses& senses = plans[index].senses;
+            if (GOAL_YIELD > 0) {
+                senses[static_cast<std::size_t>(SenseGoal + GoalUrgency)] *= 1.0 - GOAL_YIELD * respect;
+                senses[static_cast<std::size_t>(SenseGoal + GoalDesire)] *= 1.0 - GOAL_YIELD * respect;
+            }
+            if (HEED_RESPECT > 0 || HEED_REGARD > 0) {
+                respect_of.push_back(index);
+                respect_by.push_back(1.0 + HEED_RESPECT * respect + HEED_REGARD * regard);  // the gain
+                respect_senses.push_back(deafened(senses));
+            }
+        }
+    }
+    std::vector<Values> respect_values(respect_senses.size());
     // Influence (see INFLUENCE_JOY): each hearer of a call, of a share of them, thought again with what it heard taken out.
     std::vector<std::size_t> deaf_of;
     std::vector<Senses> deaf_senses;
@@ -3167,7 +3359,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
     }
     std::vector<Values> deaf_values(deaf_senses.size());
     if (gpu_) {  // every brain at once, on the GPUs
-        const std::size_t all = asked.size() + hearing.size() + deaf_senses.size();
+        const std::size_t deaf_end = asked.size() + hearing.size() + deaf_senses.size();
+        const std::size_t all = deaf_end + respect_senses.size();
         std::vector<gpu::BrainEngine::Handle> handles(all);
         std::vector<Senses> senses(all);
         std::vector<std::size_t> places(all);  // the batch put together, and taken apart, on every core
@@ -3179,10 +3372,13 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             } else if (place < asked.size() + hearing.size()) {
                 handles[place] = agents[speakers[place - asked.size()]]->gpu;
                 senses[place] = hearing[place - asked.size()];
-            } else {
+            } else if (place < deaf_end) {
                 const std::size_t at = place - asked.size() - hearing.size();
                 handles[place] = agents[deaf_of[at]]->gpu;
                 senses[place] = deaf_senses[at];
+            } else {
+                handles[place] = agents[respect_of[place - deaf_end]]->gpu;
+                senses[place] = respect_senses[place - deaf_end];
             }
         });
         std::vector<Values> batch(senses.size());
@@ -3191,7 +3387,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             std::for_each(std::execution::par, places.begin(), places.end(), [&](std::size_t place) {
                 if (place < asked.size()) values[asked[place]] = batch[place];
                 else if (place < asked.size() + hearing.size()) heard_as[place - asked.size()] = batch[place];
-                else deaf_values[place - asked.size() - hearing.size()] = batch[place];
+                else if (place < deaf_end) deaf_values[place - asked.size() - hearing.size()] = batch[place];
+                else respect_values[place - deaf_end] = batch[place];
             });
         } catch (const std::runtime_error& error) {
             leave_gpu(error);  // and this turn's thinking is done on the CPU, below
@@ -3208,6 +3405,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         std::iota(deaf_places.begin(), deaf_places.end(), std::size_t{0});
         std::for_each(std::execution::par, deaf_places.begin(), deaf_places.end(),
                       [&](std::size_t at) { deaf_values[at] = agents[deaf_of[at]]->brain->values(deaf_senses[at]); });
+        std::vector<std::size_t> respect_places(respect_senses.size());
+        std::iota(respect_places.begin(), respect_places.end(), std::size_t{0});
+        std::for_each(std::execution::par, respect_places.begin(), respect_places.end(),
+                      [&](std::size_t at) { respect_values[at] = agents[respect_of[at]]->brain->values(respect_senses[at]); });
     }
     {  // how far what it heard moved its choice, kept by each hearer till its turn is judged (see INFLUENCE_JOY)
         std::vector<std::size_t> order(deaf_scrambles);
@@ -3241,6 +3442,36 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             }
         });
     }
+    for (std::size_t at = 0; at < deaf_scrambles; ++at) {  // comprehension, measuring only: what the content made it expect
+        const std::size_t index = deaf_of[at];
+        const Bitzkey& hearer = *agents[index];
+        const Bitzkey* caller = find_agent(plans[index].situation.heard_from);
+        if (!caller) continue;
+        const int thing = caller->pointed_at(turn_ - 1);
+        if (thing < 0 || thing >= OUTSIDE_SEEN) continue;
+        const Values& real = values[index];
+        const Values& scrambled_values = deaf_values[at];
+        if (real.size() < static_cast<std::size_t>(OUTSIDE + OUTSIDE_SEEN) || scrambled_values.size() < real.size()) continue;
+        double pointed = 0.0, others = 0.0, shift = 0.0;
+        for (int other = 0; other < OUTSIDE_SEEN; ++other) {
+            const double change = real[static_cast<std::size_t>(OUTSIDE + other)] - scrambled_values[static_cast<std::size_t>(OUTSIDE + other)];
+            shift += std::abs(change);
+            if (other == thing) pointed = change;
+            else others += change;
+        }
+        others /= OUTSIDE_SEEN - 1;
+        const auto heard = choice_odds(real, plans[index].options), turned = choice_odds(scrambled_values, plans[index].options);
+        double moved = 0.0;
+        for (std::size_t option = 0; option < heard.size() && option < turned.size(); ++option) moved += std::abs(heard[option].second - turned[option].second);
+        const bool finger = plans[index].senses[static_cast<std::size_t>(SensePointed + PointedAny)] > 0;
+        ComprehensionTally& tally = comprehension_tally_[static_cast<std::size_t>(hearer.species)][finger ? 1 : 0];
+        ++tally.judged;
+        tally.pointed += pointed;
+        tally.others += others;
+        tally.lift_sq += (pointed - others) * (pointed - others);
+        tally.shift += shift / OUTSIDE_SEEN;
+        tally.moved += 0.5 * moved;
+    }
     for (std::size_t speaker = 0; speaker + 1 < starts.size(); ++speaker) {  // how much nearer what it saw its call brings it
         const auto from = static_cast<std::ptrdiff_t>(starts[speaker]), to = static_cast<std::ptrdiff_t>(starts[speaker + 1]);
         Bitzkey& agent = *agents[speakers[starts[speaker]]];
@@ -3262,6 +3493,21 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         rewards[index] = agent.reward + wellbeing(agent) - agent.last_wellbeing + comforts[index] - agent.last_comfort;
         // Having chosen to sit the weather out, it feels it the more (Resting unease); asleep or spent, it had no choice.
         if (agent.last_choice == Rest && !agent.last_forced) rewards[index] -= RESTING_UNEASE * plans[index].situation.exposure;
+        if (CUE_DESIRE > 0 && agent.cue_sound >= 0 && agent.last_choice >= 0 && agent.last_choice < ACTION_COUNT) {
+            CueTally& tally = cue_tally_[static_cast<std::size_t>(agent.species)];
+            ++tally.heard;
+            tally.wanted += agent.cue_wanted >= 0;
+            const bool did = agent.cue_wanted == agent.last_choice;
+            tally.done += did;
+            if (rewards[index] > 0) {  // that sound came before something good
+                if (did) { ++tally.paid; rewards[index] += agent.cue_want; }  // what it wanted, found
+                if (agent.cue_tally.empty()) agent.cue_tally.assign(CALL_COUNT, {});
+                auto& row = agent.cue_tally[static_cast<std::size_t>(agent.cue_sound)];
+                for (float& t : row) t *= static_cast<float>(CUE_KEEP);
+                const int about = CUE_BLIND > 0 ? static_cast<int>(whim(agent.identifier ^ 0x43554542, turn_) * ACTION_COUNT) % ACTION_COUNT : agent.last_choice;
+                row[static_cast<std::size_t>(about)] += 1.0F;
+            }
+        }
         changes[index] = what_changed(agent, agent.last_senses, plans[index].senses);
         if (agent.expects && FORESIGHT_LEARNING > 0) {  // what came, against what it imagined
             agent.surprise = agent.change_size = 0.0;
@@ -3443,6 +3689,19 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         tally.shift += std::abs(raw_regard_for(agent, *one.named) - before);
     }
     // How fresh an option is to an animal: 1 if untried or BOREDOM_HORIZON turns past, 0 if just done.
+    std::vector<Values> unamplified(respect_of.size());  // what its brain itself made of it, for its lesson
+    std::vector<int> respect_at(agents.size(), -1);
+    for (std::size_t at = 0; at < respect_of.size(); ++at) {  // the respected call's pull, made the stronger (see HEED_RESPECT)
+        Values& heard = values[respect_of[at]];
+        unamplified[at] = heard;
+        respect_at[respect_of[at]] = static_cast<int>(at);
+        const Values& deaf = respect_values[at];
+        const double gain = respect_by[at];
+        for (int action = 0; action < ACTION_COUNT; ++action) {
+            const auto o = static_cast<std::size_t>(action);
+            heard[o] = deaf[o] + gain * (heard[o] - deaf[o]);
+        }
+    }
     const auto novelty = [this](const Bitzkey& agent, int option) {
         const int tried = agent.last_tried[static_cast<std::size_t>(option)];
         return tried ? std::min(1.0, (turn_ + 1 - tried) / static_cast<double>(BOREDOM_HORIZON)) : 1.0;
@@ -3473,6 +3732,30 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         if (agent.meant_turn == turn_ && agent.meant_liked && !agent.meant_for_other && agent.meant_deed >= 0 && DUTY_SWAY != 0 &&
             std::find(options.begin(), options.end(), agent.meant_deed) != options.end()) {  // told: its duty sways it
             valued[agent.meant_deed] += TEMPERATURE * DUTY_SWAY * std::log(std::max(0.01, duty(agent)));
+        }
+        agent.cue_sound = agent.cue_wanted = -1;
+        agent.cue_want = 0.0;
+        if (CUE_DESIRE > 0 && !idle[index]) {  // a sound it heard stirs wanting what that sound has come before
+            double loudest = 0.0;
+            for (int call = FirstCall; call < CALL_OPTIONS; ++call) {
+                const double heard = plans[index].senses[static_cast<std::size_t>(heard_sense(call, 0))];
+                if (heard > loudest) { loudest = heard; agent.cue_sound = call - FirstCall; }
+            }
+            if (agent.cue_sound >= 0 && !agent.cue_tally.empty()) {
+                const auto& row = agent.cue_tally[static_cast<std::size_t>(agent.cue_sound)];
+                double total = 0.0, top = 0.0;
+                int wanted = -1;
+                for (const int option : options) {
+                    if (option < 0 || option >= ACTION_COUNT) continue;
+                    total += row[static_cast<std::size_t>(option)];
+                    if (row[static_cast<std::size_t>(option)] > top) { top = row[static_cast<std::size_t>(option)]; wanted = option; }
+                }
+                if (wanted >= 0 && total > 0) {
+                    agent.cue_wanted = wanted;
+                    agent.cue_want = CUE_DESIRE * top / total * std::min(1.0, total / 5.0);
+                    valued[static_cast<std::size_t>(wanted)] += agent.cue_want;
+                }
+            }
         }
         if (!imagined[index].empty()) {  // each against the others, so imagining favours none of them over the rest of its options
             double mean = 0.0;
@@ -3542,7 +3825,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         agent.call2 = agent.last_call2 = -1;
         agent.sounds2 = agent.last_sounds2 = {-1, -1};
         if (!idle[index]) {  // what its brain made of what it chose, to judge the turn against
-            agent.chosen_value = values[index][choice];
+            agent.chosen_value = respect_at[index] >= 0 ? unamplified[static_cast<std::size_t>(respect_at[index])][choice] : values[index][choice];  // its brain's own, unswayed
             agent.chosen_turn = turn_;
             agent.call_heeded = plans[index].situation.heard_from;
         }
@@ -3693,9 +3976,31 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         situation.babbled = true;
                     }
                 }
+                // By instinct (see INSTINCT_INTELLECT): moved, it calls, the sound its brain likes best.
+                if (agent.call == Silent && instinct_wish(agent, situation.panic) >= 0) {
+                    int best = -1;
+                    for (const int output : outputs) {
+                        if (output == call_output(Silent)) continue;
+                        if (best < 0 || (*weighed)[static_cast<std::size_t>(output)] > (*weighed)[static_cast<std::size_t>(best)]) best = output;
+                    }
+                    if (best >= 0) agent.call = best - ACTION_COUNT;
+                }
+            }
+            // Its word for what it wishes (see WISH_WORDS): calling, it may say that, as sure as it is of it.
+            bool word_said = false;
+            if (WISH_WORDS > 0 && WISH_SPEAK > 0 && INTENT > 0 && forced < 0 && agent.call >= FirstCall) {
+                const int wish = choose_wish(agent, values[index], situation.panic);
+                const int key = wish >= 0 ? agent.wish_word[static_cast<std::size_t>(wish)] : -1;
+                if (key >= 0 && whim(agent.identifier ^ 0x57574F52, turn_) <
+                                    WISH_SPEAK * agent.wish_sure[static_cast<std::size_t>(wish)] * (0.5 + agent.feeling(Sociability))) {
+                    agent.call = FirstCall + key / 36;
+                    const int first = key / 6 % 6 - 1, second = key % 6 - 1;
+                    agent.sounds = {first, first >= 0 ? second : -1};
+                    word_said = true;
+                }
             }
             // A sound may run on: at each place after the first, it stops or adds one of the five, by its brain alone.
-            for (int place = 1; forced < 0 && agent.call >= FirstCall && place < std::min(CALL_LENGTH, MAX_SOUNDS); ++place) {
+            for (int place = 1; forced < 0 && !word_said && agent.call >= FirstCall && place < std::min(CALL_LENGTH, MAX_SOUNDS); ++place) {
                 std::array<int, SOUND_CHOICES> outputs{};
                 for (int sound = -1; sound < CALL_COUNT; ++sound) outputs[static_cast<std::size_t>(sound + 1)] = sound_output(place, sound);
                 double roll = whim(agent.identifier * MAX_SOUNDS + place, turn_);
@@ -3714,7 +4019,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 agent.sounds[static_cast<std::size_t>(place - 1)] = sound;
             }
             // And it may go on to a second word (see CALL_WORDS), sound by sound, by its brain alone.
-            for (int place = 0; CALL_WORDS > 1 && forced < 0 && agent.call >= FirstCall && place < std::min(CALL_LENGTH, MAX_SOUNDS); ++place) {
+            for (int place = 0; CALL_WORDS > 1 && forced < 0 && !word_said && agent.call >= FirstCall && place < std::min(CALL_LENGTH, MAX_SOUNDS); ++place) {
                 std::array<int, SOUND_CHOICES> outputs{};
                 for (int sound = -1; sound < CALL_COUNT; ++sound) outputs[static_cast<std::size_t>(sound + 1)] = word2_output(place, sound);
                 double roll = whim((agent.identifier ^ 0x57320000) + place, turn_);
@@ -3755,9 +4060,9 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             }
             if (INTENT > 0 && agent.call >= FirstCall) {
                 agent.intent = 0;
-                for (int wish = 1; wish < WISHES; ++wish) {
-                    if (values[index][WISH + wish] > values[index][WISH + agent.intent]) agent.intent = wish;
-                }
+                const bool ready = agent.can_breed();
+                agent.intent = choose_wish(agent, values[index], situation.panic);
+                if (agent.intent == WishBreed && !ready && UNREADY_BREED_CALL > 0) agent.reward -= UNREADY_BREED_CALL;  // see UNREADY_BREED_CALL
             }
             if (POINTING > 0 && agent.call >= FirstCall) {  // and what it points at, by its brain's odds, as it picks a sound
                 // Or one animal in its sight (see NAMES_SIZE): the one it is learning a name for, else one it has a name for.
@@ -4287,12 +4592,6 @@ void Simulation::read_body_language(Bitzkey& listener, double target, double cal
         if (output >= 0) lesson(senses, output, copied);
     }
     lesson(listener.last_senses, caller->last_choice, target);  // what the caller then did
-    if (caller->intent >= 0) {  // what the caller wanted as it called
-        const int intent_output = WISH + caller->intent;
-        for (const int output : utterance_outputs(*caller)) {
-            if (output >= 0) lesson(senses, intent_output, copied);
-        }
-    }
     const int pointed = caller->pointed_at(turn_ - 1);
     if (pointed >= 0 && pointed < OUTSIDE_SEEN) {  // what the caller pointed at as it called: one of the outside things
         const int point_output = POINT + pointed;
@@ -4350,6 +4649,17 @@ void Simulation::survey(Bitzkey& agent) {
     }
 }
 
+void Simulation::MatingTally::add(const Bitzkey& one) {
+    wished_matings += one.wished_matings;
+    wished_comings += one.wished_comings;
+    for (std::size_t k = 0; k < 2; ++k) {
+        tries[k] += one.breed_tries[k];
+        bred[k] += one.breed_bred[k];
+        wishes[k] += one.breed_wishes[k];
+        for (std::size_t s = 0; s < 5; ++s) sounds[k][s] += one.calls_by_readiness[k][s];
+    }
+}
+
 Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     if (!surveyed) survey(agent);
     Sensed sensed;
@@ -4358,7 +4668,8 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     // An envious one wants the best-provided mate too.
     const auto appeal = [&](const Bitzkey& other) { return other.mind[Dominance] + TRAIT_MAX * envy_of(agent) * possessions(other); };
     for (Bitzkey* other : around(agent, MATE_REACH)) {  // close enough to breed with: the most dominant, the first found on a tie
-        if (other->species == agent.species && other->can_breed() && compatible(agent, *other) && (!s.mate || appeal(*other) > appeal(*s.mate))) {
+        const bool ready = BLIND_BREEDING > 0 ? !other->infant() && !other->feeble : other->can_breed();  // blind: any willing adult
+        if (other->species == agent.species && ready && compatible(agent, *other) && (!s.mate || appeal(*other) > appeal(*s.mate))) {
             s.mate = other;
         }
     }
@@ -4456,11 +4767,11 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         }
     }
     s.hunter = seen.hunter;
-    s.suitor = seen.suitor;
+    s.suitor = BLIND_BREEDING > 0 ? nullptr : seen.suitor;  // blind: none is seen to be ready
     const double call_range = agent.species == Species::Predator  ? MATING_CALL_RANGE
                               : agent.species == Species::Omnivore ? OMNIVORE_MATING_CALL_RANGE
                                                                    : 0.0;
-    if (!s.suitor && call_range > 0 && agent.can_breed()) {  // the mating call reaches further
+    if (BLIND_BREEDING <= 0 && !s.suitor && call_range > 0 && agent.can_breed()) {  // the mating call reaches further
         for (Bitzkey* other : around(agent, static_cast<int>(std::min(call_range, MAX_MATING_CALL_RANGE) * sight), false)) {  // heard, so through terrain
             if (compatible(agent, *other) && other->can_breed()) {
                 s.suitor = other;
@@ -4562,7 +4873,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     const bool pack = agent.species == Species::Predator;
     const auto homeward = [&](int y) { return agent.climate_steps(temperature(y)) <= discomfort; };
     available[Court] = s.suitor && may_breed(agent, *s.suitor) && (!pack || homeward(s.suitor->y));  // courting only a partner it could then breed with
-    available[Breed] = s.mate && !s.nurseries.empty() && may_breed(agent, *s.mate);
+    available[Breed] = s.mate && !s.nurseries.empty() && (BLIND_BREEDING > 0 ? may_breed(agent, agent) : may_breed(agent, *s.mate));  // blind: its own readiness alone
     available[Hunt] = s.quarry != nullptr && (!pack || homeward(s.quarry->y));
     available[Attack] = s.prey != nullptr;
     // Only from a hunter close by, unless the herd raised the alarm.
@@ -5418,6 +5729,21 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
                 agent.word_from = caller->identifier;
             }
             break;
+        }
+    }
+    if (WISH_WORDS > 0 && caller && caller->call >= FirstCall && caller != &agent) {  // a wish-word it holds, heard (see WISH_WORDS)
+        const int key = word_key(caller->call, caller->sounds);
+        agent.wish_recognised = false;
+        for (int wish = 0; wish < WISHES; ++wish) {
+            if (agent.wish_word[static_cast<std::size_t>(wish)] != key) continue;
+            senses[static_cast<std::size_t>(SenseHeardWish + wish)] = agent.wish_sure[static_cast<std::size_t>(wish)];
+            agent.wish_recognised = agent.wish_recognised || wish == caller->intent;
+        }
+        if (caller->intent >= 0) {  // what it wished, to judge this one's deeds against for a while
+            agent.wish_heard_from = caller->identifier;
+            agent.wish_heard_turn = turn_;
+            agent.wish_heard_wish = caller->intent;
+            agent.wish_heard_word = key;
         }
     }
     if (caller) {  // a call with its own name is for it; with a name it has for another, for that one (see CALL_WORDS)
@@ -7366,6 +7692,12 @@ void Simulation::act(Bitzkey& agent, int action, Situation& s) {
     }
     if (agent.call != Silent && agent.call_turn == turn_) {  // its call, as it sets about its action
         if (WOO_JOY > 0 && agent.can_breed()) agent.woo_call_turn = turn_;  // called ready to breed (see WOO_JOY)
+        if (agent.call >= FirstCall) {  // whether it called ready to breed, and what it wished, for the probe (see BLIND_BREEDING)
+            const std::size_t ready = agent.can_breed() ? 1 : 0;
+            ++agent.calls_by_readiness[ready][static_cast<std::size_t>(agent.call - FirstCall)];
+            agent.breed_wishes[ready] += agent.intent == WishBreed;
+            if (WISH_WORDS > 0 && agent.intent >= 0) learn_wish_word(agent, agent.intent, word_key(agent.call, agent.sounds), WISH_HABIT);  // see WISH_WORDS
+        }
         if (agent.call >= FirstCall) {  // its talk, for the probe (see CONVERSE_JOY)
             ++agent.talk_calls;
             agent.idle_calls += agent.hunger < 50 && agent.health > 75 && !agent.stuck && agent.struck_turn < turn_ - 1;  // no need, no danger
@@ -7483,6 +7815,12 @@ double Simulation::remembered(const Bitzkey& agent, const std::optional<Place>& 
 
 void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
     if (agent.species != Species::Plant) discover(agent);
+    {  // whom this deed is done to, for its callers' wishes (see deeds_of)
+        const Bitzkey* on = action == Hunt ? s.quarry : action == Attack ? s.prey : action == Defend ? s.defend_target
+                          : action == Shoot ? s.shoot_at : action == Breed ? s.mate : action == Give ? s.gift_to
+                          : action == Offer ? s.trade_with : nullptr;
+        agent.acted_on = on ? on->identifier : -1;
+    }
     switch (action) {
         case Eat:
             if (grass_cell(agent.x, agent.y) <= 0) {  // another got here first
@@ -7541,10 +7879,16 @@ void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
         }
         case Breed: {
             Bitzkey& mate = *s.mate;
+            const std::size_t prompted = agent.heard_from == mate.identifier && turn_ - agent.heard_turn <= MATING_PROMPT ? 1 : 0;
+            ++agent.breed_tries[prompted];
             if (!(mate.alive() && mate.can_breed() && agent.can_breed() && distance(mate.x, mate.y, agent.x, agent.y) <= MATE_REACH)) {
                 agent.last_action = "was spurned";  // its mate died, moved off or bred with another first
+                if (BLIND_BREEDING > 0 && mate.alive()) {  // asked when not ready: refused, and thought less of
+                    if (REFUSED_REGARD > 0) note_deed(mate, agent, -1.0, REFUSED_REGARD, PlainDeed, true, false);
+                }
                 break;
             }
+            ++agent.breed_bred[prompted];
             agent.last_action = "mated";  // before breeding, so a parent that dies of it says so
             breed(agent, mate);
             break;
@@ -8069,7 +8413,7 @@ void add_instincts(const Bitzkey& agent, Values& valued, std::span<const int> op
     if (call > 0 && agent.can_breed()) {
         // The mating call: to breed if it can, else to court a mate it seeks.
         const bool can = std::find(options.begin(), options.end(), Breed) != options.end();
-        valued[can ? Breed : Court] += call;
+        if (can || BLIND_BREEDING <= 0) valued[can ? Breed : Court] += call;  // blind: no seeking a mate it cannot see is ready
     }
     const double scavenger = agent.scavenger();
     valued[Scavenge] += CARRION_CRAVING * scavenger;  // a carrion-eater's craving
@@ -10390,6 +10734,17 @@ void Simulation::breed(Bitzkey& first, Bitzkey& second) {
     note_deed(second, first, MATING_DEED);
     ++first.matings;
     ++second.matings;
+    // Wished into it (see WISHED_MATING_JOY): one wished to breed, and the other met that wish and now breeds with it.
+    for (int side = 0; side < 2 && WISHED_MATING_JOY > 0; ++side) {
+        Bitzkey& caller = side ? second : first;
+        Bitzkey& comer = side ? first : second;
+        if (comer.breed_wish_from == caller.identifier && comer.breed_wish_turn >= 0 && turn_ - comer.breed_wish_turn <= WOO_WINDOW) {
+            caller.wished_mating_turn = turn_;
+            comer.wished_came_turn = turn_;
+            ++caller.wished_matings;
+            ++comer.wished_comings;
+        }
+    }
     // Wooed (see WOO_JOY): one called ready to breed, and the other heard it from afar, moved, and came.
     for (int side = 0; side < 2 && WOO_JOY > 0; ++side) {
         Bitzkey& caller = side ? second : first;
@@ -10594,6 +10949,10 @@ void Simulation::give_birth(Bitzkey& mother) {
         child.father = young.father;
         child.mind = young.mind;
         inherit_words(child, mother);  // a share of each parent's words (see LEXICON_INHERIT)
+        if (WISH_WORDS > 0) {  // and its mother's wish-words, half as sure (see WISH_WORDS)
+            child.wish_word = mother.wish_word;
+            for (std::size_t wish = 0; wish < child.wish_sure.size(); ++wish) child.wish_sure[wish] = mother.wish_sure[wish] / 2;
+        }
         if (const Bitzkey* father = find_agent(young.father)) inherit_words(child, *father);
         inherit_relief(child, mother, find_agent(young.father));  // and what eased its parents' needs (see RELIEF_INHERIT)
         inherit_values(child, mother, find_agent(young.father));  // and its parents' values, and some of what its mother was taught
@@ -10959,7 +11318,7 @@ Simulation::Seen Simulation::look_around(const Bitzkey& agent, int sight, int pr
     const bool hunts = agent.species == Species::Omnivore || agent.species == Species::Predator;
     const bool hunted = agent.species != Species::Plant;
     const bool browses = agent.species == Species::Grazer || agent.species == Species::Omnivore;
-    const bool courts = agent.can_breed();
+    const bool courts = BLIND_BREEDING <= 0 && agent.can_breed();
     const bool blocks = sight_blocks(agent);
     const Side side = tie_side(agent);
     for (const Offset& offset : SEEN_WITHIN[static_cast<std::size_t>(std::max(sight, prey_sight))]) {

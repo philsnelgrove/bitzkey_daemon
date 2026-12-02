@@ -534,6 +534,20 @@ inline double LEXICON_WORTH_RATE = 0.05;
 // chance, 0 a rebel who shuns it. And doing it, its LEXICON_ACT for the deed is felt times 1 plus DUTY_FELT times its
 // duty less 1: more for the dutiful, less, or unease, for the rebel.
 inline double DUTY_SWAY = 1.0;
+// Cue desire (an experiment, off by default; not saved): sounds as cues of wanting, from its own life, no meaning given.
+// Each animal keeps a fading tally (CUE_KEEP a lesson) of which of its deeds paid it (its turn's reward above 0) when
+// it had just heard each first sound. Hearing that sound again, it wants the deed the sound most often came before:
+// that deed's value rises by CUE_DESIRE times how sure the tally is, and doing it and being paid is a joy of as much.
+// CUE_BLIND 1, the control: tallied against a deed at random.
+inline double CUE_DESIRE = 0.0;
+// Blind breeding (the user's design, off by default): none senses whether another is ready to breed. Court and the
+// instinct that sought ready mates from afar are gone; Breed is offered beside any willing adult of its kind and comes
+// to pass only if both are ready, else it is refused: the turn wasted, and the one asked thinks less of the asker.
+inline double BLIND_BREEDING = 1.0;
+inline double REFUSED_REGARD = 0.5;
+constexpr int MATING_PROMPT = 3;  // turns a call heard from one counts as prompting a try to breed with it (probe only)  // how much a refused try counts against the asker, as a harm of this weight
+inline double CUE_KEEP = 0.98;
+inline double CUE_BLIND = 0.0;
 inline double DUTY_FELT = 0.5;
 // Names (the user's design): each animal holds names, words each for one animal, NAMES_SIZE for each point of
 // intellect and one more, settled as words are: a name said pointing at that one (PointOne), said back pointing at the
@@ -818,6 +832,48 @@ inline double LISTEN_INTENT = 0.1;
 // extra, at LISTEN_INTENT times their regard for the caller, from 1x (no regard)
 // up to 1 + this times (full regard). 0 for none.
 inline double LISTEN_INTENT_REGARD = 1.0;
+// Heeded (the user's choice): a caller one of whose hearers did what it wished feels HEEDED_JOY, by the pair's social scale,
+// its care for that hearer and how much it values talk; for up to INFLUENCE_HEARERS hearers a call; a wish to breed pays only
+// when the caller is ready to breed itself (the user's choice). 0 for none.
+inline double HEEDED_JOY = 0.1;
+// Wished into a mating (the user's choice): one that wished to breed, and was heeded by one that came nearer, and bred with
+// it within WOO_WINDOW turns, has its wish to breed and the sounds it made with it taught, against what it sensed as it called, at WISHED_MATING_JOY as a
+// pleasure of mating (by its libido); and the hearer has the deed with which it met the wish taught alike, against what it
+// sensed as it chose it (the user's choice). 0 for none.
+inline double WISHED_MATING_JOY = 1.0;
+// 1: coming nearer meets a wish to breed only when the one coming is itself ready to breed (breeding with the caller always
+// does); 0: any coming nearer does.
+inline double BREED_WISH_READY = 1.0;
+// Heeding the respected (the user's design): hearing a call of its kind from one it respects (family wholly, any other by
+// its regard, 0..1), it is thought again with the call taken out, and how far the call moved each action's value is
+// multiplied by 1 + HEED_RESPECT times that respect: the call's own pull, whichever way this hearer's brain takes it, not
+// any deed named. And its goal's urgency and desire, as it senses them, are lessened by GOAL_YIELD times that respect,
+// so a respected call can turn it from what it was set on; the goal stays, and is felt whole the next turn. 0 for none.
+inline double HEED_RESPECT = 2.0;
+inline double GOAL_YIELD = 0.5;
+// And (the user's choice) a call from one of its herd, or one it knows, is respected wholly, as family is; and its regard
+// for the caller lifts the call's pull further, by HEED_REGARD times that regard (family counted full).
+inline double HEED_REGARD = 2.0;
+// Unready breeding calls (the user's choice): one that calls wishing to breed when it cannot is pained this much.
+inline double UNREADY_BREED_CALL = 0.25;
+// Instinct (the user's choice): an animal of intellect INSTINCT_INTELLECT or less calls by instinct, whatever its brain
+// would, when starving, panicked, struck or ready to breed, wishing as each moves it (to be fed, to flee, to be defended,
+// to breed: the first that holds, in that order of urgency: struck, panicked, starving, ready); its brain still picks the
+// sounds. And it never wishes to breed when it cannot. -1 for none.
+inline int INSTINCT_INTELLECT = 2;
+// Wish-words (the user's design): each animal keeps, for each wish, the call it says for it and how surely (0..1).
+// Every call made wishing teaches that call for that wish by WISH_HABIT; a wish met within WISH_WINDOW turns of being
+// heard (by a hearer's deed, as Intent reads it) teaches it by WISH_ADOPT, to the caller and to the hearer who met it, who
+// so takes up the caller's word. Calling with a wish it has a word for, it says that word, with chance WISH_SPEAK times how
+// sure and its sociability; hearing a call it holds as a word for a wish, it senses that wish (heard_wish_*), as sure as it
+// is: what it would mean by it. One call is one wish's word: taught for a wish, a call held as another wish's word is
+// weakened there, and not taken while it is held there more surely. A newborn takes its mother's words at half as sure. A wish met within the window, but not
+// on the first turn after hearing, pleases the caller at HEEDED_JOY as a wish met at once does. 0 for none.
+inline double WISH_WORDS = 1.0;
+inline double WISH_HABIT = 0.05;
+inline double WISH_ADOPT = 0.3;
+inline double WISH_SPEAK = 1.0;
+inline int WISH_WINDOW = 3;
 // Pointing: as it calls, a caller points at one of the 21 outside things it foresees (the Point outputs, by their odds,
 // as it picks a sound), and those who hear it as their loudest sense where to look, how close the thing pointed at is to
 // them, but not what it is. When they next choose, how much less surprised by that thing they are than as they heard it
@@ -1202,8 +1258,7 @@ inline double WATCH_LEARNING = 0.25;
 inline double CHILD_CALL_LEARNING = 1.0;
 // Body language: one that sees the caller of its kind it hears may read what it meant, a chance of BODY_LANGUAGE for
 // each point of its intellect (none at 0): it learns, as a child its parent's call, to make that call where the caller
-// made it and, hearing it, what the caller then did, what the caller wanted (its intent), and what the caller pointed
-// at. Unseen, or not read, a call is only what its own turns teach it.
+// made it and, hearing it, what the caller then did and what the caller pointed at. Unseen, or not read, a call is only what its own turns teach it.
 inline double BODY_LANGUAGE = 0.6;
 inline double ELDER_COMFORT = 0.5;
 inline int ELDER_REACH = 3;
@@ -1706,6 +1761,17 @@ struct Bitzkey {
     int meant_thing = -1;               // what that word means
     double meant_close = 0.0;           // how close that thing was then
     int meant_deed = -1;                // and what the speaker was doing as it said it
+    // Cue desire (see CUE_DESIRE): per first sound heard, per deed, how often that deed paid just after; not saved.
+    std::vector<std::array<float, ACTION_COUNT>> cue_tally;
+    // The mating call, for the probe (see BLIND_BREEDING), since born or loaded; not saved: its tries to breed, and how many
+    // came to pass, apart by whether it had just heard a call from the one it asked (within MATING_PROMPT turns); and its
+    // calls, by their first sound, apart by whether it was ready to breed as it called, with how many wished to breed.
+    std::array<int, 2> breed_tries{}, breed_bred{};  // [0] unprompted, [1] after a call from the one asked
+    std::array<std::array<int, 5>, 2> calls_by_readiness{};  // [ready][first sound]
+    std::array<int, 2> breed_wishes{};  // [ready]: calls made wishing their hearers would breed
+    int acted_on = -1;  // the animal its last deed was done to (hunted, struck, defended against, shot, bred with, given to), -1 none; not saved
+    int cue_sound = -1, cue_wanted = -1;  // as it last chose: the first sound it heard (0..4) and the deed it wanted
+    double cue_want = 0.0;
     int judged_turn = -1;               // the last turn it was judged on a word heard, and how: (see LEXICON_HEED)
     bool heeded = false, acted_good = false, acted_same = false;
     int judged_thing = -1, judged_deed = -1;  // the thing and the speaker's deed it was judged on
@@ -1795,6 +1861,21 @@ struct Bitzkey {
     int woo_to = -1, woo_deed = -1, woo_move_turn = -1, woo_far = 0;
     Senses woo_senses{};
     int wooed_turn = -1, came_turn = -1, wooed_taught_turn = -1, came_taught_turn = -1;
+    // Wished into a mating (see WISHED_MATING_JOY): as hearer, the caller whose wish to breed it last met and when; as
+    // caller, what it sensed as it made the wish so met, and the turn a mating came of it, and was taught. Not saved.
+    int breed_wish_from = -1, breed_wish_turn = -1, wished_mating_turn = -1, wished_mating_taught_turn = -1;
+    Senses breed_wish_senses{};
+    std::array<int, MAX_SOUNDS> breed_wish_outputs{-1, -1, -1};  // the sounds it made with that wish, taught with it
+    // As hearer: the move with which it met that wish, against what it sensed, and the turn a mating came of it, and was taught.
+    int breed_come_deed = -1, wished_came_turn = -1, wished_came_taught_turn = -1;
+    int wished_matings = 0, wished_comings = 0;
+    // Wish-words (see WISH_WORDS): for each wish, the call it says for it (a word_key, -1 none) and how surely, 0..1; saved.
+    std::array<int, WISHES> wish_word{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    std::array<double, WISHES> wish_sure{};
+    // The last call it heard wishing: from whom, the turn it heard it, the wish and the word; and the heard turn already met.
+    int wish_heard_from = -1, wish_heard_turn = -1, wish_heard_wish = -1, wish_heard_word = -1, wish_met_turn = -1;
+    bool wish_recognised = false;  // whether it held that word for that wish as it heard it (for the probe)  // for the probe: matings its wish brought, as caller, and it came to, as hearer
+    Senses breed_come_senses{};
     bool wooed_said = false;
     std::array<std::int8_t, INPUT_SIZE> wooed_senses{};
     std::array<std::int8_t, MAX_SOUNDS> wooed_sounds{};
@@ -2412,6 +2493,25 @@ public:
         std::array<double, 5> sound_sum{};
     };
     const std::array<InfluenceTally, 4>& influence_tally() const { return influence_tally_; }
+    // Comprehension (measuring only): of the hearers influence thinks again with the call's content scrambled, those whose
+    // caller pointed at one of the outside things; how much the real content, against the scrambled, raised its foresight
+    // of that thing, and of the other things on average; apart by whether it sensed the finger (0 not, 1 seen).
+    struct ComprehensionTally {
+        long long judged = 0;
+        double pointed = 0.0, others = 0.0, lift_sq = 0.0, shift = 0.0, moved = 0.0;  // lift = pointed - others; shift = mean |change|; moved = choice odds moved
+    };
+    const std::array<std::array<ComprehensionTally, 2>, 4>& comprehension_tally() const { return comprehension_tally_; }
+    struct CueTally { long long heard = 0, wanted = 0, done = 0, paid = 0; };  // see CUE_DESIRE
+    // The mating call's counts (see Bitzkey::breed_tries) of those gone from the world since it was loaded, by species,
+    // so the probe counts the dead with the living. Not saved.
+    struct MatingTally {
+        std::array<long long, 2> tries{}, bred{}, wishes{};
+        long long wished_matings = 0, wished_comings = 0;
+        std::array<std::array<long long, 5>, 2> sounds{};
+        void add(const Bitzkey& one);
+    };
+    const std::array<MatingTally, 4>& mating_departed() const { return mating_departed_; }
+    const std::array<CueTally, 4>& cue_tally() const { return cue_tally_; }
     static Senses deafened(const Senses& senses);  // all heard this turn taken out (see INFLUENCE_JOY)
     static Senses scrambled(const Senses& senses, int seed);  // what it heard, its content drawn anew (see MESSAGE_UNITS)
     static Senses reversed_units(const Senses& senses, int count);  // the units it heard, in the other order
@@ -2475,6 +2575,16 @@ public:
     const std::array<IntentWindow, 4>& intent_window() const { return intent_window_; }
     // The deeds of `hearer`'s last choice, as `caller`'s wishes name them, a bit for each (see INTENT).
     unsigned deeds_of(const Bitzkey& hearer, const Bitzkey& caller) const;
+    int instinct_wish(const Bitzkey& agent, bool panic) const;  // see INSTINCT_INTELLECT
+    int choose_wish(const Bitzkey& agent, const Values& values, bool panic) const;  // what it wishes of its hearers
+    // A call as one number (see WISH_WORDS): its first sound and the two after it; -1 for silence.
+    static int word_key(int call, const std::array<int, MAX_SOUNDS - 1>& sounds);
+    static void learn_wish_word(Bitzkey& agent, int wish, int key, double rate);
+    struct WishWordTally {
+        long long met = 0, recognised = 0, recognised_met = 0, unrecognised = 0, unrecognised_met = 0;
+        std::array<long long, WISHES> by_recognised{}, by_recognised_met{}, by_unrecognised{}, by_unrecognised_met{};  // the same, wish by wish
+    };
+    const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
     // An offer made, accepted or not, for the probe: the last GIFT_LOG of them, oldest first, not saved.
     struct Trade {
@@ -3264,6 +3374,10 @@ private:
     std::array<LexiconTally, 4> deed_tally_{};
     std::array<GossipTally, 4> gossip_tally_{};
     std::array<InfluenceTally, 4> influence_tally_{};
+    std::array<std::array<ComprehensionTally, 2>, 4> comprehension_tally_{};
+    std::array<CueTally, 4> cue_tally_{};
+    std::array<MatingTally, 4> mating_departed_{};
+    std::array<WishWordTally, 4> wish_word_tally_{};
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};
