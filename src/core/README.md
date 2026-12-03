@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 650 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 651 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 650 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (319 rules)
+6. [Mind](#6-mind) (320 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -2194,13 +2194,19 @@ The chance, times how sure and its sociability, that one calling with a wish it 
 
 Default **1**; from 0 to 2, in steps of 0.05.
 
-#### 6.61.12 Wish window (`WISH_WINDOW`)
+#### 6.61.12 Wish sense (`WISH_SENSE`)
+
+How strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured.
+
+Default **1**; from 0 to 1, in steps of 0.05.
+
+#### 6.61.13 Wish window (`WISH_WINDOW`)
 
 Turns after hearing a call within which a hearer's deed still meets the caller's wish.
 
 Default **3**; from 1 to 10, in steps of 1.
 
-#### 6.61.13 Breed wish needs readiness (`BREED_WISH_READY`)
+#### 6.61.14 Breed wish needs readiness (`BREED_WISH_READY`)
 
 1: coming nearer meets a wish to breed only when the one coming is ready to breed itself; 0: any coming nearer does.
 

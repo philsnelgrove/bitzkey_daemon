@@ -2499,5 +2499,7 @@
 "Wish spoken": "बोली इच्छा",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "संभावना, निश्चितता और मिलनसारिता से गुणा, कि जिसके पास इच्छा का शब्द है वह पुकारते समय वही शब्द बोले",
 "Wish window": "इच्छा-अवधि",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "पुकार सुनने के बाद की बारियाँ जिनमें श्रोता का कर्म अब भी पुकारने वाले की इच्छा पूरी करता है"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "पुकार सुनने के बाद की बारियाँ जिनमें श्रोता का कर्म अब भी पुकारने वाले की इच्छा पूरी करता है",
+"Wish sense": "इच्छा बोध",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "सुनी गई पुकार, जिसे वह किसी इच्छा का शब्द मानता है, कितनी प्रबलता से उस इच्छा के रूप में महसूस होती है (heard_wish_*); 0 इस बोध को हटा देता है, शब्द फिर भी रखे, बोले और मापे जाते हैं"
 }

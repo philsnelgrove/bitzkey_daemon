@@ -2499,5 +2499,7 @@
 "Wish spoken": "愿望说出",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "怀有已有词的愿望而呼叫时说出该词的概率，乘以把握和社交性",
 "Wish window": "愿望窗口",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "听到呼叫后，听者的行为仍算满足呼叫者愿望的回合数"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "听到呼叫后，听者的行为仍算满足呼叫者愿望的回合数",
+"Wish sense": "愿望感",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "听到一个它视为某愿望之词的呼唤时，感到该愿望的强度 (heard_wish_*)；0 切断此感，词仍被保留、说出和测量"
 }

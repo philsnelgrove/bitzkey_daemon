@@ -2499,5 +2499,7 @@
 "Wish spoken": "Souhait dit",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "la chance, fois sa certitude et sa sociabilité, qu'un appelant ayant un mot pour son souhait dise ce mot",
 "Wish window": "Fenêtre de souhait",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "tours après avoir entendu un appel pendant lesquels un acte de l'auditeur exauce encore le souhait de l'appelant"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "tours après avoir entendu un appel pendant lesquels un acte de l'auditeur exauce encore le souhait de l'appelant",
+"Wish sense": "Sens du souhait",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "avec quelle force un appel entendu qu'il tient pour le mot d'un souhait est ressenti comme ce souhait (heard_wish_*) ; 0 supprime ce sens, les mots restent gardés, dits et mesurés"
 }

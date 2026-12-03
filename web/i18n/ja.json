@@ -2499,5 +2499,7 @@
 "Wish spoken": "言われる望み",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "言葉を持つ望みで呼ぶとき、その言葉を言う確率（確かさと社交性を掛ける）",
 "Wish window": "望みの期間",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "呼び声を聞いてから、聞き手の行いがまだ呼び手の望みを叶えたと見なされる手番数"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "呼び声を聞いてから、聞き手の行いがまだ呼び手の望みを叶えたと見なされる手番数",
+"Wish sense": "願いの感覚",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "願いの言葉として覚えている呼び声を聞いたとき、その願いをどれほど強く感じるか (heard_wish_*)。0 でこの感覚を断ち、言葉は保たれ、話され、測られ続ける"
 }

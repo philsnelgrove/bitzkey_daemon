@@ -5736,7 +5736,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         agent.wish_recognised = false;
         for (int wish = 0; wish < WISHES; ++wish) {
             if (agent.wish_word[static_cast<std::size_t>(wish)] != key) continue;
-            senses[static_cast<std::size_t>(SenseHeardWish + wish)] = agent.wish_sure[static_cast<std::size_t>(wish)];
+            senses[static_cast<std::size_t>(SenseHeardWish + wish)] = WISH_SENSE * agent.wish_sure[static_cast<std::size_t>(wish)];
             agent.wish_recognised = agent.wish_recognised || wish == caller->intent;
         }
         if (caller->intent >= 0) {  // what it wished, to judge this one's deeds against for a while

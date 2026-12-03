@@ -2499,5 +2499,7 @@
 "Wish spoken": "משאלה נאמרת",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "הסיכוי, כפול הביטחון וחברותיותו, שמי שקורא עם משאלה שיש לו מילה לה יאמר את המילה",
 "Wish window": "חלון משאלה",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "תורות אחרי שמיעת קריאה שבהם מעשה השומע עוד ממלא את משאלת הקורא"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "תורות אחרי שמיעת קריאה שבהם מעשה השומע עוד ממלא את משאלת הקורא",
+"Wish sense": "חוש המשאלה",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "באיזו עוצמה קריאה שנשמעה, שהוא מחזיק כמילה למשאלה, מורגשת כמשאלה זו (heard_wish_*); 0 מבטל את החוש, המילים עדיין נשמרות, נאמרות ונמדדות"
 }

@@ -874,6 +874,10 @@ inline double WISH_HABIT = 0.05;
 inline double WISH_ADOPT = 0.3;
 inline double WISH_SPEAK = 1.0;
 inline int WISH_WINDOW = 3;
+// Ablation of the heard-wish senses: each heard_wish_* sense is its sureness times this. 0 cuts the sense of what a
+// heard word means while words are still kept, said, recognised and measured (wish_words on the probe), to test
+// whether heeding runs through it.
+inline double WISH_SENSE = 1.0;
 // Pointing: as it calls, a caller points at one of the 21 outside things it foresees (the Point outputs, by their odds,
 // as it picks a sound), and those who hear it as their loudest sense where to look, how close the thing pointed at is to
 // them, but not what it is. When they next choose, how much less surprised by that thing they are than as they heard it

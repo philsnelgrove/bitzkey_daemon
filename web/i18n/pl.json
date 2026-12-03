@@ -2499,5 +2499,7 @@
 "Wish spoken": "Życzenie wypowiedziane",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "szansa, razy pewność i towarzyskość, że wołający z życzeniem, dla którego ma słowo, powie to słowo",
 "Wish window": "Okno życzenia",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "tury po usłyszeniu wołania, w których czyn słuchacza nadal spełnia życzenie wołającego"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "tury po usłyszeniu wołania, w których czyn słuchacza nadal spełnia życzenie wołającego",
+"Wish sense": "Odczucie życzenia",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "jak silnie usłyszane wołanie, które zna jako słowo życzenia, jest odczuwane jako to życzenie (heard_wish_*); 0 wyłącza to odczucie, słowa nadal są zachowywane, mówione i mierzone"
 }

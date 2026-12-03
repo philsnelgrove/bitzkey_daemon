@@ -2499,5 +2499,7 @@
 "Wish spoken": "Висловлене бажання",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "імовірність, помножена на впевненість і товариськість, що той, хто кличе з бажанням, для якого має слово, скаже це слово",
 "Wish window": "Вікно бажання",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "ходи після почутого поклику, протягом яких дія слухача ще виконує бажання того, хто кликав"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "ходи після почутого поклику, протягом яких дія слухача ще виконує бажання того, хто кликав",
+"Wish sense": "Відчуття бажання",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "наскільки сильно почутий поклик, який воно знає як слово бажання, відчувається як це бажання (heard_wish_*); 0 вимикає це відчуття, слова й далі зберігаються, вимовляються й вимірюються"
 }

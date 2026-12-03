@@ -2499,5 +2499,7 @@
 "Wish spoken": "Deseo dicho",
 "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word": "la probabilidad, por lo seguro que está y su sociabilidad, de que quien llama con un deseo para el que tiene palabra diga esa palabra",
 "Wish window": "Ventana de deseo",
-"turns after hearing a call within which a hearer's deed still meets the caller's wish": "turnos tras oír una llamada en los que un acto del oyente aún cumple el deseo de quien llamó"
+"turns after hearing a call within which a hearer's deed still meets the caller's wish": "turnos tras oír una llamada en los que un acto del oyente aún cumple el deseo de quien llamó",
+"Wish sense": "Sentido del deseo",
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "con qué fuerza una llamada oída que tiene como palabra de un deseo se siente como ese deseo (heard_wish_*); 0 anula el sentido, las palabras se siguen guardando, diciendo y midiendo"
 }
