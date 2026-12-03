@@ -2106,11 +2106,28 @@ Json Probe::language(Simulation& world) const {
                  Json by_wish = Json::object();
                  for (int wish = 0; wish < WISHES; ++wish) {
                      std::map<int, long long> words;
+                     std::map<int, std::map<int, long long>> herd_words;  // by group (realm): its holders' words
                      long long holders = 0;
                      for (const Bitzkey* one : world.living()) {
                          if (one->species != species || one->wish_sure[static_cast<std::size_t>(wish)] < 0.2) continue;
                          ++holders;
                          ++words[one->wish_word[static_cast<std::size_t>(wish)]];
+                         if (one->realm >= 0) ++herd_words[one->realm][one->wish_word[static_cast<std::size_t>(wish)]];
+                     }
+                     // Herd agreement: in each group with two or more holders, the share holding that group's commonest
+                     // word, pooled; and how many different words those groups' commonest are. High agreement within
+                     // herds with many herd words is dialects; low agreement within herds is the words wearing away.
+                     long long in_herds = 0, herd_top = 0, herds = 0;
+                     std::set<int> herd_commonest;
+                     for (const auto& [group, held] : herd_words) {
+                         long long n = 0, most = 0;
+                         int best = -1;
+                         for (const auto& [word, count] : held) { n += count; if (count > most) { most = count; best = word; } }
+                         if (n < 2) continue;
+                         ++herds;
+                         in_herds += n;
+                         herd_top += most;
+                         herd_commonest.insert(best);
                      }
                      long long top = 0;
                      int top_word = -1;
@@ -2125,6 +2142,8 @@ Json Probe::language(Simulation& world) const {
                      by_wish[std::string(OUTPUTS[static_cast<std::size_t>(WISH + wish)].substr(5))] = {
                          {"holders", holders}, {"words", words.size()}, {"commonest", said},
                          {"commonest_share", ratio(static_cast<double>(top), static_cast<double>(holders))},
+                         {"herds", {{"herds", herds}, {"holders", in_herds}, {"agreement", ratio(static_cast<double>(herd_top), static_cast<double>(in_herds))},
+                                    {"words", herd_commonest.size()}}},
                          {"recognised", {{"hearers", got.by_recognised[static_cast<std::size_t>(wish)]},
                                          {"met_share", ratio(static_cast<double>(got.by_recognised_met[static_cast<std::size_t>(wish)]), static_cast<double>(got.by_recognised[static_cast<std::size_t>(wish)]))}}},
                          {"not_recognised", {{"hearers", got.by_unrecognised[static_cast<std::size_t>(wish)]},

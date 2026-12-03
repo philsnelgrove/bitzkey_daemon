@@ -2501,5 +2501,7 @@
 "Wish window": "Okno życzenia",
 "turns after hearing a call within which a hearer's deed still meets the caller's wish": "tury po usłyszeniu wołania, w których czyn słuchacza nadal spełnia życzenie wołającego",
 "Wish sense": "Odczucie życzenia",
-"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "jak silnie usłyszane wołanie, które zna jako słowo życzenia, jest odczuwane jako to życzenie (heard_wish_*); 0 wyłącza to odczucie, słowa nadal są zachowywane, mówione i mierzone"
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "jak silnie usłyszane wołanie, które zna jako słowo życzenia, jest odczuwane jako to życzenie (heard_wish_*); 0 wyłącza to odczucie, słowa nadal są zachowywane, mówione i mierzone",
+"Habit keeps words": "Nawyk zachowuje słowa",
+"1: the habit of calling only makes a word it holds for the wish surer; it never gives one, so a word comes only from a wish met or from its mother, and other sounds it makes never wear a word away; 0: every call teaches what it said, wearing its word down": "1: nawyk wołania tylko utwierdza słowo, które ma dla życzenia; nigdy go nie daje, więc słowo pochodzi tylko ze spełnionego życzenia lub od matki, a inne wydawane dźwięki nigdy nie ścierają słowa; 0: każde wołanie uczy tego, co powiedziało, ścierając jego słowo"
 }

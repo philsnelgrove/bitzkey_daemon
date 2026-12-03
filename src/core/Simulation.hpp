@@ -878,6 +878,11 @@ inline int WISH_WINDOW = 3;
 // heard word means while words are still kept, said, recognised and measured (wish_words on the probe), to test
 // whether heeding runs through it.
 inline double WISH_SENSE = 1.0;
+// Habit keeps (the user's choice, after words were found worn away by babble): 1, the habit lesson (WISH_HABIT) only
+// makes the word it holds for the wish surer, and never gives one: a word comes only from a wish met (WISH_ADOPT, to
+// caller and hearer alike) or from its mother. A call with other sounds leaves its words be, so a held word changes only
+// by a wish met. 0: the habit teaches whatever was said, wearing the held word down.
+inline double WISH_HABIT_KEEP = 1.0;
 // Pointing: as it calls, a caller points at one of the 21 outside things it foresees (the Point outputs, by their odds,
 // as it picks a sound), and those who hear it as their loudest sense where to look, how close the thing pointed at is to
 // them, but not what it is. When they next choose, how much less surprised by that thing they are than as they heard it

@@ -2501,5 +2501,7 @@
 "Wish window": "Ventana de deseo",
 "turns after hearing a call within which a hearer's deed still meets the caller's wish": "turnos tras oír una llamada en los que un acto del oyente aún cumple el deseo de quien llamó",
 "Wish sense": "Sentido del deseo",
-"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "con qué fuerza una llamada oída que tiene como palabra de un deseo se siente como ese deseo (heard_wish_*); 0 anula el sentido, las palabras se siguen guardando, diciendo y midiendo"
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "con qué fuerza una llamada oída que tiene como palabra de un deseo se siente como ese deseo (heard_wish_*); 0 anula el sentido, las palabras se siguen guardando, diciendo y midiendo",
+"Habit keeps words": "El hábito guarda palabras",
+"1: the habit of calling only makes a word it holds for the wish surer; it never gives one, so a word comes only from a wish met or from its mother, and other sounds it makes never wear a word away; 0: every call teaches what it said, wearing its word down": "1: el hábito de llamar solo hace más segura una palabra que tiene para el deseo; nunca da una, así que una palabra solo viene de un deseo cumplido o de su madre, y otros sonidos que hace nunca desgastan una palabra; 0: cada llamada enseña lo que dijo, desgastando su palabra"
 }

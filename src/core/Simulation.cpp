@@ -7696,7 +7696,11 @@ void Simulation::act(Bitzkey& agent, int action, Situation& s) {
             const std::size_t ready = agent.can_breed() ? 1 : 0;
             ++agent.calls_by_readiness[ready][static_cast<std::size_t>(agent.call - FirstCall)];
             agent.breed_wishes[ready] += agent.intent == WishBreed;
-            if (WISH_WORDS > 0 && agent.intent >= 0) learn_wish_word(agent, agent.intent, word_key(agent.call, agent.sounds), WISH_HABIT);  // see WISH_WORDS
+            if (WISH_WORDS > 0 && agent.intent >= 0) {  // see WISH_WORDS, WISH_HABIT_KEEP
+                const int key = word_key(agent.call, agent.sounds);
+                const int held = agent.wish_word[static_cast<std::size_t>(agent.intent)];
+                if (WISH_HABIT_KEEP <= 0 || held == key) learn_wish_word(agent, agent.intent, key, WISH_HABIT);
+            }
         }
         if (agent.call >= FirstCall) {  // its talk, for the probe (see CONVERSE_JOY)
             ++agent.talk_calls;

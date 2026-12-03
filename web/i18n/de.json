@@ -2501,5 +2501,7 @@
 "Wish window": "Wunschfenster",
 "turns after hearing a call within which a hearer's deed still meets the caller's wish": "Züge nach dem Hören eines Rufs, in denen eine Tat des Hörers den Wunsch des Rufers noch erfüllt",
 "Wish sense": "Wunschsinn",
-"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "wie stark ein gehörter Ruf, den es als Wort für einen Wunsch kennt, als dieser Wunsch gespürt wird (heard_wish_*); 0 schaltet den Sinn ab, Wörter werden weiter behalten, gesagt und gemessen"
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "wie stark ein gehörter Ruf, den es als Wort für einen Wunsch kennt, als dieser Wunsch gespürt wird (heard_wish_*); 0 schaltet den Sinn ab, Wörter werden weiter behalten, gesagt und gemessen",
+"Habit keeps words": "Gewohnheit bewahrt Wörter",
+"1: the habit of calling only makes a word it holds for the wish surer; it never gives one, so a word comes only from a wish met or from its mother, and other sounds it makes never wear a word away; 0: every call teaches what it said, wearing its word down": "1: die Gewohnheit des Rufens macht nur ein Wort, das es für den Wunsch hat, sicherer; sie gibt nie eines, so kommt ein Wort nur von einem erfüllten Wunsch oder von seiner Mutter, und andere Laute, die es macht, nutzen nie ein Wort ab; 0: jeder Ruf lehrt, was es sagte, und nutzt sein Wort ab"
 }

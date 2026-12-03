@@ -2501,5 +2501,7 @@
 "Wish window": "Finestra di desiderio",
 "turns after hearing a call within which a hearer's deed still meets the caller's wish": "turni dopo aver udito un richiamo entro cui un'azione dell'ascoltatore esaudisce ancora il desiderio di chi chiama",
 "Wish sense": "Senso del desiderio",
-"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "con quanta forza un richiamo udito che tiene come parola di un desiderio è sentito come quel desiderio (heard_wish_*); 0 annulla il senso, le parole restano tenute, dette e misurate"
+"how strongly a call heard that it holds as a word for a wish is sensed as that wish (heard_wish_*); 0 ablates the sense, words still kept, said and measured": "con quanta forza un richiamo udito che tiene come parola di un desiderio è sentito come quel desiderio (heard_wish_*); 0 annulla il senso, le parole restano tenute, dette e misurate",
+"Habit keeps words": "L'abitudine conserva le parole",
+"1: the habit of calling only makes a word it holds for the wish surer; it never gives one, so a word comes only from a wish met or from its mother, and other sounds it makes never wear a word away; 0: every call teaches what it said, wearing its word down": "1: l'abitudine di chiamare rende solo più sicura una parola che tiene per il desiderio; non ne dà mai, quindi una parola viene solo da un desiderio esaudito o da sua madre, e altri suoni che fa non consumano mai una parola; 0: ogni richiamo insegna ciò che ha detto, consumando la sua parola"
 }
