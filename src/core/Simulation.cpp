@@ -4015,7 +4015,30 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             if (WISH_WORDS > 0 && WISH_SPEAK > 0 && INTENT > 0 && forced < 0 && agent.call >= FirstCall) {
                 const int wish = choose_wish(agent, values[index], situation.panic);
                 const int key = wish >= 0 ? agent.wish_word[static_cast<std::size_t>(wish)] : -1;
-                if (key >= 0 && whim(agent.identifier ^ 0x57574F52, turn_) <
+                // Its word only when the moment fits (see WISH_FIT): what it does, or is, answers the wish.
+                const auto fits = [&]() {
+                    const bool moving = choice >= GoNorth && choice <= WalkWest;
+                    const bool giving = choice == Give || choice == Offer;
+                    switch (wish) {
+                        case WishFlee: return choice == Flee;
+                        case WishRest: return choice == Rest;
+                        case WishEat: return choice == Eat || choice == Forage || choice == Browse || choice == Uproot || choice == Scavenge ||
+                                             choice == Feast || choice == EatPile || choice == EatCarried || choice == EatSeed || choice == EatMarrow;
+                        case WishFight: return choice == Hunt || choice == Attack || choice == Defend || choice == Shoot;
+                        case WishAttackThat: return choice == Hunt || choice == Attack || choice == Shoot;
+                        case WishDefend: return choice == Defend || (agent.struck_turn >= 0 && agent.struck_turn >= turn_ - 1);
+                        case WishBuild: return choice == Construct || choice == BuildRoad;
+                        case WishBreed: return choice == Breed || agent.can_breed();
+                        case WishFeed: return agent.hunger >= 50 || giving || choice == FeedYoung;
+                        case WishTrade: return giving;
+                        case WishNear: case WishAway: return moving;
+                        default: return true;
+                    }
+                };
+                const bool withheld = key >= 0 && WISH_FIT > 0 && !fits() && whim(agent.identifier ^ 0x46495457, turn_) < WISH_FIT;
+                // Withheld, the word is thought though not said: kept as surely as if it had been (the user's choice).
+                if (withheld) learn_wish_word(agent, wish, key, WISH_HABIT);
+                if (key >= 0 && !withheld && whim(agent.identifier ^ 0x57574F52, turn_) <
                                     WISH_SPEAK * agent.wish_sure[static_cast<std::size_t>(wish)] * (0.5 + agent.feeling(Sociability))) {
                     agent.call = FirstCall + key / 36;
                     const int first = key / 6 % 6 - 1, second = key % 6 - 1;

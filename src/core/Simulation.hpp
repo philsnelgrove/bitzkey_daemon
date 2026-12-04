@@ -883,6 +883,7 @@ inline double WISH_SENSE = 1.0;
 // caller and hearer alike) or from its mother. A call with other sounds leaves its words be, so a held word changes only
 // by a wish met. 0: the habit teaches whatever was said, wearing the held word down.
 inline double WISH_HABIT_KEEP = 1.0;
+inline double WISH_FIT = 1.0;  // see Rules.cpp
 // Wish and thing (the user's design): saying its word for a wish while pointing at an outside thing it has a word for,
 // with chance WISH_THING times its sociability, it says that word after it, as the first unit of its message: two words,
 // the wish and its thing. A hearer that holds the thing word senses the thing meant (as a heard thing word), and a
