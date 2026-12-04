@@ -405,6 +405,9 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         {"breed_come_senses", agent.breed_come_deed >= 0 ? numbers.senses(agent.breed_come_senses) : json(nullptr)},
         {"wish_heard", {agent.wish_heard_from, agent.wish_heard_turn, agent.wish_heard_wish, agent.wish_heard_word, agent.wish_met_turn,
                         agent.wish_recognised ? 1 : 0}},
+        {"wish_pair", {agent.wish_said_turn, agent.pair_turn, agent.pair_call, agent.pair_sounds[0], agent.pair_sounds[1], agent.pair_thing,
+                       agent.pair_heard_turn, agent.pair_heard_call, agent.pair_heard_sounds[0], agent.pair_heard_sounds[1],
+                       agent.pair_heard_thing, agent.pair_known ? 1 : 0}},  // see WISH_THING
         {"heard_orders", [&] {  // see ORDER_JOY
              std::vector<int> all;
              for (const auto& row : agent.heard_orders) all.insert(all.end(), row.begin(), row.end());
@@ -895,6 +898,21 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
                 agent->wish_heard_word = heard[3];
                 agent->wish_met_turn = heard[4];
                 agent->wish_recognised = heard[5] != 0;
+            }
+        }
+        if (record.contains("wish_pair")) {  // see WISH_THING
+            const auto pair = record.at("wish_pair").get<std::vector<int>>();
+            if (pair.size() >= 12) {
+                agent->wish_said_turn = pair[0];
+                agent->pair_turn = pair[1];
+                agent->pair_call = pair[2];
+                agent->pair_sounds = {pair[3], pair[4]};
+                agent->pair_thing = pair[5];
+                agent->pair_heard_turn = pair[6];
+                agent->pair_heard_call = pair[7];
+                agent->pair_heard_sounds = {pair[8], pair[9]};
+                agent->pair_heard_thing = pair[10];
+                agent->pair_known = pair[11] != 0;
             }
         }
         if (record.contains("heard_orders")) {

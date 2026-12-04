@@ -883,6 +883,12 @@ inline double WISH_SENSE = 1.0;
 // caller and hearer alike) or from its mother. A call with other sounds leaves its words be, so a held word changes only
 // by a wish met. 0: the habit teaches whatever was said, wearing the held word down.
 inline double WISH_HABIT_KEEP = 1.0;
+// Wish and thing (the user's design): saying its word for a wish while pointing at an outside thing it has a word for,
+// with chance WISH_THING times its sociability, it says that word after it, as the first unit of its message: two words,
+// the wish and its thing. A hearer that holds the thing word senses the thing meant (as a heard thing word), and a
+// hearer whose deed meets the wish within WISH_WINDOW takes up the caller's word for the thing, as words are agreed.
+// The thing word is not said alone in its stead then. 0 for none.
+inline double WISH_THING = 1.0;
 // Pointing: as it calls, a caller points at one of the 21 outside things it foresees (the Point outputs, by their odds,
 // as it picks a sound), and those who hear it as their loudest sense where to look, how close the thing pointed at is to
 // them, but not what it is. When they next choose, how much less surprised by that thing they are than as they heard it
@@ -1883,6 +1889,16 @@ struct Bitzkey {
     std::array<double, WISHES> wish_sure{};
     // The last call it heard wishing: from whom, the turn it heard it, the wish and the word; and the heard turn already met.
     int wish_heard_from = -1, wish_heard_turn = -1, wish_heard_wish = -1, wish_heard_word = -1, wish_met_turn = -1;
+    // For the probe: how its last call was voiced (0 its brain's sounds, 1 its word for its wish, 2 by instinct, 3 forced
+    // otherwise: a cry, a word said again, one learnt), and how the call it last heard with a wish was. Not saved.
+    int wish_voice = 0, wish_heard_voice = 0;
+    // Wish and thing (see WISH_THING): the turn it said its wish word, the turn it paired a thing word with it and that
+    // word; as hearer, the turn it heard such a pair, the caller's thing word, and whether it knew that word.
+    int wish_said_turn = -1, pair_turn = -1, pair_call = -1, pair_thing = -1;
+    std::array<int, MAX_SOUNDS - 1> pair_sounds{-1, -1};
+    int pair_heard_turn = -1, pair_heard_call = -1, pair_heard_thing = -1;
+    std::array<int, MAX_SOUNDS - 1> pair_heard_sounds{-1, -1};
+    bool pair_known = false;
     bool wish_recognised = false;  // whether it held that word for that wish as it heard it (for the probe)  // for the probe: matings its wish brought, as caller, and it came to, as hearer
     Senses breed_come_senses{};
     bool wooed_said = false;
@@ -2591,7 +2607,13 @@ public:
     static void learn_wish_word(Bitzkey& agent, int wish, int key, double rate);
     struct WishWordTally {
         long long met = 0, recognised = 0, recognised_met = 0, unrecognised = 0, unrecognised_met = 0;
+        // Wish and thing (see WISH_THING): pairs said; their hearers judged, by [knew the thing word][recognised the
+        // wish], and those who met the wish; thing words taken up by a wish met.
+        long long pairs_said = 0, pair_words_taught = 0;
+        std::array<std::array<long long, 2>, 2> pair_hearers{}, pair_met{};
         std::array<long long, WISHES> by_recognised{}, by_recognised_met{}, by_unrecognised{}, by_unrecognised_met{};  // the same, wish by wish
+        // by how the caller voiced it (see wish_voice), wish by wish: [voice][wish] hearers and those who met it
+        std::array<std::array<long long, WISHES>, 4> voice_recognised{}, voice_recognised_met{}, voice_unrecognised{}, voice_unrecognised_met{};
     };
     const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1

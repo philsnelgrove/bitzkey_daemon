@@ -2152,7 +2152,32 @@ Json Probe::language(Simulation& world) const {
                  return Json{{"on", WISH_WORDS > 0}, {"met_in_window", got.met},
                              {"recognised", {{"hearers", got.recognised}, {"met_share", ratio(static_cast<double>(got.recognised_met), static_cast<double>(got.recognised))}}},
                              {"not_recognised", {{"hearers", got.unrecognised}, {"met_share", ratio(static_cast<double>(got.unrecognised_met), static_cast<double>(got.unrecognised))}}},
-                             {"by_wish", by_wish}};
+                             {"by_wish", by_wish},
+                             {"pairs", [&] {  // since loaded (see WISH_THING): wish-and-thing pairs said, and how their hearers did
+                                  auto cell = [&](int known, int recognised) {
+                                      const auto k = static_cast<std::size_t>(known), r = static_cast<std::size_t>(recognised);
+                                      return Json{{"hearers", got.pair_hearers[k][r]}, {"met_share", ratio(static_cast<double>(got.pair_met[k][r]), static_cast<double>(got.pair_hearers[k][r]))}};
+                                  };
+                                  return Json{{"said", got.pairs_said}, {"thing_words_taught", got.pair_words_taught},
+                                              {"knew_both", cell(1, 1)}, {"knew_wish_only", cell(0, 1)}, {"knew_thing_only", cell(1, 0)}, {"knew_neither", cell(0, 0)}};
+                              }()},
+                             {"by_voice", [&] {  // since loaded: hearers judged on the first turn, by how the caller voiced its call
+                                  Json voices = Json::object();
+                                  const char* names[4] = {"brain", "word", "instinct", "forced"};
+                                  for (std::size_t v = 0; v < 4; ++v) {
+                                      auto part = [&](const std::array<long long, WISHES>& n, const std::array<long long, WISHES>& m, int only) {
+                                          long long hearers = 0, met = 0;
+                                          for (int w = 0; w < WISHES; ++w) if (only < 0 || w == only) { hearers += n[static_cast<std::size_t>(w)]; met += m[static_cast<std::size_t>(w)]; }
+                                          return Json{{"hearers", hearers}, {"met_share", ratio(static_cast<double>(met), static_cast<double>(hearers))}};
+                                      };
+                                      voices[names[v]] = {
+                                          {"recognised", part(got.voice_recognised[v], got.voice_recognised_met[v], -1)},
+                                          {"not_recognised", part(got.voice_unrecognised[v], got.voice_unrecognised_met[v], -1)},
+                                          {"breed", {{"recognised", part(got.voice_recognised[v], got.voice_recognised_met[v], WishBreed)},
+                                                     {"not_recognised", part(got.voice_unrecognised[v], got.voice_unrecognised_met[v], WishBreed)}}}};
+                                  }
+                                  return voices;
+                              }()}};
              }()},
             {"mating_call", [&] {  // since loaded, the living, the dead and those gone alike (see BLIND_BREEDING)
                  Simulation::MatingTally all = world.mating_departed()[static_cast<std::size_t>(species)];

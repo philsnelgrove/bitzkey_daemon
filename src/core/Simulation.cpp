@@ -1610,6 +1610,10 @@ void Simulation::speak_units(const std::vector<Bitzkey*>& agents, const std::vec
         if (MESSAGE_UNITS > 0 && agent.call >= FirstCall && agent.call_turn == turn_ && agent.brain) {
             agent.units_turn = turn_;
             speaking.push_back(index);
+            if (agent.pair_turn == turn_) {  // its thing word first, after its wish word (see WISH_THING)
+                agent.units[0] = MessageUnit{UnitThing, agent.pair_call, agent.pair_sounds};
+                agent.unit_count = 1;
+            }
         }
     }
     // The word it would say whole, of each kind, or none.
@@ -1649,6 +1653,7 @@ void Simulation::speak_units(const std::vector<Bitzkey*>& agents, const std::vec
         for (std::size_t at = 0; at < speaking.size(); ++at) {
             Bitzkey& agent = *agents[speaking[at]];
             const int choice = choices[speaking[at]];
+            if (agent.unit_count >= std::min(MESSAGE_UNITS, MAX_UNITS)) continue;  // said all it may (a pair begun for it)
             std::vector<int> outputs{unit_output(UnitStop)};
             for (int sound = 0; sound < CALL_COUNT; ++sound) outputs.push_back(unit_output(UnitSound + sound));
             for (const int unit : {UnitThing, UnitDeed, UnitName, UnitConcept}) {
@@ -2883,14 +2888,28 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         if (first) {
             ++(listener.wish_recognised ? tally.recognised : tally.unrecognised);
             ++(listener.wish_recognised ? tally.by_recognised[at] : tally.by_unrecognised[at]);
+            const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
+            ++(listener.wish_recognised ? tally.voice_recognised[voice][at] : tally.voice_unrecognised[voice][at]);
+            if (listener.pair_heard_turn == listener.wish_heard_turn) ++tally.pair_hearers[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
         }
         if (!((deeds_of(listener, *caller) >> wish) & 1U)) continue;
         listener.wish_met_turn = listener.wish_heard_turn;
         ++tally.met;
         ++(listener.wish_recognised ? tally.recognised_met : tally.unrecognised_met);
         ++(listener.wish_recognised ? tally.by_recognised_met[at] : tally.by_unrecognised_met[at]);
+        {  // by voice, as the hearers above (see wish_voice)
+            const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
+            ++(listener.wish_recognised ? tally.voice_recognised_met[voice][at] : tally.voice_unrecognised_met[voice][at]);
+        }
         learn_wish_word(*caller, wish, listener.wish_heard_word, WISH_ADOPT);
         learn_wish_word(listener, wish, listener.wish_heard_word, WISH_ADOPT);
+        if (listener.pair_heard_turn == listener.wish_heard_turn) {  // the thing word that came with it, taken up (see WISH_THING)
+            ++tally.pair_met[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
+            if (!listener.pair_known && listener.pair_heard_thing >= 0) {
+                accord(listener, *caller, listener.pair_heard_call, listener.pair_heard_sounds, listener.pair_heard_thing, false, -1);
+                ++tally.pair_words_taught;
+            }
+        }
         if (!first && HEEDED_JOY > 0 && (wish != WishBreed || caller->can_breed())) {  // met late: heeded all the same
             const double care = family(*caller, listener) ? 1.0 : std::max(0.25, regard_for(*caller, listener));
             caller->reward += HEEDED_JOY * SOCIAL_SCALE * social_intel_scale(listener, *caller) * care * caller->value(TalkValue);
@@ -3908,6 +3927,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         if (!idle[index] && !situation.frozen) {
             // With cues, pain and panic cry out, and by its intellect it voices its cue by instinct or chooses its call.
             int forced = -1;
+            agent.wish_voice = 0;  // for the probe
             // Watched, it says it again, sounds and point alike, till none watches, one is less surprised by the thing,
             // or it flees; pain and panic still cry out first.
             const bool repeating = WATCHED_REPEAT > 0 && situation.watched && agent.call_turn == turn_ - 1 &&
@@ -3935,6 +3955,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             }
             if (forced >= 0) {
                 agent.call = forced;
+                agent.wish_voice = 3;
             } else {
                 std::vector<int> outputs;
                 for (const int call : plans[index].calls) {  // addressing one, it says something: one of the five sounds
@@ -3983,7 +4004,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         if (output == call_output(Silent)) continue;
                         if (best < 0 || (*weighed)[static_cast<std::size_t>(output)] > (*weighed)[static_cast<std::size_t>(best)]) best = output;
                     }
-                    if (best >= 0) agent.call = best - ACTION_COUNT;
+                    if (best >= 0) {
+                        agent.call = best - ACTION_COUNT;
+                        agent.wish_voice = 2;
+                    }
                 }
             }
             // Its word for what it wishes (see WISH_WORDS): calling, it may say that, as sure as it is of it.
@@ -3997,6 +4021,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     const int first = key / 6 % 6 - 1, second = key % 6 - 1;
                     agent.sounds = {first, first >= 0 ? second : -1};
                     word_said = true;
+                    agent.wish_voice = 1;
+                    agent.wish_said_turn = turn_;
                 }
             }
             // A sound may run on: at each place after the first, it stops or adds one of the five, by its brain alone.
@@ -4106,8 +4132,20 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 // not when it cries out, says back another's word, or says its own again.
                 const bool cried = CUES && (situation.panic || agent.struck_turn >= turn_ - 1);
                 if (LEXICON_SIZE > 0 && LEXICON_SPEAK > 0 && !cried && !repeated && choice != Learn && !(choice == Address && situation.retry_to)) {
+                    const bool pairing = WISH_THING > 0 && MESSAGE_UNITS > 0 && agent.wish_said_turn == turn_;  // see WISH_THING
                     for (LexiconWord& word : agent.lexicon) {
                         if (word.thing != agent.point) continue;
+                        if (pairing) {  // after its wish word, not in its stead
+                            if (whim(agent.identifier ^ 0x50414952, turn_) < WISH_THING * agent.feeling(Sociability)) {
+                                agent.pair_turn = turn_;
+                                agent.pair_call = word.call;
+                                agent.pair_sounds = word.sounds;
+                                agent.pair_thing = word.thing;
+                                ++word.uses;
+                                ++wish_word_tally_[static_cast<std::size_t>(agent.species)].pairs_said;
+                            }
+                            break;
+                        }
                         if (whim(agent.identifier ^ 0x4C455853, turn_) < LEXICON_SPEAK * agent.feeling(Sociability)) {
                             agent.call = agent.last_call = word.call;
                             agent.sounds = agent.last_sounds = word.sounds;
@@ -5670,6 +5708,33 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             break;
         }
     }
+    if (WISH_THING > 0 && caller && caller->call >= FirstCall && caller->pair_turn == caller->call_turn && caller->unit_count > 0 &&
+        caller->units[0].unit == UnitThing) {  // a wish and its thing heard (see WISH_THING)
+        const MessageUnit& second = caller->units[0];
+        agent.pair_heard_turn = turn_;
+        agent.pair_heard_call = second.call;
+        agent.pair_heard_sounds = second.sounds;
+        agent.pair_heard_thing = caller->pair_thing;
+        agent.pair_known = false;
+        for (LexiconWord& word : agent.lexicon) {
+            if (word.call != second.call || word.sounds != second.sounds) continue;
+            agent.pair_known = true;
+            if (agent.meant_turn == turn_) break;  // its call already meant a thing to it
+            senses[SenseMeant + Meant] = 1.0;
+            senses[SenseMeant + MeantCloseness] = senses[OUTSIDE_SENSES[static_cast<std::size_t>(word.thing)]];
+            s.meant = word.thing;
+            ++word.uses;
+            agent.meant_turn = turn_;
+            agent.meant_thing = word.thing;
+            agent.meant_close = agent.was_close[static_cast<std::size_t>(word.thing)];
+            agent.meant_deed = caller->prior_choice;
+            agent.word_from = caller->identifier;
+            agent.meant_liked = family(agent, *caller) || regard_for(agent, *caller) > 0;
+            agent.meant_by_deed = false;
+            agent.unknown_turn = -1;
+            break;
+        }
+    }
     if (DEEDS_SIZE > 0 && caller && caller->call >= FirstCall) {  // a deed-word it holds, heard: the deed meant, to do or not
         for (LexiconWord& word : agent.deeds) {
             if (!says(*caller, word.call, word.sounds)) continue;
@@ -5744,6 +5809,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             agent.wish_heard_turn = turn_;
             agent.wish_heard_wish = caller->intent;
             agent.wish_heard_word = key;
+            agent.wish_heard_voice = std::clamp(caller->wish_voice, 0, 3);
         }
     }
     if (caller) {  // a call with its own name is for it; with a name it has for another, for that one (see CALL_WORDS)
