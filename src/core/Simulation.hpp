@@ -870,7 +870,7 @@ inline int INSTINCT_INTELLECT = 2;
 // weakened there, and not taken while it is held there more surely. A newborn takes its mother's words at half as sure. A wish met within the window, but not
 // on the first turn after hearing, pleases the caller at HEEDED_JOY as a wish met at once does. 0 for none.
 inline double WISH_WORDS = 1.0;
-inline double WISH_HABIT = 0.05;
+inline double WISH_HABIT = 0.03;  // 0.05 till 3.275: habit-said words went empty, then reversed; 0.02 thinned words
 inline double WISH_ADOPT = 0.3;
 inline double WISH_SPEAK = 1.0;
 inline int WISH_WINDOW = 3;
