@@ -575,6 +575,10 @@ struct LexiconWord {
     int thing = -1;                                   // what it means: an index of OUTSIDE_SENSES
     double regard = 0.0;                              // how much it regarded the one it settled it with
     int uses = 0;                                     // how often it has said or heard it since
+    // The voice it was heard in (the user's design): each species says the five sounds in its own voice, so the same
+    // sounds from another species are another word. -1: its holder's own species; else the Species whose word it is.
+    // It says every word it holds in its own voice.
+    int voice = -1;
 };
 inline double CALL_FATIGUE = 0.5;  // stamina for each sound of a call, as listed fatigue (an action is ACTION_FATIGUE)
 // Chatter (the user's design): calls are cheap, but each animal's chatter, a count of its calls that fades by
@@ -1893,6 +1897,7 @@ struct Bitzkey {
     // For the probe: how its last call was voiced (0 its brain's sounds, 1 its word for its wish, 2 by instinct, 3 forced
     // otherwise: a cry, a word said again, one learnt), and how the call it last heard with a wish was. Not saved.
     int wish_voice = 0, wish_heard_voice = 0;
+    bool wish_heard_kin = true;  // as hearer, whether the caller was of its own species (for the probe)
     // Wish and thing (see WISH_THING): the turn it said its wish word, the turn it paired a thing word with it and that
     // word; as hearer, the turn it heard such a pair, the caller's thing word, and whether it knew that word.
     int wish_said_turn = -1, pair_turn = -1, pair_call = -1, pair_thing = -1;
@@ -2568,7 +2573,7 @@ public:
     static int top_value_concept(const Bitzkey& agent);  // PROJECT_AIMS + its most felt value
     // Its word for `idea`, or, holding none and calling this turn, its call taken as one; nullopt if neither.
     std::optional<LexiconWord> concept_word(Bitzkey& teller, int idea);
-    static bool take_concept(Bitzkey& who, const LexiconWord& word, double regard);  // see CONCEPTS_SIZE
+    static bool take_concept(Bitzkey& who, const LexiconWord& word, double regard, int voice = -1);  // see CONCEPTS_SIZE
     static int names_capacity(const Bitzkey& agent);  // how many names it can hold
     // The one it would point at (PointOne): `prefer` if in its sight, else the nearest it holds a name for, else the
     // nearest of its kind; -1 none.
@@ -2605,6 +2610,12 @@ public:
     int choose_wish(const Bitzkey& agent, const Values& values, bool panic) const;  // what it wishes of its hearers
     // A call as one number (see WISH_WORDS): its first sound and the two after it; -1 for silence.
     static int word_key(int call, const std::array<int, MAX_SOUNDS - 1>& sounds);
+    // Keys of one voice: a word_key heard from another species is that key plus WORD_KEYS times the caller's Species,
+    // a word of its own species' voice the key alone (see LexiconWord::voice).
+    static constexpr int WORD_KEYS = 180;
+    static int heard_key(const Bitzkey& hearer, const Bitzkey& caller, int key);
+    // The voice a word heard from `speaker` is held in by `hearer`: -1 its own species, else the speaker's Species.
+    static int heard_voice(const Bitzkey& hearer, const Bitzkey& speaker);
     static void learn_wish_word(Bitzkey& agent, int wish, int key, double rate);
     struct WishWordTally {
         long long met = 0, recognised = 0, recognised_met = 0, unrecognised = 0, unrecognised_met = 0;
@@ -2615,6 +2626,8 @@ public:
         std::array<long long, WISHES> by_recognised{}, by_recognised_met{}, by_unrecognised{}, by_unrecognised_met{};  // the same, wish by wish
         // by how the caller voiced it (see wish_voice), wish by wish: [voice][wish] hearers and those who met it
         std::array<std::array<long long, WISHES>, 4> voice_recognised{}, voice_recognised_met{}, voice_unrecognised{}, voice_unrecognised_met{};
+        // by the caller's species, [0] its own, [1] another, wish by wish: hearers and those who met it
+        std::array<std::array<long long, WISHES>, 2> kin_recognised{}, kin_recognised_met{}, kin_unrecognised{}, kin_unrecognised_met{};
     };
     const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1

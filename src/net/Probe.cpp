@@ -2133,9 +2133,11 @@ Json Probe::language(Simulation& world) const {
                      int top_word = -1;
                      for (const auto& [word, count] : words) if (count > top) { top = count; top_word = word; }
                      std::string said;
-                     if (top_word >= 0) {
-                         said = std::to_string(top_word / 36 + 1);
-                         const int a = top_word / 6 % 6, b = top_word % 6;
+                     if (top_word >= 0) {  // another species' word (see LexiconWord::voice) named by its voice
+                         const int voice = top_word / Simulation::WORD_KEYS, sounds = top_word % Simulation::WORD_KEYS;
+                         if (voice > 0) said = std::string(voice == static_cast<int>(Species::Predator) ? "predator:" : voice == static_cast<int>(Species::Omnivore) ? "omnivore:" : "grazer:");
+                         said += std::to_string(sounds / 36 + 1);
+                         const int a = sounds / 6 % 6, b = sounds % 6;
                          if (a > 0) said += "-" + std::to_string(a);
                          if (a > 0 && b > 0) said += "-" + std::to_string(b);
                      }
@@ -2177,6 +2179,27 @@ Json Probe::language(Simulation& world) const {
                                                      {"not_recognised", part(got.voice_unrecognised[v], got.voice_unrecognised_met[v], WishBreed)}}}};
                                   }
                                   return voices;
+                              }()},
+                             {"by_caller", [&] {  // since loaded: hearers judged on the first turn, by whether the caller was its own species
+                                  Json kinds = Json::object();
+                                  const char* names[2] = {"own_species", "other_species"};
+                                  for (std::size_t k = 0; k < 2; ++k) {
+                                      auto part = [&](const std::array<long long, WISHES>& n, const std::array<long long, WISHES>& m, int only) {
+                                          long long hearers = 0, met = 0;
+                                          for (int w = 0; w < WISHES; ++w) if (only < 0 || w == only) { hearers += n[static_cast<std::size_t>(w)]; met += m[static_cast<std::size_t>(w)]; }
+                                          return Json{{"hearers", hearers}, {"met_share", ratio(static_cast<double>(met), static_cast<double>(hearers))}};
+                                      };
+                                      Json wishes = Json::object();
+                                      for (int w = 0; w < WISHES; ++w) {
+                                          wishes[std::string(OUTPUTS[static_cast<std::size_t>(WISH + w)].substr(5))] = {
+                                              {"recognised", part(got.kin_recognised[k], got.kin_recognised_met[k], w)},
+                                              {"not_recognised", part(got.kin_unrecognised[k], got.kin_unrecognised_met[k], w)}};
+                                      }
+                                      kinds[names[k]] = {{"recognised", part(got.kin_recognised[k], got.kin_recognised_met[k], -1)},
+                                                         {"not_recognised", part(got.kin_unrecognised[k], got.kin_unrecognised_met[k], -1)},
+                                                         {"by_wish", wishes}};
+                                  }
+                                  return kinds;
                               }()}};
              }()},
             {"mating_call", [&] {  // since loaded, the living, the dead and those gone alike (see BLIND_BREEDING)

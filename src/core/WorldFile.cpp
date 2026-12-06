@@ -254,7 +254,10 @@ Mind mind_from(const json& values) {
 
 json lexicon_record(const std::vector<LexiconWord>& lexicon) {  // see LEXICON_SIZE
     json words = json::array();
-    for (const LexiconWord& w : lexicon) words.push_back({w.call, w.sounds[0], w.sounds[1], w.thing, w.regard, w.uses});
+    for (const LexiconWord& w : lexicon) {  // and the voice it was heard in, if another species' (see LexiconWord::voice)
+        if (w.voice < 0) words.push_back({w.call, w.sounds[0], w.sounds[1], w.thing, w.regard, w.uses});
+        else words.push_back({w.call, w.sounds[0], w.sounds[1], w.thing, w.regard, w.uses, w.voice});
+    }
     return words;
 }
 json desire_record(const Bitzkey& agent) {  // see DESIRE: only what is not 0, each as index, wanted, spark, faded
@@ -700,17 +703,17 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
     }
     if (record.contains("names")) {  // see NAMES_SIZE: as the lexicon, each thing the one named
         for (const json& w : record.at("names")) {
-            agent->names.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>()});
+            agent->names.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>(), w.size() > 6 ? w.at(6).get<int>() : -1});
         }
     }
     if (record.contains("deeds")) {  // see DEEDS_SIZE: as the lexicon, each thing an action
         for (const json& w : record.at("deeds")) {
-            agent->deeds.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>()});
+            agent->deeds.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>(), w.size() > 6 ? w.at(6).get<int>() : -1});
         }
     }
     if (record.contains("concepts")) {  // see CONCEPTS_SIZE: as the lexicon, each thing an aim or PROJECT_AIMS + a value
         for (const json& w : record.at("concepts")) {
-            agent->concepts.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>()});
+            agent->concepts.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>(), w.size() > 6 ? w.at(6).get<int>() : -1});
         }
     }
     if (record.contains("message")) {  // see MESSAGE_UNITS
@@ -943,7 +946,7 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
     agent->learn_one = record.value("learn_one", -1);
     if (record.contains("lexicon")) {  // see LEXICON_SIZE: each word as call, its two later sounds, thing, regard, uses
         for (const json& w : record.at("lexicon")) {
-            agent->lexicon.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>()});
+            agent->lexicon.push_back(LexiconWord{w.at(0).get<int>(), {w.at(1).get<int>(), w.at(2).get<int>()}, w.at(3).get<int>(), w.at(4).get<double>(), w.at(5).get<int>(), w.size() > 6 ? w.at(6).get<int>() : -1});
         }
     }
     if (record.contains("goal")) {  // see GOAL_JOY

@@ -1591,7 +1591,9 @@ void Simulation::hear_units(const Bitzkey& hearer, const Bitzkey& caller, Senses
         if (unit.call < FirstCall) continue;
         senses[static_cast<std::size_t>(heard_unit_sense(place, unit.call - FirstCall))] = 1.0;
         const auto holds = [&](const std::vector<LexiconWord>& words) {
-            return std::any_of(words.begin(), words.end(), [&](const LexiconWord& word) { return word.call == unit.call && word.sounds == unit.sounds; });
+            return std::any_of(words.begin(), words.end(), [&](const LexiconWord& word) {
+                return word.call == unit.call && word.sounds == unit.sounds && word.voice == heard_voice(hearer, caller);
+            });
         };
         if (holds(hearer.lexicon)) senses[static_cast<std::size_t>(heard_unit_sense(place, UnitThing - 1))] = 1.0;
         if (holds(hearer.deeds)) senses[static_cast<std::size_t>(heard_unit_sense(place, UnitDeed - 1))] = 1.0;
@@ -2436,7 +2438,7 @@ double Simulation::aim_measure(const Bitzkey& agent, int aim, int x, int y, int 
         else if (aim == ConceptCustom) count += other->cooked_known > 0;
         else if (aim == ConceptWord) {
             for (const LexiconWord& each : other->lexicon) {
-                if (each.thing == word->thing && each.call == word->call && each.sounds == word->sounds) {
+                if (each.thing == word->thing && each.call == word->call && each.sounds == word->sounds && each.voice == word->voice) {
                     count += 1;
                     break;
                 }
@@ -2761,6 +2763,14 @@ int Simulation::word_key(int call, const std::array<int, MAX_SOUNDS - 1>& sounds
     return key;
 }
 
+int Simulation::heard_voice(const Bitzkey& hearer, const Bitzkey& speaker) {
+    return speaker.species == hearer.species ? -1 : static_cast<int>(speaker.species);
+}
+
+int Simulation::heard_key(const Bitzkey& hearer, const Bitzkey& caller, int key) {
+    return key < 0 || caller.species == hearer.species ? key : key + WORD_KEYS * static_cast<int>(caller.species);
+}
+
 void Simulation::learn_wish_word(Bitzkey& agent, int wish, int key, double rate) {
     // Its word for the wish made the surer, or another's, if this one is, weakened, and replaced once it is gone.
     if (wish < 0 || wish >= WISHES || key < 0 || rate <= 0) return;
@@ -2890,6 +2900,8 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             ++(listener.wish_recognised ? tally.by_recognised[at] : tally.by_unrecognised[at]);
             const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
             ++(listener.wish_recognised ? tally.voice_recognised[voice][at] : tally.voice_unrecognised[voice][at]);
+            const std::size_t kin = listener.wish_heard_kin ? 0 : 1;
+            ++(listener.wish_recognised ? tally.kin_recognised[kin][at] : tally.kin_unrecognised[kin][at]);
             if (listener.pair_heard_turn == listener.wish_heard_turn) ++tally.pair_hearers[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
         }
         if (!((deeds_of(listener, *caller) >> wish) & 1U)) continue;
@@ -2900,8 +2912,10 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         {  // by voice, as the hearers above (see wish_voice)
             const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
             ++(listener.wish_recognised ? tally.voice_recognised_met[voice][at] : tally.voice_unrecognised_met[voice][at]);
+            const std::size_t kin = listener.wish_heard_kin ? 0 : 1;
+            ++(listener.wish_recognised ? tally.kin_recognised_met[kin][at] : tally.kin_unrecognised_met[kin][at]);
         }
-        learn_wish_word(*caller, wish, listener.wish_heard_word, WISH_ADOPT);
+        learn_wish_word(*caller, wish, listener.wish_heard_word % WORD_KEYS, WISH_ADOPT);  // in its own voice
         learn_wish_word(listener, wish, listener.wish_heard_word, WISH_ADOPT);
         if (listener.pair_heard_turn == listener.wish_heard_turn) {  // the thing word that came with it, taken up (see WISH_THING)
             ++tally.pair_met[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
@@ -4040,8 +4054,9 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 if (withheld) learn_wish_word(agent, wish, key, WISH_HABIT);
                 if (key >= 0 && !withheld && whim(agent.identifier ^ 0x57574F52, turn_) <
                                     WISH_SPEAK * agent.wish_sure[static_cast<std::size_t>(wish)] * (0.5 + agent.feeling(Sociability))) {
-                    agent.call = FirstCall + key / 36;
-                    const int first = key / 6 % 6 - 1, second = key % 6 - 1;
+                    const int sounds = key % WORD_KEYS;  // said in its own voice, whoever's word it was
+                    agent.call = FirstCall + sounds / 36;
+                    const int first = sounds / 6 % 6 - 1, second = sounds % 6 - 1;
                     agent.sounds = {first, first >= 0 ? second : -1};
                     word_said = true;
                     agent.wish_voice = 1;
@@ -5714,8 +5729,9 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     if (LEXICON_SIZE > 0 && caller && caller->call >= FirstCall) {  // a word it holds, heard: it knows what is meant
         agent.unknown_turn = turn_;  // till found among its words: a call it knows no meaning of (for the probe)
         agent.unknown_deed = caller->prior_choice;  // what it did the turn before it spoke, as a deed-word means
+        const int voice = heard_voice(agent, *caller);
         for (LexiconWord& word : agent.lexicon) {
-            if (!says(*caller, word.call, word.sounds)) continue;
+            if (word.voice != voice || !says(*caller, word.call, word.sounds)) continue;
             senses[SenseMeant + Meant] = 1.0;
             senses[SenseMeant + MeantCloseness] = senses[OUTSIDE_SENSES[static_cast<std::size_t>(word.thing)]];
             s.meant = word.thing;
@@ -5740,7 +5756,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         agent.pair_heard_thing = caller->pair_thing;
         agent.pair_known = false;
         for (LexiconWord& word : agent.lexicon) {
-            if (word.call != second.call || word.sounds != second.sounds) continue;
+            if (word.call != second.call || word.sounds != second.sounds || word.voice != heard_voice(agent, *caller)) continue;
             agent.pair_known = true;
             if (agent.meant_turn == turn_) break;  // its call already meant a thing to it
             senses[SenseMeant + Meant] = 1.0;
@@ -5760,7 +5776,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     }
     if (DEEDS_SIZE > 0 && caller && caller->call >= FirstCall) {  // a deed-word it holds, heard: the deed meant, to do or not
         for (LexiconWord& word : agent.deeds) {
-            if (!says(*caller, word.call, word.sounds)) continue;
+            if (word.voice != heard_voice(agent, *caller) || !says(*caller, word.call, word.sounds)) continue;
             senses[SenseMeantDeed + word.thing] = 1.0;
             ++word.uses;
             if (agent.meant_turn != turn_) {  // no word for a thing heard in it
@@ -5778,7 +5794,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     }
     if (CONCEPTS_SIZE > 0 && caller && caller->call >= FirstCall) {  // a concept-word it holds, heard: it knows the idea meant
         for (LexiconWord& word : agent.concepts) {
-            if (!says(*caller, word.call, word.sounds)) continue;
+            if (word.voice != heard_voice(agent, *caller) || !says(*caller, word.call, word.sounds)) continue;
             ++word.uses;
             ++agent.heard_concepts;
             agent.concept_heard_turn = turn_;
@@ -5796,12 +5812,12 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     }
     agent.meant_for_me = agent.meant_for_other = false;
     if (NAMES_SIZE > 0 && caller && caller->call >= FirstCall) {  // a name heard: its own, or of one it knows by it
-        if (says(*caller, agent.own_call, agent.own_sounds)) {
+        if (caller->species == agent.species && says(*caller, agent.own_call, agent.own_sounds)) {  // its name is in its own voice
             senses[SenseNamed + NamedMe] = 1.0;
             agent.called_me_turn = turn_;
         }
         for (LexiconWord& name : agent.names) {
-            if (!says(*caller, name.call, name.sounds)) continue;
+            if (name.voice != heard_voice(agent, *caller) || !says(*caller, name.call, name.sounds)) continue;
             senses[SenseNamed + Named] = 1.0;
             ++name.uses;
             if (name.thing == agent.identifier) {
@@ -5820,7 +5836,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         }
     }
     if (WISH_WORDS > 0 && caller && caller->call >= FirstCall && caller != &agent) {  // a wish-word it holds, heard (see WISH_WORDS)
-        const int key = word_key(caller->call, caller->sounds);
+        const int key = heard_key(agent, *caller, word_key(caller->call, caller->sounds));  // in the caller's voice
         agent.wish_recognised = false;
         for (int wish = 0; wish < WISHES; ++wish) {
             if (agent.wish_word[static_cast<std::size_t>(wish)] != key) continue;
@@ -5833,6 +5849,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             agent.wish_heard_wish = caller->intent;
             agent.wish_heard_word = key;
             agent.wish_heard_voice = std::clamp(caller->wish_voice, 0, 3);
+            agent.wish_heard_kin = caller->species == agent.species;
         }
     }
     if (caller) {  // a call with its own name is for it; with a name it has for another, for that one (see CALL_WORDS)
@@ -6131,17 +6148,17 @@ std::optional<LexiconWord> Simulation::concept_word(Bitzkey& teller, int idea) {
     return coined;
 }
 
-bool Simulation::take_concept(Bitzkey& who, const LexiconWord& word, double regard) {
+bool Simulation::take_concept(Bitzkey& who, const LexiconWord& word, double regard, int voice) {
     const int room = concepts_capacity(who);
     if (room <= 0) return false;
     for (const LexiconWord& held : who.concepts) {
-        if ((held.call == word.call && held.sounds == word.sounds) || held.thing == word.thing) return false;
+        if ((held.call == word.call && held.sounds == word.sounds && held.voice == voice) || held.thing == word.thing) return false;
     }
     if (static_cast<int>(who.concepts.size()) >= room) {  // full: it forgets the one used least
         auto least = std::min_element(who.concepts.begin(), who.concepts.end(), [](const LexiconWord& a, const LexiconWord& b) { return a.uses < b.uses; });
         who.concepts.erase(least);
     }
-    who.concepts.push_back(LexiconWord{word.call, word.sounds, word.thing, regard, 0});
+    who.concepts.push_back(LexiconWord{word.call, word.sounds, word.thing, regard, 0, voice});
     return true;
 }
 
@@ -6234,8 +6251,9 @@ void Simulation::accord(Bitzkey& who, const Bitzkey& teacher, int call, const st
     for (const Acquaintance& known : who.known) friendly = friendly || (known.identifier == teacher.identifier && known.regard > 0);
     double held = -2.0;
     bool clash = false;
+    const int voice = heard_voice(who, teacher);  // as the teacher said it, in its voice
     for (LexiconWord& word : lexicon) {
-        const bool same_word = word.call == call && word.sounds == sounds;
+        const bool same_word = word.call == call && word.sounds == sounds && word.voice == voice;
         if (same_word && word.thing == thing) {  // as it held it: held the more surely
             word.regard = std::max(word.regard, regard);
             ++word.uses;
@@ -6252,7 +6270,7 @@ void Simulation::accord(Bitzkey& who, const Bitzkey& teacher, int call, const st
             ++tally.refused;
             return;
         }
-        std::erase_if(lexicon, [&](const LexiconWord& word) { return (word.call == call && word.sounds == sounds) || word.thing == thing; });
+        std::erase_if(lexicon, [&](const LexiconWord& word) { return (word.call == call && word.sounds == sounds && word.voice == voice) || word.thing == thing; });
         ++tally.overridden;
     }
     while (static_cast<int>(lexicon.size()) >= room) {  // full: a name of the dead first, else the word used least, is forgotten
@@ -6269,7 +6287,7 @@ void Simulation::accord(Bitzkey& who, const Bitzkey& teacher, int call, const st
         lexicon.erase(std::min_element(lexicon.begin(), lexicon.end(),
                                            [](const LexiconWord& a, const LexiconWord& b) { return a.uses < b.uses; }));
     }
-    lexicon.push_back(LexiconWord{call, sounds, thing, regard, 0});
+    lexicon.push_back(LexiconWord{call, sounds, thing, regard, 0, voice});
     ++(witnessed ? tally.witnessed : tally.agreed);
 }
 
@@ -6298,10 +6316,10 @@ void Simulation::inherit_words(Bitzkey& child, const Bitzkey& parent) {
             const LexiconWord& name = *names[at];
             if (static_cast<int>(child.names.size()) >= room) break;
             const bool clash = std::any_of(child.names.begin(), child.names.end(), [&](const LexiconWord& held) {
-                return (held.call == name.call && held.sounds == name.sounds) || held.thing == name.thing;
+                return (held.call == name.call && held.sounds == name.sounds && held.voice == name.voice) || held.thing == name.thing;
             });
             if (clash) continue;
-            child.names.push_back(LexiconWord{name.call, name.sounds, name.thing, LEXICON_FAMILY, 0});
+            child.names.push_back(LexiconWord{name.call, name.sounds, name.thing, LEXICON_FAMILY, 0, name.voice});
             ++name_tally_[static_cast<std::size_t>(child.species)].inherited;
         }
     }
@@ -6315,10 +6333,10 @@ void Simulation::inherit_words(Bitzkey& child, const Bitzkey& parent) {
             const LexiconWord& word = *deeds[at];
             if (static_cast<int>(child.deeds.size()) >= room) break;
             const bool clash = std::any_of(child.deeds.begin(), child.deeds.end(), [&](const LexiconWord& held) {
-                return (held.call == word.call && held.sounds == word.sounds) || held.thing == word.thing;
+                return (held.call == word.call && held.sounds == word.sounds && held.voice == word.voice) || held.thing == word.thing;
             });
             if (clash) continue;
-            child.deeds.push_back(LexiconWord{word.call, word.sounds, word.thing, LEXICON_FAMILY, 0});
+            child.deeds.push_back(LexiconWord{word.call, word.sounds, word.thing, LEXICON_FAMILY, 0, word.voice});
             ++deed_tally_[static_cast<std::size_t>(child.species)].inherited;
         }
     }
@@ -6329,7 +6347,7 @@ void Simulation::inherit_words(Bitzkey& child, const Bitzkey& parent) {
         const auto count = static_cast<std::size_t>(std::lround(LEXICON_INHERIT * static_cast<double>(ideas.size())));
         for (std::size_t at = 0; at < std::min(count, ideas.size()); ++at) {
             if (static_cast<int>(child.concepts.size()) >= concepts_capacity(child)) break;
-            take_concept(child, *ideas[at], LEXICON_FAMILY);
+            take_concept(child, *ideas[at], LEXICON_FAMILY, ideas[at]->voice);
         }
     }
     if (LEXICON_SIZE <= 0 || LEXICON_INHERIT <= 0 || parent.lexicon.empty()) return;
@@ -6342,10 +6360,10 @@ void Simulation::inherit_words(Bitzkey& child, const Bitzkey& parent) {
         const LexiconWord& word = *words[at];
         if (static_cast<int>(child.lexicon.size()) >= room) break;
         const bool clash = std::any_of(child.lexicon.begin(), child.lexicon.end(), [&](const LexiconWord& held) {
-            return (held.call == word.call && held.sounds == word.sounds) || held.thing == word.thing;
+            return (held.call == word.call && held.sounds == word.sounds && held.voice == word.voice) || held.thing == word.thing;
         });
         if (clash) continue;
-        child.lexicon.push_back(LexiconWord{word.call, word.sounds, word.thing, LEXICON_FAMILY, 0});
+        child.lexicon.push_back(LexiconWord{word.call, word.sounds, word.thing, LEXICON_FAMILY, 0, word.voice});
         ++lexicon_tally_[static_cast<std::size_t>(child.species)].inherited;
     }
 }
@@ -6709,7 +6727,7 @@ void Simulation::tutor(Bitzkey& tutor, Bitzkey& pupil, int lesson) {
     pupil.tutored_turn = turn_;
     teach_values(pupil, shown_values(tutor), family(pupil, tutor) ? 1.0 : std::clamp(regard_for(pupil, tutor), 0.0, 1.0));  // see VALUE_TEACH
     if (CONCEPTS_SIZE > 0 && (family(pupil, tutor) || regard_for(pupil, tutor) > 0)) {  // its word for the value it feels most (see CONCEPTS_SIZE)
-        if (const auto word = concept_word(tutor, top_value_concept(tutor))) take_concept(pupil, *word, family(pupil, tutor) ? LEXICON_FAMILY : regard_for(pupil, tutor));
+        if (const auto word = concept_word(tutor, top_value_concept(tutor))) take_concept(pupil, *word, family(pupil, tutor) ? LEXICON_FAMILY : regard_for(pupil, tutor), heard_voice(pupil, tutor));
     }
     if (lesson == CRAFT_COUNT) {
         pupil.archery += TUTOR_PRACTICE * ARCHERY_LEARNING * (1 - pupil.archery);  // worth part of a shot
@@ -8120,7 +8138,7 @@ void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
                 ++other->confided_to;
                 teach_values(*other, shown, family(*other, *teller) ? 1.0 : regard);
                 if (family(*other, *teller) || regard_for(*other, *teller) > 0) {
-                    for (const LexiconWord& word : idea_words) take_concept(*other, word, family(*other, *teller) ? LEXICON_FAMILY : regard);
+                    for (const LexiconWord& word : idea_words) take_concept(*other, word, family(*other, *teller) ? LEXICON_FAMILY : regard, heard_voice(*other, *teller));
                 }
                 for (const bool deed : {true, false}) {  // its words, taken up as words settled are, and counted when they are
                     LexiconTally& tally = (deed ? deed_tally_ : lexicon_tally_)[static_cast<std::size_t>(other->species)];

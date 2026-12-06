@@ -3152,6 +3152,25 @@ TEST_CASE("the lexicon: a word held is changed only by a friend or family member
     CHECK(learner.lexicon.size() == 2);
 }
 
+TEST_CASE("voices: the same sounds from another species are another word, held in that species' voice") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    Bitzkey& kin = simulation.add_agent(encode_dna(Species::Grazer), 11, 10);
+    Bitzkey& predator = simulation.add_agent(encode_dna(Species::Predator), 12, 10);
+    simulation.accord(grazer, predator, FirstCall + 2, {1, -1}, 6);  // a predator's word, learnt in its growl
+    REQUIRE(grazer.lexicon.size() == 1);
+    CHECK(grazer.lexicon[0].voice == static_cast<int>(Species::Predator));
+    simulation.accord(grazer, kin, FirstCall + 2, {1, -1}, 9);  // the same sounds from its own kind: another word, no clash
+    REQUIRE(grazer.lexicon.size() == 2);
+    CHECK(grazer.lexicon[1].voice == -1);
+    CHECK(Simulation::heard_voice(grazer, kin) == -1);
+    CHECK(Simulation::heard_voice(grazer, predator) == static_cast<int>(Species::Predator));
+    const int key = Simulation::word_key(FirstCall + 2, {1, -1});
+    CHECK(Simulation::heard_key(grazer, kin, key) == key);
+    CHECK(Simulation::heard_key(grazer, predator, key) == key + Simulation::WORD_KEYS * static_cast<int>(Species::Predator));
+    CHECK(Simulation::heard_key(grazer, predator, key) % Simulation::WORD_KEYS == key);  // said, it is in the grazer's own voice
+}
+
 TEST_CASE("the lexicon: full, it forgets the word used least; and a newborn starts with a share of its parents' words") {
     Simulation simulation = world(40);
     Bitzkey& parent = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
