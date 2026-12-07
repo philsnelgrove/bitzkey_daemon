@@ -400,6 +400,8 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                     std::vector<int>(agent.woo_calls.begin(), agent.woo_calls.end())}},
         {"wish_words", std::vector<int>(agent.wish_word.begin(), agent.wish_word.end())},
         {"wish_sure", std::vector<double>(agent.wish_sure.begin(), agent.wish_sure.end())},
+        {"trust", {std::vector<int>(agent.trust_who.begin(), agent.trust_who.end()), std::vector<double>(agent.trust.begin(), agent.trust.end()),
+                   std::vector<int>(agent.trust_seen.begin(), agent.trust_seen.end())}},  // see TRUST_WEIGHT
         {"acted_on", agent.acted_on},  // whom it last acted on, as its deeds are read against wishes
         {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
                            agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
@@ -874,6 +876,17 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
             for (std::size_t i = 0; i < agent->wish_word.size() && i < words.size() && i < sure.size(); ++i) {
                 agent->wish_word[i] = words[i];
                 agent->wish_sure[i] = sure[i];
+            }
+        }
+        if (record.contains("trust")) {  // see TRUST_WEIGHT
+            const auto& t = record.at("trust");
+            const auto who = t.at(0).get<std::vector<int>>();
+            const auto trust = t.at(1).get<std::vector<double>>();
+            const auto seen = t.at(2).get<std::vector<int>>();
+            for (std::size_t i = 0; i < agent->trust_who.size() && i < who.size() && i < trust.size() && i < seen.size(); ++i) {
+                agent->trust_who[i] = who[i];
+                agent->trust[i] = trust[i];
+                agent->trust_seen[i] = seen[i];
             }
         }
         agent->acted_on = record.value("acted_on", -1);

@@ -580,6 +580,21 @@ struct LexiconWord {
     // It says every word it holds in its own voice.
     int voice = -1;
 };
+// Dialects (the user's design): words are shared within a species, but each lineage speaks with its own colour, its
+// social background (the ring) heard in its voice. A word from one of its species whose ring differs from the hearer's
+// by more than DIALECT_DIFFERENCE is the same word in another dialect: felt DIALECT_HEED as much, and a wish-word
+// learnt from it learnt DIALECT_LEARN as fast. 1 and 1 for none.
+inline double DIALECT_DIFFERENCE = 0.1;  // twice FACTION_WIDTH: a lineage apart
+inline double DIALECT_HEED = 0.7;
+inline double DIALECT_LEARN = 0.5;
+// Trust in speakers (the user's design): each hearer keeps, for the last TRUST_SLOTS speakers whose wish-words it held,
+// how often what they said was what it took them to mean: a wish-word it holds for the wish the speaker had counts true,
+// one it holds for another wish false, moving its trust in that speaker TRUST_RATE of the way, from 0.5 for a stranger.
+// Words from a speaker are felt 1 + TRUST_WEIGHT x (2 x trust - 1) as much: more from the reliable, less from babblers.
+// TRUST_WEIGHT 0 for none.
+constexpr int TRUST_SLOTS = 6;
+inline double TRUST_RATE = 0.2;
+inline double TRUST_WEIGHT = 0.5;
 inline double CALL_FATIGUE = 0.5;  // stamina for each sound of a call, as listed fatigue (an action is ACTION_FATIGUE)
 // Chatter (the user's design): calls are cheap, but each animal's chatter, a count of its calls that fades by
 // CHATTER_FADE each turn, makes calling dearer and less heeded. A call costs 1 plus HOARSE times its chatter as
@@ -1897,7 +1912,13 @@ struct Bitzkey {
     // For the probe: how its last call was voiced (0 its brain's sounds, 1 its word for its wish, 2 by instinct, 3 forced
     // otherwise: a cry, a word said again, one learnt), and how the call it last heard with a wish was. Not saved.
     int wish_voice = 0, wish_heard_voice = 0;
-    bool wish_heard_kin = true;  // as hearer, whether the caller was of its own species (for the probe)
+    // As hearer, whose the call it last heard with a wish was (for the probe): 0 its own dialect, 1 another dialect of
+    // its species, 2 another species (see DIALECT_DIFFERENCE).
+    int wish_heard_group = 0;
+    // Trust in speakers (see TRUST_WEIGHT): whom, -1 none, its trust in them, 0..1, and how often judged; saved.
+    std::array<int, TRUST_SLOTS> trust_who{-1, -1, -1, -1, -1, -1};
+    std::array<double, TRUST_SLOTS> trust{};
+    std::array<int, TRUST_SLOTS> trust_seen{};
     // Wish and thing (see WISH_THING): the turn it said its wish word, the turn it paired a thing word with it and that
     // word; as hearer, the turn it heard such a pair, the caller's thing word, and whether it knew that word.
     int wish_said_turn = -1, pair_turn = -1, pair_call = -1, pair_thing = -1;
@@ -2616,6 +2637,13 @@ public:
     static int heard_key(const Bitzkey& hearer, const Bitzkey& caller, int key);
     // The voice a word heard from `speaker` is held in by `hearer`: -1 its own species, else the speaker's Species.
     static int heard_voice(const Bitzkey& hearer, const Bitzkey& speaker);
+    // Whether a speaker of the hearer's species speaks another dialect (see DIALECT_DIFFERENCE).
+    static bool other_dialect(const Bitzkey& hearer, const Bitzkey& speaker);
+    // The hearer's trust in a speaker, 0.5 for one it hasn't judged; and its judging one's word true or false.
+    static double trust_in(const Bitzkey& hearer, int speaker);
+    static void judge_speaker(Bitzkey& hearer, int speaker, bool truthful);
+    // How much a speaker's words are felt by a hearer: its dialect and the hearer's trust in it (see TRUST_WEIGHT).
+    static double word_weight(const Bitzkey& hearer, const Bitzkey& speaker);
     static void learn_wish_word(Bitzkey& agent, int wish, int key, double rate);
     struct WishWordTally {
         long long met = 0, recognised = 0, recognised_met = 0, unrecognised = 0, unrecognised_met = 0;
@@ -2627,7 +2655,8 @@ public:
         // by how the caller voiced it (see wish_voice), wish by wish: [voice][wish] hearers and those who met it
         std::array<std::array<long long, WISHES>, 4> voice_recognised{}, voice_recognised_met{}, voice_unrecognised{}, voice_unrecognised_met{};
         // by the caller's species, [0] its own, [1] another, wish by wish: hearers and those who met it
-        std::array<std::array<long long, WISHES>, 2> kin_recognised{}, kin_recognised_met{}, kin_unrecognised{}, kin_unrecognised_met{};
+        // by whose the call was: [own dialect, another dialect, another species][wish]
+        std::array<std::array<long long, WISHES>, 3> kin_recognised{}, kin_recognised_met{}, kin_unrecognised{}, kin_unrecognised_met{};
     };
     const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1

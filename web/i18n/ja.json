@@ -2507,5 +2507,15 @@
 "Wish and thing": "願いと物",
 "the chance, times its sociability, that one saying its word for a wish while pointing at a thing it has a word for says that word after it, as a second word; a hearer that knows it senses the thing meant, and a hearer meeting the wish takes up the caller's word for the thing; 0 for none": "願いの言葉を言いながら言葉を持つ物を指すとき、社交性を掛けた確率で、その後に物の言葉を二つ目の言葉として言う。それを知る聞き手は指された物を感じ、願いを叶えた聞き手は呼び手の物の言葉を覚える。0 でなし",
 "Words fit the moment": "言葉はその場に合う",
-"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "していることや状態がその願いに合わないとき、願いを表す言葉を控える確率(逃げるなら逃走、食べるなら食事、繁殖できるなら繁殖、空腹か与えているなら給餌、動いているなら近く・遠くなど)。言葉はその場に合うときに出る。控えた言葉も言ったかのように保たれる。0:願うたびに言う"
+"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "していることや状態がその願いに合わないとき、願いを表す言葉を控える確率(逃げるなら逃走、食べるなら食事、繁殖できるなら繁殖、空腹か与えているなら給餌、動いているなら近く・遠くなど)。言葉はその場に合うときに出る。控えた言葉も言ったかのように保たれる。0:願うたびに言う",
+"Dialect difference": "方言の隔たり",
+"how far apart two of a species' rings (social backgrounds) may be and still speak one dialect; further apart, the same word in another dialect": "同じ種の二頭の輪（社会的な背景）がどれだけ離れていても同じ方言を話すか。それより離れると、同じ言葉が別の方言になる",
+"Dialect heed": "別の方言への注意",
+"how much a word in another dialect of its species is felt, against its own dialect's": "同じ種の別の方言の言葉が、自分の方言の言葉に比べてどれだけ感じられるか",
+"Dialect learning": "別の方言からの学習",
+"how fast a wish-word is learnt from one of another dialect, against its own dialect's": "別の方言の者から望みの言葉をどれだけ速く学ぶか。自分の方言に比べて",
+"Trust rate": "信頼の変わり方",
+"how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "判断した言葉ごとに聞き手の話し手への信頼がどれだけ動くか。話し手の望みの言葉として持っていれば真、別の望みの言葉なら偽",
+"Trust weight": "信頼の重み",
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "信頼する話し手の言葉をどれだけ強く、信頼しない話し手の言葉をどれだけ弱く感じるか。0 でなし"
 }

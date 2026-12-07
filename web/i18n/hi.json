@@ -2507,5 +2507,15 @@
 "Wish and thing": "इच्छा और वस्तु",
 "the chance, times its sociability, that one saying its word for a wish while pointing at a thing it has a word for says that word after it, as a second word; a hearer that knows it senses the thing meant, and a hearer meeting the wish takes up the caller's word for the thing; 0 for none": "संभावना, उसकी सामाजिकता गुणा, कि जो किसी इच्छा का शब्द कहते हुए किसी ऐसी वस्तु की ओर इशारा करे जिसका उसके पास शब्द है, वह उसके बाद वह शब्द दूसरे शब्द के रूप में कहे; जो श्रोता उसे जानता है वह इंगित वस्तु महसूस करता है, और इच्छा पूरी करने वाला श्रोता पुकारने वाले का वस्तु-शब्द अपना लेता है; 0 कोई नहीं",
 "Words fit the moment": "शब्द क्षण से मेल खाते हैं",
-"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "संभावना कि कोई किसी इच्छा के लिए अपना शब्द रोक ले जब वह जो करता है या है वह उस इच्छा से मेल न खाए (भागने के लिए भागना, खाने के लिए खाना, प्रजनन के लिए तैयार, खिलाने के लिए भूखा या देता हुआ, पास या दूर के लिए चलता हुआ, इत्यादि), ताकि उसका शब्द तब आए जब क्षण मेल खाए, फिर भी रोका गया शब्द ऐसे बना रहता है मानो कहा गया हो; 0: जब भी वह चाहे कहा जाता है"
+"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "संभावना कि कोई किसी इच्छा के लिए अपना शब्द रोक ले जब वह जो करता है या है वह उस इच्छा से मेल न खाए (भागने के लिए भागना, खाने के लिए खाना, प्रजनन के लिए तैयार, खिलाने के लिए भूखा या देता हुआ, पास या दूर के लिए चलता हुआ, इत्यादि), ताकि उसका शब्द तब आए जब क्षण मेल खाए, फिर भी रोका गया शब्द ऐसे बना रहता है मानो कहा गया हो; 0: जब भी वह चाहे कहा जाता है",
+"Dialect difference": "बोली का अंतर",
+"how far apart two of a species' rings (social backgrounds) may be and still speak one dialect; further apart, the same word in another dialect": "एक प्रजाति के दो जीवों के वलय (सामाजिक पृष्ठभूमि) कितने अलग हो सकते हैं और फिर भी एक ही बोली बोलें; उससे अधिक अलग, तो वही शब्द दूसरी बोली में",
+"Dialect heed": "दूसरी बोली पर ध्यान",
+"how much a word in another dialect of its species is felt, against its own dialect's": "अपनी प्रजाति की दूसरी बोली का शब्द अपनी बोली के शब्द की तुलना में कितना महसूस होता है",
+"Dialect learning": "दूसरी बोली से सीखना",
+"how fast a wish-word is learnt from one of another dialect, against its own dialect's": "दूसरी बोली वाले से इच्छा-शब्द अपनी बोली की तुलना में कितनी तेज़ी से सीखा जाता है",
+"Trust rate": "भरोसे की दर",
+"how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "हर परखा गया शब्द श्रोता के वक्ता पर भरोसे को कितना बदलता है: सच, जब वह शब्द को वक्ता की इच्छा के लिए रखता है, झूठ, जब किसी और इच्छा के लिए",
+"Trust weight": "भरोसे का भार",
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "भरोसेमंद वक्ता के शब्द कितने अधिक, और अविश्वसनीय के कितने कम महसूस होते हैं; 0 कुछ नहीं"
 }

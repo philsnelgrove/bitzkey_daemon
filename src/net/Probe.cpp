@@ -2182,8 +2182,15 @@ Json Probe::language(Simulation& world) const {
                               }()},
                              {"by_caller", [&] {  // since loaded: hearers judged on the first turn, by whether the caller was its own species
                                   Json kinds = Json::object();
-                                  const char* names[2] = {"own_species", "other_species"};
-                                  for (std::size_t k = 0; k < 2; ++k) {
+                                  // own_species is own dialect and other dialects together (see DIALECT_DIFFERENCE)
+                                  const char* names[4] = {"own_dialect", "other_dialect", "other_species", "own_species"};
+                                  for (std::size_t k = 0; k < 4; ++k) {
+                                      auto sum = [&](const auto& rows) {  // own_species: the first two rows together
+                                          if (k < 3) return rows[k];
+                                          std::array<long long, WISHES> both{};
+                                          for (std::size_t w = 0; w < both.size(); ++w) both[w] = rows[0][w] + rows[1][w];
+                                          return both;
+                                      };
                                       auto part = [&](const std::array<long long, WISHES>& n, const std::array<long long, WISHES>& m, int only) {
                                           long long hearers = 0, met = 0;
                                           for (int w = 0; w < WISHES; ++w) if (only < 0 || w == only) { hearers += n[static_cast<std::size_t>(w)]; met += m[static_cast<std::size_t>(w)]; }
@@ -2192,11 +2199,11 @@ Json Probe::language(Simulation& world) const {
                                       Json wishes = Json::object();
                                       for (int w = 0; w < WISHES; ++w) {
                                           wishes[std::string(OUTPUTS[static_cast<std::size_t>(WISH + w)].substr(5))] = {
-                                              {"recognised", part(got.kin_recognised[k], got.kin_recognised_met[k], w)},
-                                              {"not_recognised", part(got.kin_unrecognised[k], got.kin_unrecognised_met[k], w)}};
+                                              {"recognised", part(sum(got.kin_recognised), sum(got.kin_recognised_met), w)},
+                                              {"not_recognised", part(sum(got.kin_unrecognised), sum(got.kin_unrecognised_met), w)}};
                                       }
-                                      kinds[names[k]] = {{"recognised", part(got.kin_recognised[k], got.kin_recognised_met[k], -1)},
-                                                         {"not_recognised", part(got.kin_unrecognised[k], got.kin_unrecognised_met[k], -1)},
+                                      kinds[names[k]] = {{"recognised", part(sum(got.kin_recognised), sum(got.kin_recognised_met), -1)},
+                                                         {"not_recognised", part(sum(got.kin_unrecognised), sum(got.kin_unrecognised_met), -1)},
                                                          {"by_wish", wishes}};
                                   }
                                   return kinds;

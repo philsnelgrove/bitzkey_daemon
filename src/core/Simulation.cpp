@@ -2767,6 +2767,45 @@ int Simulation::heard_voice(const Bitzkey& hearer, const Bitzkey& speaker) {
     return speaker.species == hearer.species ? -1 : static_cast<int>(speaker.species);
 }
 
+bool Simulation::other_dialect(const Bitzkey& hearer, const Bitzkey& speaker) {
+    return speaker.species == hearer.species && ring_difference(hearer.dna, speaker.dna) > DIALECT_DIFFERENCE;
+}
+
+double Simulation::trust_in(const Bitzkey& hearer, int speaker) {
+    for (std::size_t slot = 0; slot < hearer.trust_who.size(); ++slot) {
+        if (hearer.trust_who[slot] == speaker) return hearer.trust[slot];
+    }
+    return 0.5;
+}
+
+void Simulation::judge_speaker(Bitzkey& hearer, int speaker, bool truthful) {
+    std::size_t at = hearer.trust_who.size();
+    for (std::size_t slot = 0; slot < hearer.trust_who.size() && at == hearer.trust_who.size(); ++slot) {
+        if (hearer.trust_who[slot] == speaker) at = slot;
+    }
+    if (at == hearer.trust_who.size()) {  // a new one: in place of an empty slot, else the least judged, all judged before aging
+        at = 0;
+        for (std::size_t slot = 0; slot < hearer.trust_who.size(); ++slot) {
+            if (hearer.trust_who[slot] < 0) {
+                at = slot;
+                break;
+            }
+            if (hearer.trust_seen[slot] < hearer.trust_seen[at]) at = slot;
+        }
+        for (int& seen : hearer.trust_seen) seen /= 2;  // so the long gone give way in time
+        hearer.trust_who[at] = speaker;
+        hearer.trust[at] = 0.5;
+        hearer.trust_seen[at] = 0;
+    }
+    hearer.trust[at] += TRUST_RATE * ((truthful ? 1.0 : 0.0) - hearer.trust[at]);
+    hearer.trust_seen[at] = std::min(hearer.trust_seen[at] + 1, 1000000);
+}
+
+double Simulation::word_weight(const Bitzkey& hearer, const Bitzkey& speaker) {
+    const double dialect = other_dialect(hearer, speaker) ? DIALECT_HEED : 1.0;
+    return dialect * (1.0 + TRUST_WEIGHT * (2.0 * trust_in(hearer, speaker.identifier) - 1.0));
+}
+
 int Simulation::heard_key(const Bitzkey& hearer, const Bitzkey& caller, int key) {
     return key < 0 || caller.species == hearer.species ? key : key + WORD_KEYS * static_cast<int>(caller.species);
 }
@@ -2900,7 +2939,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             ++(listener.wish_recognised ? tally.by_recognised[at] : tally.by_unrecognised[at]);
             const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
             ++(listener.wish_recognised ? tally.voice_recognised[voice][at] : tally.voice_unrecognised[voice][at]);
-            const std::size_t kin = listener.wish_heard_kin ? 0 : 1;
+            const auto kin = static_cast<std::size_t>(std::clamp(listener.wish_heard_group, 0, 2));
             ++(listener.wish_recognised ? tally.kin_recognised[kin][at] : tally.kin_unrecognised[kin][at]);
             if (listener.pair_heard_turn == listener.wish_heard_turn) ++tally.pair_hearers[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
         }
@@ -2912,11 +2951,11 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         {  // by voice, as the hearers above (see wish_voice)
             const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
             ++(listener.wish_recognised ? tally.voice_recognised_met[voice][at] : tally.voice_unrecognised_met[voice][at]);
-            const std::size_t kin = listener.wish_heard_kin ? 0 : 1;
+            const auto kin = static_cast<std::size_t>(std::clamp(listener.wish_heard_group, 0, 2));
             ++(listener.wish_recognised ? tally.kin_recognised_met[kin][at] : tally.kin_unrecognised_met[kin][at]);
         }
         learn_wish_word(*caller, wish, listener.wish_heard_word % WORD_KEYS, WISH_ADOPT);  // in its own voice
-        learn_wish_word(listener, wish, listener.wish_heard_word, WISH_ADOPT);
+        learn_wish_word(listener, wish, listener.wish_heard_word, WISH_ADOPT * (listener.wish_heard_group == 1 ? DIALECT_LEARN : 1.0));
         if (listener.pair_heard_turn == listener.wish_heard_turn) {  // the thing word that came with it, taken up (see WISH_THING)
             ++tally.pair_met[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
             if (!listener.pair_known && listener.pair_heard_thing >= 0) {
@@ -5838,24 +5877,29 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     if (WISH_WORDS > 0 && caller && caller->call >= FirstCall && caller != &agent) {  // a wish-word it holds, heard (see WISH_WORDS)
         const int key = heard_key(agent, *caller, word_key(caller->call, caller->sounds));  // in the caller's voice
         agent.wish_recognised = false;
+        const double weight = word_weight(agent, *caller);  // its dialect and trust, felt before this word is judged
+        bool held = false;
         for (int wish = 0; wish < WISHES; ++wish) {
             if (agent.wish_word[static_cast<std::size_t>(wish)] != key) continue;
-            senses[static_cast<std::size_t>(SenseHeardWish + wish)] = WISH_SENSE * agent.wish_sure[static_cast<std::size_t>(wish)];
+            senses[static_cast<std::size_t>(SenseHeardWish + wish)] = std::min(1.0, WISH_SENSE * agent.wish_sure[static_cast<std::size_t>(wish)] * weight);
             agent.wish_recognised = agent.wish_recognised || wish == caller->intent;
+            held = true;
         }
+        if (TRUST_WEIGHT > 0 && held && caller->intent >= 0) judge_speaker(agent, caller->identifier, agent.wish_recognised);
         if (caller->intent >= 0) {  // what it wished, to judge this one's deeds against for a while
             agent.wish_heard_from = caller->identifier;
             agent.wish_heard_turn = turn_;
             agent.wish_heard_wish = caller->intent;
             agent.wish_heard_word = key;
             agent.wish_heard_voice = std::clamp(caller->wish_voice, 0, 3);
-            agent.wish_heard_kin = caller->species == agent.species;
+            agent.wish_heard_group = caller->species != agent.species ? 2 : other_dialect(agent, *caller) ? 1 : 0;
         }
     }
     if (caller) {  // a call with its own name is for it; with a name it has for another, for that one (see CALL_WORDS)
         agent.meant_for_me = senses[SenseNamed + NamedMe] > 0;
         agent.meant_for_other = !agent.meant_for_me && agent.called_turn == turn_;
-        const double heed = attention(caller->chatter);  // a chatterer's words felt the less (see TUNE_OUT)
+        // a chatterer's words felt the less (see TUNE_OUT), and one of another dialect or little trusted (see TRUST_WEIGHT)
+        const double heed = std::min(1.0, attention(caller->chatter) * word_weight(agent, *caller));
         senses[SenseMeant + Meant] *= heed;
         for (int deed = 0; deed < ACTION_COUNT; ++deed) senses[SenseMeantDeed + deed] *= heed;
         senses[SenseNamed + Named] *= heed;

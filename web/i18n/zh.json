@@ -2507,5 +2507,15 @@
 "Wish and thing": "愿望与事物",
 "the chance, times its sociability, that one saying its word for a wish while pointing at a thing it has a word for says that word after it, as a second word; a hearer that knows it senses the thing meant, and a hearer meeting the wish takes up the caller's word for the thing; 0 for none": "在说出某愿望之词并指向一个它有词的事物时，以其社交性乘此概率，在后面说出该事物之词作为第二个词；懂得该词的听者会感到所指之物，满足愿望的听者会采用呼唤者对该物的词；0 表示无",
 "Words fit the moment": "言辞合乎时机",
-"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "当它所做或所处的状态与该愿望不符时(逃跑对应逃离、进食对应吃、可繁殖对应繁殖、饥饿或给予对应喂食、移动对应靠近或远离等),它不说该愿望之词的概率,使其词在时机相符时才出现,但未说出的词仍如说过一般保留;0:每当有愿望就说"
+"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "当它所做或所处的状态与该愿望不符时(逃跑对应逃离、进食对应吃、可繁殖对应繁殖、饥饿或给予对应喂食、移动对应靠近或远离等),它不说该愿望之词的概率,使其词在时机相符时才出现,但未说出的词仍如说过一般保留;0:每当有愿望就说",
+"Dialect difference": "方言差距",
+"how far apart two of a species' rings (social backgrounds) may be and still speak one dialect; further apart, the same word in another dialect": "同一物种的两只个体的环（社会背景）相差多远仍说同一种方言；相差更远，则同一个词属于另一种方言",
+"Dialect heed": "对其他方言的注意",
+"how much a word in another dialect of its species is felt, against its own dialect's": "同物种另一种方言的词，相对于自身方言的词，被感受到多少",
+"Dialect learning": "从其他方言学习",
+"how fast a wish-word is learnt from one of another dialect, against its own dialect's": "从另一种方言的个体那里学习愿望词的速度，相对于自身方言",
+"Trust rate": "信任变化率",
+"how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "每个被判断的词让听者对说话者的信任移动多少：若听者把这个词当作说话者当时的愿望，则为真；若当作另一个愿望，则为假",
+"Trust weight": "信任权重",
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "受信任的说话者的话被感受得更强多少，不受信任者的话更弱多少；0 表示无"
 }

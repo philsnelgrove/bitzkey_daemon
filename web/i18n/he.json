@@ -2507,5 +2507,15 @@
 "Wish and thing": "משאלה ודבר",
 "the chance, times its sociability, that one saying its word for a wish while pointing at a thing it has a word for says that word after it, as a second word; a hearer that knows it senses the thing meant, and a hearer meeting the wish takes up the caller's word for the thing; 0 for none": "הסיכוי, כפול חברותיותו, שמי שאומר את מילתו למשאלה בעודו מצביע על דבר שיש לו מילה עבורו יאמר את המילה אחריה, כמילה שנייה; שומע שמכיר אותה חש את הדבר הנרמז, ושומע שממלא את המשאלה מאמץ את מילת הקורא לדבר; 0 לאף אחד",
 "Words fit the moment": "מילים תואמות לרגע",
-"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "הסיכוי שיצור יימנע ממילתו למשאלה כאשר מה שהוא עושה או הוא אינו תואם את המשאלה (בורח לבריחה, אוכל לאכילה, מוכן להזדווגות, רעב או נותן להאכלה, בתנועה לקרוב או רחוק וכן הלאה), כך שמילתו באה כשהרגע מתאים, אך מילה שנמנעה נשמרת כאילו נאמרה; 0: נאמרת בכל פעם שהוא משתוקק"
+"the chance that one withholds its word for a wish when what it does or is does not fit that wish (fleeing for flee, eating for eat, ready for breed, hungry or giving for feed, moving for near or away, and so on), so its word comes when the moment fits, though a word withheld is kept as if said; 0: said whenever it wishes": "הסיכוי שיצור יימנע ממילתו למשאלה כאשר מה שהוא עושה או הוא אינו תואם את המשאלה (בורח לבריחה, אוכל לאכילה, מוכן להזדווגות, רעב או נותן להאכלה, בתנועה לקרוב או רחוק וכן הלאה), כך שמילתו באה כשהרגע מתאים, אך מילה שנמנעה נשמרת כאילו נאמרה; 0: נאמרת בכל פעם שהוא משתוקק",
+"Dialect difference": "הפרש ניב",
+"how far apart two of a species' rings (social backgrounds) may be and still speak one dialect; further apart, the same word in another dialect": "כמה רחוקות יכולות להיות הטבעות (הרקע החברתי) של שניים מאותו מין ועדיין לדבר באותו ניב; רחוקות יותר, אותה מילה בניב אחר",
+"Dialect heed": "קשב לניב אחר",
+"how much a word in another dialect of its species is felt, against its own dialect's": "כמה מורגשת מילה בניב אחר של מינו, לעומת זו של הניב שלו",
+"Dialect learning": "למידה מניב אחר",
+"how fast a wish-word is learnt from one of another dialect, against its own dialect's": "כמה מהר נלמדת מילת בקשה ממי שמדבר בניב אחר, לעומת הניב שלו",
+"Trust rate": "קצב אמון",
+"how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "כמה כל מילה שנשפטה מזיזה את אמון השומע בדובר: אמת כשהוא מחזיק במילה לבקשה שהייתה לדובר, שקר כשלבקשה אחרת",
+"Trust weight": "משקל האמון",
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "כמה יותר מורגשות מילותיו של דובר מהימן, ופחות של דובר שאין בו אמון; 0 לכלום"
 }

@@ -3171,6 +3171,29 @@ TEST_CASE("voices: the same sounds from another species are another word, held i
     CHECK(Simulation::heard_key(grazer, predator, key) % Simulation::WORD_KEYS == key);  // said, it is in the grazer's own voice
 }
 
+TEST_CASE("dialects and trust: another lineage's word is felt less, and a speaker is trusted as its words prove true") {
+    Simulation simulation = world(40);
+    Bitzkey& hearer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    Bitzkey& kin = simulation.add_agent(encode_dna(Species::Grazer), 11, 10);
+    Bitzkey& far = simulation.add_agent(encode_dna(Species::Grazer, {{"size", 7}, {"speed", 1}}), 12, 10);
+    Bitzkey& predator = simulation.add_agent(encode_dna(Species::Predator), 13, 10);
+    REQUIRE(ring_difference(hearer.dna, far.dna) > DIALECT_DIFFERENCE);
+    CHECK_FALSE(Simulation::other_dialect(hearer, kin));
+    CHECK(Simulation::other_dialect(hearer, far));
+    CHECK_FALSE(Simulation::other_dialect(hearer, predator));  // another species is another voice, not a dialect
+    CHECK(Simulation::word_weight(hearer, kin) == doctest::Approx(1.0));  // a stranger of its dialect: trusted halfway
+    CHECK(Simulation::word_weight(hearer, far) == doctest::Approx(DIALECT_HEED));
+    for (int time = 0; time < 20; ++time) Simulation::judge_speaker(hearer, kin.identifier, true);
+    for (int time = 0; time < 20; ++time) Simulation::judge_speaker(hearer, far.identifier, false);
+    CHECK(Simulation::trust_in(hearer, kin.identifier) > 0.9);
+    CHECK(Simulation::trust_in(hearer, far.identifier) < 0.1);
+    CHECK(Simulation::word_weight(hearer, kin) > 1.4);
+    CHECK(Simulation::word_weight(hearer, far) < 0.55 * DIALECT_HEED);
+    CHECK(Simulation::trust_in(hearer, predator.identifier) == 0.5);
+    for (int other = 100; other < 100 + 2 * TRUST_SLOTS; ++other) Simulation::judge_speaker(hearer, other, true);  // many strangers
+    CHECK(std::count(hearer.trust_who.begin(), hearer.trust_who.end(), 100 + 2 * TRUST_SLOTS - 1) == 1);  // the newest is kept
+}
+
 TEST_CASE("the lexicon: full, it forgets the word used least; and a newborn starts with a share of its parents' words") {
     Simulation simulation = world(40);
     Bitzkey& parent = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
