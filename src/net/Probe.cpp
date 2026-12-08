@@ -2093,7 +2093,7 @@ Json Probe::language(Simulation& world) const {
                  for (int finger = 0; finger < 2; ++finger) {
                      const Simulation::ComprehensionTally& got = world.comprehension_tally()[static_cast<std::size_t>(species)][static_cast<std::size_t>(finger)];
                      const double n = static_cast<double>(got.judged);
-                     const double lift = ratio(got.pointed - got.others, n);
+                     const double lift = n > 0 ? (got.pointed - got.others) / n : 0.0;  // none judged yet: none, not a null as a number
                      const double spread = n > 1 ? std::sqrt(std::max(0.0, got.lift_sq / n - lift * lift)) : 0.0;
                      out[finger ? "finger_seen" : "finger_unseen"] = {{"judged", got.judged}, {"pointed_thing_change", ratio(got.pointed, n)},
                          {"other_things_change", ratio(got.others, n)}, {"lift", lift}, {"lift_se", n > 1 ? spread / std::sqrt(n) : 0.0},
