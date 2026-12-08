@@ -1915,6 +1915,7 @@ struct Bitzkey {
     // As hearer, whose the call it last heard with a wish was (for the probe): 0 its own dialect, 1 another dialect of
     // its species, 2 another species (see DIALECT_DIFFERENCE).
     int wish_heard_group = 0;
+    int wish_heard_trust = 1;  // and its trust in that caller as it heard: 0 below 0.4, 1 between, 2 above 0.6 (for the probe)
     // Trust in speakers (see TRUST_WEIGHT): whom, -1 none, its trust in them, 0..1, and how often judged; saved.
     std::array<int, TRUST_SLOTS> trust_who{-1, -1, -1, -1, -1, -1};
     std::array<double, TRUST_SLOTS> trust{};
@@ -2657,6 +2658,8 @@ public:
         // by the caller's species, [0] its own, [1] another, wish by wish: hearers and those who met it
         // by whose the call was: [own dialect, another dialect, another species][wish]
         std::array<std::array<long long, WISHES>, 3> kin_recognised{}, kin_recognised_met{}, kin_unrecognised{}, kin_unrecognised_met{};
+        // by its trust in the caller (see wish_heard_trust): [not recognised, recognised][distrusted, neutral, trusted]
+        std::array<std::array<long long, 3>, 2> trust_hearers{}, trust_met{};
     };
     const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1

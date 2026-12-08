@@ -2941,6 +2941,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
             ++(listener.wish_recognised ? tally.voice_recognised[voice][at] : tally.voice_unrecognised[voice][at]);
             const auto kin = static_cast<std::size_t>(std::clamp(listener.wish_heard_group, 0, 2));
             ++(listener.wish_recognised ? tally.kin_recognised[kin][at] : tally.kin_unrecognised[kin][at]);
+            ++tally.trust_hearers[listener.wish_recognised ? 1 : 0][static_cast<std::size_t>(std::clamp(listener.wish_heard_trust, 0, 2))];
             if (listener.pair_heard_turn == listener.wish_heard_turn) ++tally.pair_hearers[listener.pair_known ? 1 : 0][listener.wish_recognised ? 1 : 0];
         }
         if (!((deeds_of(listener, *caller) >> wish) & 1U)) continue;
@@ -2948,6 +2949,7 @@ void Simulation::credit_callers(const std::vector<Bitzkey*>& agents, const std::
         ++tally.met;
         ++(listener.wish_recognised ? tally.recognised_met : tally.unrecognised_met);
         ++(listener.wish_recognised ? tally.by_recognised_met[at] : tally.by_unrecognised_met[at]);
+        if (first) ++tally.trust_met[listener.wish_recognised ? 1 : 0][static_cast<std::size_t>(std::clamp(listener.wish_heard_trust, 0, 2))];
         {  // by voice, as the hearers above (see wish_voice)
             const auto voice = static_cast<std::size_t>(listener.wish_heard_voice);
             ++(listener.wish_recognised ? tally.voice_recognised_met[voice][at] : tally.voice_unrecognised_met[voice][at]);
@@ -5878,6 +5880,8 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         const int key = heard_key(agent, *caller, word_key(caller->call, caller->sounds));  // in the caller's voice
         agent.wish_recognised = false;
         const double weight = word_weight(agent, *caller);  // its dialect and trust, felt before this word is judged
+        const double trusted = trust_in(agent, caller->identifier);
+        const int trust_band = trusted < 0.4 ? 0 : trusted > 0.6 ? 2 : 1;
         bool held = false;
         for (int wish = 0; wish < WISHES; ++wish) {
             if (agent.wish_word[static_cast<std::size_t>(wish)] != key) continue;
@@ -5892,6 +5896,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             agent.wish_heard_wish = caller->intent;
             agent.wish_heard_word = key;
             agent.wish_heard_voice = std::clamp(caller->wish_voice, 0, 3);
+            agent.wish_heard_trust = trust_band;
             agent.wish_heard_group = caller->species != agent.species ? 2 : other_dialect(agent, *caller) ? 1 : 0;
         }
     }

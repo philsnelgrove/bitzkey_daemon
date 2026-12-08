@@ -2180,6 +2180,38 @@ Json Probe::language(Simulation& world) const {
                                   }
                                   return voices;
                               }()},
+                             {"trust", [&] {  // see TRUST_WEIGHT: the living's trust in speakers, and hearers since loaded by their trust in the caller
+                                  long long judged = 0, trusted = 0, distrusted = 0, holders = 0, alive = 0;
+                                  double total = 0.0;
+                                  for (const Bitzkey* one : world.living()) {
+                                      if (one->species != species) continue;
+                                      ++alive;
+                                      bool any = false;
+                                      for (std::size_t slot = 0; slot < one->trust_who.size(); ++slot) {
+                                          if (one->trust_who[slot] < 0) continue;
+                                          any = true;
+                                          ++judged;
+                                          total += one->trust[slot];
+                                          trusted += one->trust[slot] > 0.6;
+                                          distrusted += one->trust[slot] < 0.4;
+                                      }
+                                      holders += any;
+                                  }
+                                  Json bands = Json::object();
+                                  const char* band_names[3] = {"distrusted", "neutral", "trusted"};
+                                  for (std::size_t band = 0; band < 3; ++band) {
+                                      auto part = [&](std::size_t recognised) {
+                                          return Json{{"hearers", got.trust_hearers[recognised][band]},
+                                                      {"met_share", ratio(static_cast<double>(got.trust_met[recognised][band]), static_cast<double>(got.trust_hearers[recognised][band]))}};
+                                      };
+                                      bands[band_names[band]] = {{"recognised", part(1)}, {"not_recognised", part(0)}};
+                                  }
+                                  return Json{{"judging_share", ratio(static_cast<double>(holders), static_cast<double>(alive))},
+                                              {"speakers_judged", judged}, {"mean_trust", ratio(total, static_cast<double>(judged))},
+                                              {"trusted_share", ratio(static_cast<double>(trusted), static_cast<double>(judged))},
+                                              {"distrusted_share", ratio(static_cast<double>(distrusted), static_cast<double>(judged))},
+                                              {"by_trust", bands}};
+                              }()},
                              {"by_caller", [&] {  // since loaded: hearers judged on the first turn, by whether the caller was its own species
                                   Json kinds = Json::object();
                                   // own_species is own dialect and other dialects together (see DIALECT_DIFFERENCE)
