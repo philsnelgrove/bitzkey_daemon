@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 #include <fstream>
 #include <map>
 #include <ostream>
@@ -419,6 +420,14 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
              return all;
          }()},
         {"told", agent.told_kind >= 0 ? json{agent.told_kind, agent.told_x, agent.told_y, agent.told_until} : json(nullptr)},  // see TOLD_MEMORY
+        // Its own counts the probe's are made of (see Simulation::each_count): its mating calls, and how far it was told
+        {"counted", [&agent] {
+             json readiness = json::array();
+             for (const auto& sounds : agent.calls_by_readiness) readiness.push_back(std::vector<int>(sounds.begin(), sounds.end()));
+             return json{agent.wished_matings, agent.wished_comings, std::vector<int>(agent.breed_tries.begin(), agent.breed_tries.end()),
+                         std::vector<int>(agent.breed_bred.begin(), agent.breed_bred.end()), std::vector<int>(agent.breed_wishes.begin(), agent.breed_wishes.end()),
+                         std::move(readiness), agent.told_from, agent.told_closest, agent.told_windfall ? 1 : 0};
+         }()},
         {"woo_senses", agent.woo_to >= 0 || agent.came_turn > agent.came_taught_turn ? numbers.senses(agent.woo_senses) : json(nullptr)},
         {"wooed_call", agent.wooed_said ? json{std::vector<int>(agent.wooed_senses.begin(), agent.wooed_senses.end()), std::vector<int>(agent.wooed_sounds.begin(), agent.wooed_sounds.end())} : json(nullptr)},
         {"sold_call", agent.sold_said ? json{std::vector<int>(agent.sold_senses.begin(), agent.sold_senses.end()), std::vector<int>(agent.sold_sounds.begin(), agent.sold_sounds.end())} : json(nullptr)},
@@ -935,6 +944,18 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
             const auto all = record.at("heard_orders").get<std::vector<int>>();
             for (std::size_t i = 0; i < all.size() && i < 16; ++i) agent->heard_orders[i / 4][i % 4] = all[i];
         }
+        if (const auto counted = record.find("counted"); counted != record.end() && counted->is_array() && counted->size() == 9) {
+            const json& c = *counted;
+            agent->wished_matings = c.at(0).get<int>();
+            agent->wished_comings = c.at(1).get<int>();
+            agent->breed_tries = c.at(2).get<std::array<int, 2>>();
+            agent->breed_bred = c.at(3).get<std::array<int, 2>>();
+            agent->breed_wishes = c.at(4).get<std::array<int, 2>>();
+            agent->calls_by_readiness = c.at(5).get<std::array<std::array<int, 5>, 2>>();
+            agent->told_from = c.at(6).get<int>();
+            agent->told_closest = c.at(7).get<int>();
+            agent->told_windfall = c.at(8).get<int>() != 0;
+        }
         if (record.contains("told") && record.at("told").is_array() && record.at("told").size() == 4) {  // see TOLD_MEMORY
             const json& told = record.at("told");
             agent->told_kind = told.at(0).get<int>();
@@ -1419,6 +1440,21 @@ void WorldFile::write(Simulation& simulation, std::ostream& out) {
     }
     json death_tally = {{"causes", counts_of(tally.causes)}, {"whom", tally.whom}, {"activities", counts_of(tally.activities)},
                         {"killers", tally.killers}, {"by_killer", std::move(by_killer)}, {"ages", tally.ages}};
+    // The probe's counts (see Simulation::each_count): each as its bytes in hex, with its size, so one whose make has
+    // changed since is left at zero at a load rather than misread.
+    json counts = json::object();
+    Simulation::each_count(simulation, [&counts](const char* name, const auto& count) {
+        static_assert(std::is_trivially_copyable_v<std::remove_cvref_t<decltype(count)>>, "a count is saved as its bytes");
+        const auto* bytes = reinterpret_cast<const unsigned char*>(&count);
+        static constexpr char DIGITS[] = "0123456789abcdef";
+        std::string hex;
+        hex.reserve(2 * sizeof count);
+        for (std::size_t at = 0; at < sizeof count; ++at) {
+            hex.push_back(DIGITS[bytes[at] >> 4]);
+            hex.push_back(DIGITS[bytes[at] & 15]);
+        }
+        counts[name] = {sizeof count, std::move(hex)};
+    });
     json death_causes = json::object();
     for (std::size_t species = 0; species < simulation.death_causes_.size(); ++species) {
         if (simulation.death_causes_[species].empty()) continue;
@@ -1497,7 +1533,7 @@ void WorldFile::write(Simulation& simulation, std::ostream& out) {
          }()},
         {"rules", std::move(rules)},
         {"turn", simulation.turn_}, {"deaths", simulation.deaths_}, {"next_identifier", simulation.next_identifier_},
-        {"death_causes", std::move(death_causes)}, {"death_tally", std::move(death_tally)},
+        {"death_causes", std::move(death_causes)}, {"death_tally", std::move(death_tally)}, {"counts", std::move(counts)},
         {"random", {{"mt", random.mt}, {"index", random.index}, {"gauss_next", optional_value(random.gauss_next)}}},
         {"grass", std::move(grass)}, {"piles", std::move(piles)}, {"arable", std::move(arable)}, {"tended", std::move(tended)}, {"works", std::move(works)}, {"fertilized", std::move(fertilized)}, {"fights", std::move(fights)}, {"roads", std::move(roads)}, {"materials", std::move(materials)}, {"fires", std::move(fires)}, {"shelters", std::move(shelters)}, {"wagons", [&] {
              json out = json::array();  // x, y, its hitcher or -1, and what it holds
@@ -1834,6 +1870,20 @@ std::unique_ptr<Simulation> WorldFile::from_bytes(std::string_view data) {
             }
         }
         world.order_deaths();
+        world.reset_counts();  // the probe's counts carried on from the save, where they were kept and still fit (see each_count)
+        if (const auto saved = record.find("counts"); saved != record.end() && saved->is_object()) {
+            Simulation::each_count(world, [&saved](const char* name, auto& count) {
+                const auto found = saved->find(name);
+                if (found == saved->end() || !found->is_array() || found->size() != 2 || found->at(0).get<std::size_t>() != sizeof count) return;
+                const std::string& hex = found->at(1).get_ref<const std::string&>();
+                if (hex.size() != 2 * sizeof count) return;
+                const auto digit = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
+                std::remove_cvref_t<decltype(count)> read{};
+                auto* bytes = reinterpret_cast<unsigned char*>(&read);
+                for (std::size_t at = 0; at < sizeof count; ++at) bytes[at] = static_cast<unsigned char>(digit(hex[2 * at]) * 16 + digit(hex[2 * at + 1]));
+                count = read;
+            });
+        }
         world.death_tally_ = {};
         if (const auto saved = record.find("death_tally"); saved != record.end()) {
             const json& tally = *saved;

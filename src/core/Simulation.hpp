@@ -2676,6 +2676,33 @@ public:
     };
     std::vector<Trade> trades_so_far() const;
     const DeathTally& death_tally() const { return death_tally_; }  // every death since the world began, counted
+    // The probe's counts (the user's wish): saved with the world and carried on at a load, so a reload doesn't start them
+    // again; set to zero together by reset_counts (the probe's counts/reset), to start clean on purpose, as after a rule
+    // changes. Each by its name in a save, and the deaths' tally apart (it is the world's own record). `visit` is called
+    // with each count's name and the count itself, plain numbers all.
+    template <class Self, class Visit>
+    static void each_count(Self& self, Visit&& visit) {
+        visit("intent", self.intent_tally_);
+        visit("point", self.point_tally_);
+        visit("lexicon", self.lexicon_tally_);
+        visit("name", self.name_tally_);
+        visit("deed", self.deed_tally_);
+        visit("gossip", self.gossip_tally_);
+        visit("influence", self.influence_tally_);
+        visit("comprehension", self.comprehension_tally_);
+        visit("cue", self.cue_tally_);
+        visit("mating", self.mating_departed_);
+        visit("wish_word", self.wish_word_tally_);
+        visit("message", self.message_tally_);
+        visit("initiative", self.initiative_tally_);
+        visit("followers_lost", self.followers_lost_);
+        visit("call_payoffs", self.call_payoffs_);
+        visit("windfall", self.windfall_tally_);
+        visit("follow", self.follow_tally_);
+    }
+    void reset_counts() {
+        each_count(*this, [](const char*, auto& count) { count = {}; });
+    }
     PyRandom& random() { return random_; }
     double grass_regrowth() const { return grass_regrowth_; }
     // The advanced rules were changed while the world runs: work out afresh what the world settled from them as
@@ -3442,7 +3469,7 @@ private:
     std::unordered_map<int, DeathRecord> death_records_;
     std::deque<std::pair<int, int>> death_order_;  // (turn, identifier) of each death, oldest first
     std::deque<Gift> gifts_;
-    // Calls that helped, since the world began (not saved): by species, call, and what came of it, an escape or a meal.
+    // Calls that helped, since the world began (saved, see each_count): by species, call, and what came of it, an escape or a meal.
     std::array<std::array<long long, 4>, 4> followers_lost_{};
     std::array<IntentTally, 4> intent_tally_{};
     std::array<PointTally, 4> point_tally_{};

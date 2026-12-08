@@ -4115,6 +4115,13 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
         if (!body.is_object() || !body.contains("rules")) throw std::invalid_argument("expected {\"rules\": {KEY: value, ...}}");
         reply(response, looked([&](Simulation& world) { return change_rules(world, body["rules"]); }));
     })));
+    // The probe's counts set to zero, to start clean on purpose, as after a rule changes (see Simulation::each_count).
+    server.Post(prefix + "/counts/reset", local_only(answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([](Simulation& world) {
+            world.reset_counts();
+            return Json{{"reset", true}, {"turn", world.turn()}};
+        }));
+    })));
     server.Post(prefix + "/settings", local_only(answered([=, this](const httplib::Request& request, httplib::Response& response) {
         const Json body = Json::parse(request.body.empty() ? std::string("{}") : request.body);
         reply(response, looked([&](Simulation& world) { return change_settings(world, body); }));

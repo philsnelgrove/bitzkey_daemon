@@ -25,7 +25,35 @@ TEST_CASE("a world loaded carries on exactly as it would have") {
         world.advance();
         loaded->advance();
     }
+    {
+        std::vector<std::pair<std::string, std::string>> mine, theirs;
+        Simulation::each_count(world, [&mine](const char* name, const auto& count) { mine.emplace_back(name, std::string(reinterpret_cast<const char*>(&count), sizeof count)); });
+        Simulation::each_count(*loaded, [&theirs](const char* name, const auto& count) { theirs.emplace_back(name, std::string(reinterpret_cast<const char*>(&count), sizeof count)); });
+        for (std::size_t at = 0; at < mine.size(); ++at) if (mine[at].second != theirs[at].second) MESSAGE("DIFFERS " << mine[at].first);
+    }
     CHECK(WorldFile::bytes(*loaded) == WorldFile::bytes(world));
+}
+
+TEST_CASE("the probe's counts are saved with the world, carried on at a load, and set to zero by a reset") {
+    rules::apply(rules::current());
+    Simulation world(Simulation::Settings{30, 30, 60, 5});
+    for (int turn = 0; turn < 60; ++turn) world.advance();
+    const auto bytes_of = [](Simulation& simulation) {
+        std::vector<std::string> all;
+        Simulation::each_count(simulation, [&all](const char*, const auto& count) {
+            all.emplace_back(reinterpret_cast<const char*>(&count), sizeof count);
+        });
+        return all;
+    };
+    const auto zero = [](const std::vector<std::string>& all) {
+        return std::all_of(all.begin(), all.end(), [](const std::string& one) { return std::all_of(one.begin(), one.end(), [](char c) { return c == 0; }); });
+    };
+    REQUIRE_FALSE(zero(bytes_of(world)));  // something was counted
+    const auto loaded = WorldFile::from_bytes(WorldFile::bytes(world));
+    CHECK(bytes_of(*loaded) == bytes_of(world));  // carried on, not started again
+    loaded->reset_counts();
+    CHECK(zero(bytes_of(*loaded)));
+    CHECK(WorldFile::from_bytes(WorldFile::bytes(*loaded))->turn() == world.turn());  // the rest of the world as it was
 }
 
 TEST_CASE("a world brings its rules, but not how this computer runs it") {
