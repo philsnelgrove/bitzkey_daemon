@@ -2517,5 +2517,9 @@
 "Trust rate": "Taux de confiance",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "combien chaque mot jugé déplace la confiance d'un auditeur en son locuteur : vrai s'il tient le mot pour le souhait qu'avait le locuteur, faux s'il le tient pour un autre",
 "Trust weight": "Poids de la confiance",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "combien plus les mots d'un locuteur de confiance sont ressentis, et moins ceux d'un locuteur dont il se méfie ; 0 pour aucun"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "combien plus les mots d'un locuteur de confiance sont ressentis, et moins ceux d'un locuteur dont il se méfie ; 0 pour aucun",
+"Volume": "Volume",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1 : chaque appel est chuchoté (entendu par nul autre que l'appelant, sans coût, un mot étant gardé par habitude), parlé (entendu par ceux d'à côté) ou crié (par tous à portée, chasseurs compris), comme son cerveau apprend à choisir, ou hurlé malgré lui dans la peur ou la douleur ; 0 : tout appel crié",
+"Speaking reach": "Portée de la parole",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "pas que porte un appel parlé (voir Volume) : 1, seulement à ceux à côté de l'appelant"
 }

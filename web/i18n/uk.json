@@ -2517,5 +2517,9 @@
 "Trust rate": "Темп довіри",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "наскільки кожне оцінене слово зсуває довіру слухача до мовця: правдиве, коли слухач має це слово для бажання мовця, хибне — коли для іншого",
 "Trust weight": "Вага довіри",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "наскільки сильніше відчуваються слова мовця, якому довіряють, і слабше — того, кому не довіряють; 0 — жодної"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "наскільки сильніше відчуваються слова мовця, якому довіряють, і слабше — того, кому не довіряють; 0 — жодної",
+"Volume": "Гучність",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: кожен поклик шепочеться (чує лише той, хто кличе, нічого не коштує, слово зберігається за звичкою), мовиться (чують ті, хто поруч) або вигукується (усі в межах досяжності, мисливці теж), як його мозок навчиться обирати, або мимоволі верещиться у страху чи болю; 0: кожен поклик вигукується",
+"Speaking reach": "Досяжність мови",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "кроки, на які сягає мовлений поклик (див. Гучність): 1, лише до тих, хто поруч із тим, хто кличе"
 }

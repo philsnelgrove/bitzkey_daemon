@@ -473,6 +473,8 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
     if (agent.point >= 0 || agent.prior_point >= 0) record["point"] = {agent.point, agent.point_turn, agent.prior_point, agent.prior_point_turn, agent.point_one, agent.prior_point_one};
     if (agent.pointed_turn >= 0) record["pointed"] = {agent.pointed_by, agent.pointed_thing, agent.pointed_turn, agent.pointed_off};
     if (agent.attend_turn >= 0 || agent.attend_choice >= 0) record["attend"] = {agent.attending, agent.attend_turn, agent.attend_choice};
+    if (agent.volume != Shout || agent.volume_choice >= 0 || agent.wish_voice != 0)  // see VOLUME, and how it voiced its call
+        record["volume"] = {agent.volume, agent.volume_choice, agent.wish_voice};
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
         json entry = {place.column, place.row, place.last};
@@ -1255,6 +1257,11 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->attending = attend.at(0).get<int>();
         agent->attend_turn = attend.at(1).get<int>();
         agent->attend_choice = attend.at(2).get<int>();
+    }
+    if (record.contains("volume")) {  // how loud its last call was, and the choice to be taught (see VOLUME)
+        agent->volume = record["volume"].at(0).get<int>();
+        agent->volume_choice = record["volume"].at(1).get<int>();
+        agent->wish_voice = record["volume"].at(2).get<int>();
     }
     if (record.contains("echo_of")) agent->echo_of = record["echo_of"].get<std::array<std::array<std::int8_t, MAX_SOUNDS>, OUTSIDE_SEEN>>();
     if (record.contains("last_sounds")) agent->last_sounds = record["last_sounds"].get<std::array<int, MAX_SOUNDS - 1>>();

@@ -2517,5 +2517,9 @@
 "Trust rate": "भरोसे की दर",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "हर परखा गया शब्द श्रोता के वक्ता पर भरोसे को कितना बदलता है: सच, जब वह शब्द को वक्ता की इच्छा के लिए रखता है, झूठ, जब किसी और इच्छा के लिए",
 "Trust weight": "भरोसे का भार",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "भरोसेमंद वक्ता के शब्द कितने अधिक, और अविश्वसनीय के कितने कम महसूस होते हैं; 0 कुछ नहीं"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "भरोसेमंद वक्ता के शब्द कितने अधिक, और अविश्वसनीय के कितने कम महसूस होते हैं; 0 कुछ नहीं",
+"Volume": "आवाज़ का स्तर",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: हर पुकार फुसफुसाई जाती है (पुकारने वाले के सिवा कोई नहीं सुनता, कोई खर्च नहीं, शब्द आदत से बना रहता है), बोली जाती है (बगल वाले सुनते हैं) या चिल्लाई जाती है (पहुँच में सब, शिकारी भी), जैसा उसका दिमाग चुनना सीखता है, या डर या दर्द में अनचाहे चीख निकलती है; 0: हर पुकार चिल्लाई हुई",
+"Speaking reach": "बोलने की पहुँच",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "बोली गई पुकार कितने कदम जाती है (देखें आवाज़ का स्तर): 1, केवल पुकारने वाले के बगल वालों तक"
 }

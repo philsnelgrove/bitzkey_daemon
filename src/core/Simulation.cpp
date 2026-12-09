@@ -1502,6 +1502,8 @@ double babble_urge(const Bitzkey& agent) {  // the young and sociable, the more 
 }
 
 int call_reach(const Bitzkey& caller) {
+    if (VOLUME > 0 && caller.volume == Whisper) return 0;  // heard by none but itself
+    if (VOLUME > 0 && caller.volume == Speak) return std::max(1, SPEAK_REACH);  // by those beside it
     return std::min(MAX_CALL_REACH, std::max(1, static_cast<int>(py_round(CALL_REACH * (0.5 + caller.physique(Size))))));
 }
 
@@ -1720,10 +1722,13 @@ void Simulation::index_callers() {
     // each listener, sensing, looks at those who called alone, rather than at all about it.
     const std::size_t area = cells_.size();
     caller_start_.assign(area + 1, 0);
+    const bool counting = callers_turn_ != turn_;  // the calls of last turn, counted once (see volume_tally)
     callers_.clear();
     for (std::size_t cell = 0; cell < area; ++cell) {
         caller_start_[cell] = static_cast<int>(callers_.size());
         for (Bitzkey* other : cells_[cell]) {
+            if (counting && other->alive() && other->call >= FirstCall && other->call_turn == turn_ - 1)
+                ++volume_tally_[static_cast<std::size_t>(other->species)][static_cast<std::size_t>(std::clamp(other->wish_voice, 0, 3))][static_cast<std::size_t>(std::clamp(other->volume, 0, 3))];
             if (!DEAF && other->alive() && other->call >= FirstCall && other->call_turn == turn_ - 1) callers_.push_back({other, call_reach(*other)});  // see DEAF
         }
     }
@@ -1993,6 +1998,10 @@ namespace {
 bool attend_lesson(const Bitzkey& agent) {
     return ATTEND_LEARNING > 0 && agent.attend_choice >= 0 && agent.attend_choice < ATTEND_OPTIONS;
 }
+// Whether how loud it called last turn, by its brain's choice, is to be taught now (see VOLUME).
+bool volume_lesson(const Bitzkey& agent) {
+    return VOLUME > 0 && agent.last_call >= AlertCall && agent.volume_choice >= 0 && agent.volume_choice < VOLUME_CHOICES;
+}
 }  // namespace
 
 double Simulation::willing_to_learn(const Bitzkey& agent) {
@@ -2025,6 +2034,7 @@ void Simulation::learn(Bitzkey& agent, double target, double outcome, bool repla
             if (agent.last_call >= 0) teach_call(agent, agent.last_senses, utterance_outputs(agent), call_target, rate);
             if (const auto quiet = silence_target(agent, call_target)) queue_lesson(agent, agent.last_senses, call_output(Silent), *quiet, rate * SILENCE_LESSON, false, 0.0);
             if (attend_lesson(agent)) queue_lesson(agent, agent.last_senses, ATTEND + agent.attend_choice, target, rate * ATTEND_LEARNING * willing_to_learn(agent), false, 0.0);
+            if (volume_lesson(agent)) queue_lesson(agent, agent.last_senses, VOLUME_OUTPUT + agent.volume_choice, call_target, rate, false, 0.0);
             const int steps = std::min(static_cast<int>(agent.past.size()), MEMORY_STEPS);
             if (steps > 0 && MEMORY_LEARNING > 0) {  // back in time, the senses of the choices before following
                 queue_lesson(agent, agent.last_senses, agent.last_choice, target, rate * MEMORY_LEARNING, false, 0.0, steps);
@@ -2042,6 +2052,8 @@ void Simulation::learn(Bitzkey& agent, double target, double outcome, bool repla
         if (const auto quiet = silence_target(agent, call_target)) agent.own_brain().learn(agent.last_senses, call_output(Silent), *quiet, rate * SILENCE_LESSON);
         // And whether it attended, as it chose by the same senses: by what came of the turn.
         if (attend_lesson(agent)) agent.own_brain().learn(agent.last_senses, ATTEND + agent.attend_choice, target, rate * ATTEND_LEARNING * willing_to_learn(agent));
+        // And how loud it called, as its call is taught: by what came of it (see VOLUME).
+        if (volume_lesson(agent)) agent.own_brain().learn(agent.last_senses, VOLUME_OUTPUT + agent.volume_choice, call_target, rate);
         // And back in time: what its memory held, which the choice read, is taught to the gates that wrote it.
         const int steps = std::min(static_cast<int>(agent.past.size()), MEMORY_STEPS);
         if (steps > 0 && MEMORY_LEARNING > 0) {
@@ -2237,7 +2249,8 @@ std::optional<double> Simulation::silence_target(const Bitzkey& agent, double ca
 }
 
 double Simulation::call_cost(const Bitzkey& agent) {
-    // The hunger its last call's sounds cost (the alert one), as hunger weighs in its wellbeing.
+    // The hunger its last call's sounds cost (the alert one), as hunger weighs in its wellbeing; a whisper costs nothing.
+    if (VOLUME > 0 && agent.volume == Whisper) return 0.0;
     int sounds = agent.last_call >= AlertCall ? 1 : 0;
     if (agent.last_call >= FirstCall) {
         for (const int sound : agent.last_sounds) sounds += sound >= 0;
@@ -3989,9 +4002,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                                    previous_call >= FirstCall && choice != Flee &&
                                    !(agent.understood_count > 0 && agent.understood_sum > 0);
             bool repeated = false;
+            bool cried_out = false;  // crying out in fear or pain: a scream (see VOLUME)
             if (CUES && (situation.panic || agent.struck_turn >= turn_ - 1)) {
                 forced = agent.own_cry();
                 agent.call_kind = 1;
+                cried_out = true;
             } else if (choice == Address && situation.retry_to && agent.word_call >= FirstCall) {  // its word again, as it said it
                 forced = agent.word_call;
                 agent.sounds = agent.word_sounds;
@@ -4152,6 +4167,26 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             // Answering: saying back or guessing the word of one that spoke to it, else calling back to its kind's loudest caller.
             if ((echoed || (choice == Learn && situation.learn_by)) && situation.learn_by) situation.answers[1] = situation.learn_by->identifier;
             else if (agent.call >= FirstCall && situation.heard_from >= 0 && situation.heard_from != agent.identifier) situation.answers[1] = situation.heard_from;
+            // How loud (see VOLUME): crying out, or moved by instinct afraid or struck, it screams; else its brain chooses.
+            agent.volume = Shout;
+            agent.volume_choice = -1;
+            if (VOLUME > 0 && agent.call >= AlertCall) {
+                const bool afraid_or_hurt = situation.panic || agent.struck_turn >= turn_ - 1;
+                if (cried_out || (agent.wish_voice == 2 && afraid_or_hurt)) {
+                    agent.volume = Scream;
+                } else {
+                    const std::array<int, VOLUME_CHOICES> outputs{VOLUME_OUTPUT + Whisper, VOLUME_OUTPUT + Speak, VOLUME_OUTPUT + Shout};
+                    double roll = whim(agent.identifier ^ 0x564F4C55, turn_);
+                    int picked = outputs[VOLUME_CHOICES - 1];
+                    for (const auto& [output, chance] : choice_odds(values[index], outputs, CALL_TEMPERATURE)) {
+                        roll -= chance;
+                        picked = output;
+                        if (roll < 0) break;
+                    }
+                    agent.volume_choice = picked - VOLUME_OUTPUT;
+                    agent.volume = agent.volume_choice;
+                }
+            }
             agent.last_call = agent.call;
             agent.last_sounds = agent.sounds;
             agent.last_call2 = agent.call2;
@@ -5492,6 +5527,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
                 if (other->address_to == agent.identifier && (!addressed || other->identifier < addressed->identifier)) addressed = other;
                 return;
             }
+            if (reach < 1) return;  // whispered (see VOLUME)
             const int away = distance(other->x, other->y, agent.x, agent.y);
             if (away > reach) return;
             const double loudness = (1 - static_cast<double>(away) / (reach + 1)) * attention(other->chatter);  // a chatterer, tuned out

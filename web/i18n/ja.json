@@ -2517,5 +2517,9 @@
 "Trust rate": "信頼の変わり方",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "判断した言葉ごとに聞き手の話し手への信頼がどれだけ動くか。話し手の望みの言葉として持っていれば真、別の望みの言葉なら偽",
 "Trust weight": "信頼の重み",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "信頼する話し手の言葉をどれだけ強く、信頼しない話し手の言葉をどれだけ弱く感じるか。0 でなし"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "信頼する話し手の言葉をどれだけ強く、信頼しない話し手の言葉をどれだけ弱く感じるか。0 でなし",
+"Volume": "声量",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: 各呼び声はささやき（呼んだ本人にしか聞こえず、費用なし、言葉は習慣で保たれる）、話し声（隣にいる者に聞こえる）、叫び（届く範囲の全員、捕食者にも）のどれかで、脳が選び方を学ぶ。恐怖や痛みでは思わず悲鳴を上げる。0: すべての呼び声は叫び",
+"Speaking reach": "話し声の届く距離",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "話し声が届く歩数（声量を参照）: 1 なら呼んだ者の隣にいる者だけ"
 }

@@ -3171,6 +3171,51 @@ TEST_CASE("voices: the same sounds from another species are another word, held i
     CHECK(Simulation::heard_key(grazer, predator, key) % Simulation::WORD_KEYS == key);  // said, it is in the grazer's own voice
 }
 
+TEST_CASE("volume: a whisper is heard by none, a spoken call by those beside it, a shout by all in reach, hunters too") {
+    Simulation simulation = world(40);
+    Bitzkey& caller = simulation.add_agent(encode_dna(Species::Grazer, {{"size", 7}}), 10, 10);  // large: its call carries far
+    Bitzkey& beside = simulation.add_agent(encode_dna(Species::Grazer), 11, 10);
+    Bitzkey& two_off = simulation.add_agent(encode_dna(Species::Grazer), 12, 10);
+    Bitzkey& hunter = simulation.add_agent(encode_dna(Species::Predator, {{"sight", 0}}), 10, 19);
+    REQUIRE(call_reach(caller) >= 9);
+    simulation.index_cells();
+    REQUIRE(simulation.sense(hunter).situation.quarry == nullptr);  // out of its sight
+    caller.call = FirstCall;
+    caller.sounds = {-1, -1};
+    caller.call_turn = simulation.turn() - 1;
+    const auto hears = [&](Bitzkey& one) { return simulation.sense(one).senses[heard_sense(FirstCall, HeardLoudness)] > 0; };
+    for (const int volume : {Shout, Scream}) {
+        caller.volume = volume;
+        CHECK(hears(beside));
+        CHECK(hears(two_off));
+        CHECK(simulation.sense(hunter).situation.quarry == &caller);  // heard, it draws the hunter
+    }
+    caller.volume = Speak;
+    CHECK(call_reach(caller) == SPEAK_REACH);
+    CHECK(hears(beside));
+    CHECK_FALSE(hears(two_off));
+    CHECK(simulation.sense(hunter).situation.quarry == nullptr);
+    caller.volume = Whisper;
+    CHECK(call_reach(caller) == 0);
+    CHECK_FALSE(hears(beside));
+    CHECK_FALSE(hears(caller));  // muttered to itself: not heard as another's call
+    CHECK(simulation.sense(hunter).situation.quarry == nullptr);
+    caller.last_call = FirstCall;
+    CHECK(Simulation::call_cost(caller) == 0.0);  // a whisper costs nothing
+    caller.volume = Shout;
+    CHECK(Simulation::call_cost(caller) > 0.0);
+    VOLUME = 0;  // none: every call shouted
+    caller.volume = Whisper;
+    CHECK(hears(two_off));
+    VOLUME = 1;
+    CHECK_FALSE(later_sound(VOLUME_OUTPUT + Shout));  // volume is no later sound
+    // A new brain shouts, as all once did, before it learns otherwise.
+    PyRandom rng(5);
+    const Brain brain = Brain::random(rng, 2, BASE_WIDTH);
+    CHECK(brain.output_biases[VOLUME_OUTPUT + Shout] > brain.output_biases[VOLUME_OUTPUT + Whisper]);
+    CHECK(brain.output_biases[VOLUME_OUTPUT + Shout] > brain.output_biases[VOLUME_OUTPUT + Speak]);
+}
+
 TEST_CASE("dialects and trust: another lineage's word is felt less, and a speaker is trusted as its words prove true") {
     Simulation simulation = world(40);
     Bitzkey& hearer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
@@ -5273,8 +5318,9 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[POINT_ONE] == "point_one");  // and pointing at one animal (see NAMES_SIZE)
     CHECK(OUTPUTS[POINT_SELF] == "point_self");  // and at itself (see DEEDS_SIZE)
     CHECK(OUTPUTS[MESSAGE_UNIT - 1] == "sixth_call_5");  // then a second word's sounds (see CALL_WORDS)
-    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "unit_concept_word");  // then a message's units (see MESSAGE_UNITS)
-    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES);
+    CHECK(OUTPUTS[VOLUME_OUTPUT - 1] == "unit_concept_word");  // then a message's units (see MESSAGE_UNITS)
+    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "volume_shout");  // then its volume (see VOLUME)
+    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES);
     CHECK(SENSES[SensePointed + PointedAny] == "pointed");
     CHECK(SENSES[SensePointed + PointedCloseness] == "pointed_closeness");
     CHECK(SENSES[SensePointed + Attending] == "attending");

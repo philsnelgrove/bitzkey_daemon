@@ -389,6 +389,8 @@ std::vector<Rule> make_rules() {
         {"DIALECT_LEARN", "Mind", "Dialect learning", "how fast a wish-word is learnt from one of another dialect, against its own dialect's", 0.0, 1.0, 0.05, false, &DIALECT_LEARN},
         {"TRUST_RATE", "Mind", "Trust rate", "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another", 0.0, 1.0, 0.05, false, &TRUST_RATE},
         {"TRUST_WEIGHT", "Mind", "Trust weight", "how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none", 0.0, 1.0, 0.05, false, &TRUST_WEIGHT},
+        {"VOLUME", "Mind", "Volume", "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted", 0.0, 1.0, 1.0, false, &VOLUME},
+        {"SPEAK_REACH", "Mind", "Speaking reach", "steps a spoken call carries (see Volume): 1, only to those beside the caller", 1, 5, 1, true, &SPEAK_REACH},
         {"WISH_HABIT", "Mind", "Wish habit", "how much each call made with a wish teaches that call as its word for the wish", 0.0, 1.0, 0.01, false, &WISH_HABIT},
         {"WISH_ADOPT", "Mind", "Wish adopted", "how much a wish met teaches the call as the word for it, to the caller and to the hearer who met it", 0.0, 1.0, 0.05, false, &WISH_ADOPT},
         {"WISH_SPEAK", "Mind", "Wish spoken", "the chance, times how sure and its sociability, that one calling with a wish it has a word for says that word", 0.0, 2.0, 0.05, false, &WISH_SPEAK},

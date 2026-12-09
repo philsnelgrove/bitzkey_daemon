@@ -378,6 +378,13 @@ inline int ALARM_REACH = 6;           // an alarmed animal knows where the hunte
 // Calls (Brain.hpp): one carries this many steps times a half and its caller's size (a share of its range), at least
 // one, and costs its caller this much hunger, as any call does, the alert among them.
 inline int CALL_REACH = 16;
+// Volume (the user's design, Brain.hpp's Volume): 1, each call is whispered, spoken or shouted, as its brain chooses,
+// or screamed, unbidden, when it cries out in fear or pain or calls by instinct afraid or struck. A whisper is heard by
+// none but itself, and costs nothing, though a word whispered is still kept by habit (WISH_HABIT): it mutters to
+// itself; a spoken call carries SPEAK_REACH steps, to those beside it; a shout or scream its full reach, hunters among
+// those who hear (HUNTERS_HEAR). The choice is taught as its call is, by what came of it. 0: all calls shouted.
+inline double VOLUME = 1.0;
+inline int SPEAK_REACH = 1;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1739,6 +1746,9 @@ struct Bitzkey {
     int address_turn = NEVER_ADDRESSED; // the last turn it addressed one (see Address): its call that turn was for that one alone
     int address_to = -1;                // whom, if it stood beside it as it spoke; -1: it hadn't come near, so none heard
     bool spoke_alone() const { return address_turn == call_turn; }  // its last call was said to one alone
+    // How loud its last call was (see VOLUME), and which volume its brain chose (-1 none: screamed, or no call), the
+    // choice to be taught by what came of it.
+    int volume = Shout, volume_choice = -1;
     int learn_turn = -1;                // the last turn it said a word back to learn it (see Learn)
     int learn_from = -1;                // to whom: the one who had said it
     bool learn_correct = false;         // whether it then pointed at what that one had pointed at
@@ -2662,6 +2672,9 @@ public:
         std::array<std::array<long long, 3>, 2> trust_hearers{}, trust_met{};
     };
     const std::array<WishWordTally, 4>& wish_word_tally() const { return wish_word_tally_; }
+    // Calls by how they were voiced (see wish_voice: brain, word, instinct, forced) and how loud (Volume), per species.
+    using VolumeTally = std::array<std::array<long long, 4>, 4>;
+    const std::array<VolumeTally, 4>& volume_tally() const { return volume_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
     // An offer made, accepted or not, for the probe: the last GIFT_LOG of them, oldest first, not saved.
     struct Trade {
@@ -2693,6 +2706,7 @@ public:
         visit("cue", self.cue_tally_);
         visit("mating", self.mating_departed_);
         visit("wish_word", self.wish_word_tally_);
+        visit("volume", self.volume_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -3482,6 +3496,7 @@ private:
     std::array<CueTally, 4> cue_tally_{};
     std::array<MatingTally, 4> mating_departed_{};
     std::array<WishWordTally, 4> wish_word_tally_{};
+    std::array<VolumeTally, 4> volume_tally_{};
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};

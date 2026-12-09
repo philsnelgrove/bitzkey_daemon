@@ -2517,5 +2517,9 @@
 "Trust rate": "קצב אמון",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "כמה כל מילה שנשפטה מזיזה את אמון השומע בדובר: אמת כשהוא מחזיק במילה לבקשה שהייתה לדובר, שקר כשלבקשה אחרת",
 "Trust weight": "משקל האמון",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "כמה יותר מורגשות מילותיו של דובר מהימן, ופחות של דובר שאין בו אמון; 0 לכלום"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "כמה יותר מורגשות מילותיו של דובר מהימן, ופחות של דובר שאין בו אמון; 0 לכלום",
+"Volume": "עוצמה",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: כל קריאה נלחשת (אף אחד מלבד הקורא אינו שומע, ללא עלות, מילה נשמרת מתוך הרגל), נאמרת (נשמעת לאלה שלצידו) או נצעקת (לכל מי שבטווח, גם לציידים), כפי שמוחו לומד לבחור, או נצרחת שלא מרצון בפחד או בכאב; 0: כל קריאה נצעקת",
+"Speaking reach": "טווח דיבור",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "צעדים שקריאה מדוברת מגיעה (ראו עוצמה): 1, רק לאלה שלצד הקורא"
 }

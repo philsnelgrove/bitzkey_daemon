@@ -2101,6 +2101,26 @@ Json Probe::language(Simulation& world) const {
                  }
                  return out;
              }()},
+            {"volume", [&] {  // see VOLUME: calls (since counted) by how they were voiced and how loud, with shares
+                 const Simulation::VolumeTally& got = world.volume_tally()[static_cast<std::size_t>(species)];
+                 const char* voices[4] = {"brain", "word", "instinct", "forced"};
+                 const char* volumes[4] = {"whisper", "speak", "shout", "scream"};
+                 Json out = Json::object();
+                 std::array<long long, 4> all{};
+                 const auto row = [&](const std::array<long long, 4>& n) {
+                     long long total = 0;
+                     for (const long long c : n) total += c;
+                     Json r = {{"calls", total}};
+                     for (std::size_t v = 0; v < 4; ++v) r[volumes[v]] = ratio(static_cast<double>(n[v]), static_cast<double>(total));
+                     return r;
+                 };
+                 for (std::size_t voice = 0; voice < 4; ++voice) {
+                     out[voices[voice]] = row(got[voice]);
+                     for (std::size_t v = 0; v < 4; ++v) all[v] += got[voice][v];
+                 }
+                 out["all"] = row(all);
+                 return out;
+             }()},
             {"wish_words", [&] {  // see WISH_WORDS: of the living, how many hold a word for each wish, and how many hold the commonest
                  const Simulation::WishWordTally& got = world.wish_word_tally()[static_cast<std::size_t>(species)];
                  Json by_wish = Json::object();

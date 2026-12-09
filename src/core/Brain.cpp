@@ -213,6 +213,7 @@ Brain Brain::random(PyRandom& rng, int depth, int width) {
     for (int call = AlertCall; call < CALL_OPTIONS; ++call) brain.output_biases[call_output(call)] -= CALL_RELUCTANCE;
     for (int output = MORE_SOUNDS; output < OUTPUT_COUNT; ++output) {
         if (later_sound(output)) brain.output_biases[output] -= CALL_RELUCTANCE;  // and as much below stopping, each sound more
+        if (output == VOLUME_OUTPUT + Whisper || output == VOLUME_OUTPUT + Speak) brain.output_biases[output] -= CALL_RELUCTANCE;  // shouting, as all once did
     }
     for (int neuron = 0; neuron < MEMORY_NEURONS; ++neuron) brain.output_biases[MEMORY_GATES + neuron] -= MEMORY_PERSISTENCE;
     brain.scale_values();  // valuing as it would whole

@@ -270,14 +270,20 @@ constexpr int UNIT_KINDS = UNIT_CHOICES - 1;  // as sensed, said or heard: the f
 constexpr int MAX_UNITS = 4;
 constexpr int MESSAGE_UNIT = SECOND_WORD + MAX_SOUNDS * SOUND_CHOICES;  // the first of them: stopping, then each unit
 constexpr int unit_output(int unit) { return MESSAGE_UNIT + unit; }
-constexpr int OUTPUT_COUNT = MESSAGE_UNIT + UNIT_CHOICES;
+// Volume (the user's design): last of all its outputs, how it values saying its call in a whisper (heard by none but
+// itself), spoken (heard by those beside it) or shouted (by all in its call's reach, and by hunters listening). A
+// scream, as loud as a shout, is not chosen: it comes unbidden, crying out in fear or pain (see Simulation's VOLUME).
+enum Volume : int { Whisper, Speak, Shout, Scream };
+constexpr int VOLUME_CHOICES = 3;  // whisper, speak, shout
+constexpr int VOLUME_OUTPUT = MESSAGE_UNIT + UNIT_CHOICES;  // the first of them
+constexpr int OUTPUT_COUNT = VOLUME_OUTPUT + VOLUME_CHOICES;
 // The output valuing, at `place` (1 the second sound, 2 the third), stopping (sound -1) or a sound 0..4.
 constexpr int sound_output(int place, int sound) { return MORE_SOUNDS + (place - 1) * SOUND_CHOICES + 1 + sound; }
 // Whether an output values a second or third sound (not stopping): a new brain holds back from them as from calling.
 constexpr bool later_sound(int output) {
     return (output >= MORE_SOUNDS && output < OUTSIDE && (output - MORE_SOUNDS) % SOUND_CHOICES != 0) ||
            (output >= SECOND_WORD && output < MESSAGE_UNIT && (output - SECOND_WORD) % SOUND_CHOICES != 0) ||  // and a second word's
-           (output > MESSAGE_UNIT && output < OUTPUT_COUNT);  // and a message's units
+           (output > MESSAGE_UNIT && output < VOLUME_OUTPUT);  // and a message's units
 }
 using Foresight = std::array<double, FORESEEN>;
 static_assert(SenseMapFood == SenseMemory + MEMORY_NEURONS);
@@ -336,6 +342,8 @@ constexpr std::array<std::string_view, OUTPUT_COUNT> OUTPUTS = [] {
     for (int output = 0; output < MAX_SOUNDS * SOUND_CHOICES; ++output) names[SECOND_WORD + output] = second[output];
     constexpr std::array<std::string_view, UNIT_CHOICES> units = {"unit_stop", "unit_sound_1", "unit_sound_2", "unit_sound_3", "unit_sound_4", "unit_sound_5", "unit_thing_word", "unit_deed_word", "unit_name", "unit_concept_word"};
     for (int unit = 0; unit < UNIT_CHOICES; ++unit) names[unit_output(unit)] = units[unit];
+    constexpr std::array<std::string_view, VOLUME_CHOICES> volumes = {"volume_whisper", "volume_speak", "volume_shout"};
+    for (int volume = 0; volume < VOLUME_CHOICES; ++volume) names[VOLUME_OUTPUT + volume] = volumes[volume];
     return names;
 }();
 constexpr int SenseInborn = SenseMind + TEMPERAMENT_COUNT;  // then its dot's and social background's traits, as born, 0..1
@@ -545,6 +553,7 @@ inline double MEMORY_PERSISTENCE = 1.4;
 // nothing. An output a brain from an older version never had starts so.
 inline double fresh_bias(int output) {
     if (later_sound(output)) return -CALL_RELUCTANCE;
+    if (output == VOLUME_OUTPUT + Whisper || output == VOLUME_OUTPUT + Speak) return -CALL_RELUCTANCE;  // new, it shouts as all once did
     if (output >= MEMORY_GATES && output < MEMORY_VALUES) return -MEMORY_PERSISTENCE;
     return 0.0;
 }

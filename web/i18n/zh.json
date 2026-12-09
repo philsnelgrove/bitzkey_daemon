@@ -2517,5 +2517,9 @@
 "Trust rate": "信任变化率",
 "how far each word judged moves a hearer's trust in its speaker: true when it holds the word for the wish the speaker had, false when for another": "每个被判断的词让听者对说话者的信任移动多少：若听者把这个词当作说话者当时的愿望，则为真；若当作另一个愿望，则为假",
 "Trust weight": "信任权重",
-"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "受信任的说话者的话被感受得更强多少，不受信任者的话更弱多少；0 表示无"
+"how much more a trusted speaker's words are felt, and less a mistrusted one's; 0 for none": "受信任的说话者的话被感受得更强多少，不受信任者的话更弱多少；0 表示无",
+"Volume": "音量",
+"1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1：每次呼叫或低语（只有呼叫者自己听见，不耗费什么，词语仍靠习惯保留）、说话（身旁的听见）或喊叫（范围内所有的都听见，猎手也是），由它的大脑学着选择；在恐惧或疼痛中会不由自主地尖叫；0：所有呼叫都是喊叫",
+"Speaking reach": "说话距离",
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "说话声传出的步数（见音量）：1，只到呼叫者身旁的"
 }
