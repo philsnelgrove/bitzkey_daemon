@@ -3198,7 +3198,13 @@ TEST_CASE("volume: a whisper is heard by none, a spoken call by those beside it,
     caller.volume = Whisper;
     CHECK(call_reach(caller) == 0);
     CHECK_FALSE(hears(beside));
-    CHECK_FALSE(hears(caller));  // muttered to itself: not heard as another's call
+    CHECK(hears(caller));  // muttered to itself: heard by itself alone, its inner voice (see INNER_VOICE)
+    CHECK(simulation.sense(caller).situation.inner_voice);
+    CHECK(simulation.sense(caller).situation.loudest_from < 0);  // and not as another's call
+    CHECK(simulation.sense(caller).senses[voice_sense(VoiceRingLikeness)] == 1.0);  // in its own voice
+    INNER_VOICE = 0;
+    CHECK_FALSE(hears(caller));
+    INNER_VOICE = 0.5;
     CHECK(simulation.sense(hunter).situation.quarry == nullptr);
     caller.last_call = FirstCall;
     CHECK(Simulation::call_cost(caller) == 0.0);  // a whisper costs nothing
@@ -3214,6 +3220,79 @@ TEST_CASE("volume: a whisper is heard by none, a spoken call by those beside it,
     const Brain brain = Brain::random(rng, 2, BASE_WIDTH);
     CHECK(brain.output_biases[VOLUME_OUTPUT + Shout] > brain.output_biases[VOLUME_OUTPUT + Whisper]);
     CHECK(brain.output_biases[VOLUME_OUTPUT + Shout] > brain.output_biases[VOLUME_OUTPUT + Speak]);
+}
+
+TEST_CASE("focus: the kinds of thing it did not turn to are sensed dimmer, and its schema is its only sense of its focus") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    simulation.add_agent(encode_dna(Species::Predator), 12, 10);
+    simulation.index_cells();
+    const double habituation = HABITUATION;
+    HABITUATION = 0;  // nothing dulled by habit, so each look is alike
+    const double seen = simulation.sense(grazer).senses[SenseThreatCloseness];
+    REQUIRE(seen > 0);
+    CHECK(simulation.sense(grazer).senses[SenseSchema + FocusFood] == 0.0);  // no schema yet: no sense of its focus
+    grazer.focus = FocusFood;
+    grazer.focus_turn = simulation.turn() - 1;
+    grazer.schema = {0.1, 0.7, 0.1, 0.1};
+    grazer.schema_turn = simulation.turn() - 1;
+    const Senses dimmed = simulation.sense(grazer).senses;
+    CHECK(dimmed[SenseThreatCloseness] == doctest::Approx(seen * (1 - FOCUS_DIM)));  // turned to food, the hunter is dimmer
+    CHECK(dimmed[SenseSchema + FocusFood] == 0.7);  // and what it knows of its focus is its schema's foresight
+    grazer.focus = FocusDanger;
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));  // turned to danger, clear
+    const double dim = FOCUS_DIM;
+    FOCUS_DIM = 0;  // no focus: all alike
+    grazer.focus = FocusFood;
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));
+    FOCUS_DIM = dim;
+    HABITUATION = habituation;
+    CHECK(FOCUS_OF[OutsideThreat] == FocusDanger);
+    CHECK(FOCUS_OF[OutsidePrey] == FocusFood);
+}
+
+TEST_CASE("self-foresight: with no reward, it learns its own choice, how surprised it was, and the focus it took") {
+    Simulation simulation = world(20);
+    Bitzkey& agent = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 5}}), 5, 5);
+    simulation.index_cells();
+    agent.last_senses = simulation.sense(agent).senses;
+    agent.has_last_senses = true;
+    agent.last_choice = Browse;
+    agent.surprised_u = 0.9;
+    agent.surprised_turn = simulation.turn();
+    agent.focus = FocusCompany;
+    agent.focus_turn = simulation.turn() - 1;
+    const int bit = simulation.turn() % IMAGINED_BITS, kind = simulation.turn() % FOCUS_KINDS;
+    const double aim = (Browse >> bit & 1) ? 1.0 : -1.0, schema_aim = kind == FocusCompany ? 1.0 : 0.0;
+    const Values before = agent.brain->values(agent.last_senses);
+    for (int lesson = 0; lesson < 40; ++lesson) simulation.know_itself(agent, 2.0, Foresight{});
+    const Values after = agent.brain->values(agent.last_senses);
+    CHECK(std::abs(after[OWN_CHOICE + bit] - aim) < std::abs(before[OWN_CHOICE + bit] - aim));
+    CHECK(std::abs(after[UNSURE_OUTPUT] - 0.9) < std::abs(before[UNSURE_OUTPUT] - 0.9));
+    CHECK(std::abs(after[SCHEMA + kind] - schema_aim) < std::abs(before[SCHEMA + kind] - schema_aim));
+    CHECK(std::abs(after[FOCUS + FocusCompany] - 2.0) < std::abs(before[FOCUS + FocusCompany] - 2.0));  // its focus, as an action
+}
+
+TEST_CASE("self-model measures: a world counts its agency, its foresight of itself and another, its focus and certainty") {
+    Simulation simulation(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 40; ++turn) simulation.advance();
+    long long own = 0, other = 0, focused = 0, schema = 0, certainty = 0, agency = 0;
+    for (const Simulation::SelfTally& one : simulation.self_tally()) {
+        own += one.own.judged;
+        other += one.other.judged;
+        schema += one.schema.judged;
+        certainty += one.certainty.n;
+        agency += one.agency_plain.n;
+        for (const long long count : one.focus) focused += count;
+    }
+    CHECK(own > 0);
+    CHECK(other > 0);
+    CHECK(focused > 0);
+    CHECK(schema > 0);
+    CHECK(certainty > 0);
+    CHECK(agency > 0);
+    simulation.reset_counts();  // and they are among the probe's counts
+    CHECK(simulation.self_tally()[static_cast<std::size_t>(Species::Grazer)].own.judged == 0);
 }
 
 TEST_CASE("dialects and trust: another lineage's word is felt less, and a speaker is trusted as its words prove true") {
@@ -5319,8 +5398,17 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[POINT_SELF] == "point_self");  // and at itself (see DEEDS_SIZE)
     CHECK(OUTPUTS[MESSAGE_UNIT - 1] == "sixth_call_5");  // then a second word's sounds (see CALL_WORDS)
     CHECK(OUTPUTS[VOLUME_OUTPUT - 1] == "unit_concept_word");  // then a message's units (see MESSAGE_UNITS)
-    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "volume_shout");  // then its volume (see VOLUME)
-    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES);
+    CHECK(OUTPUTS[OWN_CHOICE - 1] == "volume_shout");  // then its volume (see VOLUME)
+    CHECK(OUTPUTS[OWN_CHOICE] == "own_choice_1");  // then the self-model (see SELF_FORESIGHT)
+    CHECK(OUTPUTS[UNSURE_OUTPUT] == "foresee_surprise");
+    CHECK(OUTPUTS[OTHER_CHOICE + 6] == "other_choice_7");
+    CHECK(OUTPUTS[FOCUS + FocusThings] == "focus_things");
+    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "schema_things");
+    CHECK(SENSES[SenseAgency] == "agency");
+    CHECK(SENSES[INPUT_SIZE - 1] == "schema_things_sensed");
+    CHECK(SENSE_READINGS[SenseAgency] == SignedReading);
+    CHECK(SENSE_READINGS[SenseUnsure] == CentredReading);
+    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 2 * FOCUS_KINDS);
     CHECK(SENSES[SensePointed + PointedAny] == "pointed");
     CHECK(SENSES[SensePointed + PointedCloseness] == "pointed_closeness");
     CHECK(SENSES[SensePointed + Attending] == "attending");

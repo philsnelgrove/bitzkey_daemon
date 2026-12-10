@@ -2521,5 +2521,17 @@
 "Volume": "עוצמה",
 "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: כל קריאה נלחשת (אף אחד מלבד הקורא אינו שומע, ללא עלות, מילה נשמרת מתוך הרגל), נאמרת (נשמעת לאלה שלצידו) או נצעקת (לכל מי שבטווח, גם לציידים), כפי שמוחו לומד לבחור, או נצרחת שלא מרצון בפחד או בכאב; 0: כל קריאה נצעקת",
 "Speaking reach": "טווח דיבור",
-"steps a spoken call carries (see Volume): 1, only to those beside the caller": "צעדים שקריאה מדוברת מגיעה (ראו עוצמה): 1, רק לאלה שלצד הקורא"
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "צעדים שקריאה מדוברת מגיעה (ראו עוצמה): 1, רק לאלה שלצד הקורא",
+"Agency": "סוכנות",
+"how fast, as a share of its foresight learning, a brain learns what its next turn would bring with nothing of its own pictured, what the world does anyway; above 0 it senses its agency, how much better picturing its own deed foresaw what came; 0 stops both": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד מה יביא התור הבא שלו כשאינו מדמיין דבר משלו, מה שהעולם עושה בכל מקרה; מעל 0 הוא חש את סוכנותו, עד כמה דמיון מעשהו שלו צפה טוב יותר את מה שבא; 0 עוצר את שניהם",
+"Self-foresight": "צפיית עצמי",
+"how fast, as a share of its foresight learning, a brain learns to foresee itself: the choice it will in the end make, how surprised it will be, and its own focus (its attention schema); 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות את עצמו: הבחירה שיעשה בסוף, כמה יופתע, ואת המיקוד שלו (סכמת הקשב שלו); 0 עוצר זאת",
+"Inner voice": "קול פנימי",
+"how loud a whisper is to the one who whispered it, heard next turn as from beside it, in its own voice and with no other mark of whose it is, unless it hears another's call; 0 hears none": "כמה חזקה לחישה למי שלחש אותה, נשמעת בתור הבא כאילו מלצדו, בקולו שלו וללא סימן אחר של מי היא, אלא אם כן הוא שומע קריאה של אחר; 0 לא שומע אף אחת",
+"Certainty trust": "אמון בוודאות",
+"how much less what it imagines sways its choice the more surprised it foresees it will be: its imagining scaled by 1 less this times that foreseen surprise; 0 trusts its imagining always": "כמה פחות מה שהוא מדמיין משפיע על בחירתו ככל שהוא צופה שיופתע יותר: הדמיון שלו מוכפל ב-1 פחות ערך זה כפול ההפתעה הצפויה; 0 סומך תמיד על דמיונו",
+"Other-foresight": "צפיית האחר",
+"how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות את בחירתו של הקרוב ביותר שהוא מכיר בטווח ראייתו; 0 עוצר זאת",
+"Focus": "מיקוד",
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "כמה עמום יותר חיה חשה את סוגי הדברים סביבה שלא הפנתה אליהם את מיקודה (סכנה, מזון, חברה, חפצים), מיקודה נבחר על ידי מוחה כמו פעולותיה; 0 רואה הכול באותה מידה, ואין בחירת מיקוד"
 }

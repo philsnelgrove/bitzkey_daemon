@@ -2521,5 +2521,17 @@
 "Volume": "声量",
 "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: 各呼び声はささやき（呼んだ本人にしか聞こえず、費用なし、言葉は習慣で保たれる）、話し声（隣にいる者に聞こえる）、叫び（届く範囲の全員、捕食者にも）のどれかで、脳が選び方を学ぶ。恐怖や痛みでは思わず悲鳴を上げる。0: すべての呼び声は叫び",
 "Speaking reach": "話し声の届く距離",
-"steps a spoken call carries (see Volume): 1, only to those beside the caller": "話し声が届く歩数（声量を参照）: 1 なら呼んだ者の隣にいる者だけ"
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "話し声が届く歩数（声量を参照）: 1 なら呼んだ者の隣にいる者だけ",
+"Agency": "主体感",
+"how fast, as a share of its foresight learning, a brain learns what its next turn would bring with nothing of its own pictured, what the world does anyway; above 0 it senses its agency, how much better picturing its own deed foresaw what came; 0 stops both": "予見学習の割合として、脳が自分の何も思い描かないときに次の手番が何をもたらすか、世界がいずれにせよ起こすことをどれだけ速く学ぶか。0より大きいと主体感を感じる。自分の行いを思い描くことで、来たものをどれだけよく予見できたか。0で両方を止める",
+"Self-foresight": "自己予見",
+"how fast, as a share of its foresight learning, a brain learns to foresee itself: the choice it will in the end make, how surprised it will be, and its own focus (its attention schema); 0 stops it": "予見学習の割合として、脳が自分自身を予見することをどれだけ速く学ぶか。最終的に下す選択、どれだけ驚くか、そして自分の注意の向け先(注意スキーマ)。0で止める",
+"Inner voice": "内なる声",
+"how loud a whisper is to the one who whispered it, heard next turn as from beside it, in its own voice and with no other mark of whose it is, unless it hears another's call; 0 hears none": "ささやいた本人にとってのささやきの大きさ。次の手番に、すぐそばからのように、自分の声で、誰のものかを示す他の印なしに聞こえる。他者の呼び声を聞いた場合を除く。0で何も聞こえない",
+"Certainty trust": "確信への信頼",
+"how much less what it imagines sways its choice the more surprised it foresees it will be: its imagining scaled by 1 less this times that foreseen surprise; 0 trusts its imagining always": "驚くと予見するほど、想像が選択に与える影響がどれだけ減るか。想像は1からこの値と予見した驚きの積を引いたもので縮められる。0では常に想像を信頼する",
+"Other-foresight": "他者予見",
+"how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "予見学習の割合として、脳が視界内で知っている最も近い者の選択を予見することをどれだけ速く学ぶか。0で止める",
+"Focus": "注意",
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "注意を向けなかった周囲の物事の種類(危険、食べ物、仲間、物)を動物がどれだけ弱く感じるか。注意の向け先は行動と同じく脳が選ぶ。0ではすべて同じに見え、注意は選ばれない"
 }

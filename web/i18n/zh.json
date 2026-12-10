@@ -2521,5 +2521,17 @@
 "Volume": "音量",
 "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1：每次呼叫或低语（只有呼叫者自己听见，不耗费什么，词语仍靠习惯保留）、说话（身旁的听见）或喊叫（范围内所有的都听见，猎手也是），由它的大脑学着选择；在恐惧或疼痛中会不由自主地尖叫；0：所有呼叫都是喊叫",
 "Speaking reach": "说话距离",
-"steps a spoken call carries (see Volume): 1, only to those beside the caller": "说话声传出的步数（见音量）：1，只到呼叫者身旁的"
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "说话声传出的步数（见音量）：1，只到呼叫者身旁的",
+"Agency": "能动感",
+"how fast, as a share of its foresight learning, a brain learns what its next turn would bring with nothing of its own pictured, what the world does anyway; above 0 it senses its agency, how much better picturing its own deed foresaw what came; 0 stops both": "作为其预见学习的一部分,大脑学习在不设想任何自身行为时下一回合会带来什么(即世界本来会发生的事)的速度;大于0时它能感到自己的能动感,即设想自己的行为能把随后发生的事预见得好多少;0则两者都停止",
+"Self-foresight": "自我预见",
+"how fast, as a share of its foresight learning, a brain learns to foresee itself: the choice it will in the end make, how surprised it will be, and its own focus (its attention schema); 0 stops it": "作为其预见学习的一部分,大脑学习预见自己的速度:它最终会做出的选择、它会有多惊讶,以及它自己的关注点(它的注意图式);0则停止",
+"Inner voice": "内心之声",
+"how loud a whisper is to the one who whispered it, heard next turn as from beside it, in its own voice and with no other mark of whose it is, unless it hears another's call; 0 hears none": "耳语对耳语者本身有多响,下一回合仿佛从身旁听到,用它自己的声音,没有其他表明是谁的标记,除非它听到别人的叫声;0则听不到",
+"Certainty trust": "对确定性的信任",
+"how much less what it imagines sways its choice the more surprised it foresees it will be: its imagining scaled by 1 less this times that foreseen surprise; 0 trusts its imagining always": "它预见自己越会惊讶,其想象对选择的影响就减少多少:想象乘以1减去此值与预见惊讶的乘积;0则总是信任自己的想象",
+"Other-foresight": "他者预见",
+"how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "作为其预见学习的一部分,大脑学习预见视野中它认识的最近者的选择的速度;0则停止",
+"Focus": "关注",
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "动物对周围未投以关注的各类事物(危险、食物、同伴、物品)的感知会暗淡多少,其关注点像行动一样由大脑选择;0则一视同仁,也不选择关注点"
 }

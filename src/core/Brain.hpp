@@ -228,6 +228,10 @@ constexpr std::array<int, OUTSIDE_SEEN> OUTSIDE_SENSES = {
     SenseStonePileCloseness, SenseBonePileCloseness, SenseWoodPileCloseness, SenseGearPileCloseness, SenseFireCloseness,
     SenseComfortCloseness};
 constexpr int OUTSIDE = MORE_SOUNDS + (MAX_SOUNDS - 1) * SOUND_CHOICES;  // the first of them
+// Which kind of thing each outside thing is, for an animal's focus (see FOCUS and Simulation's FOCUS_DIM): threat and foe
+// danger (0); prey, carrion, kill, grass, plant and the food piles food (1); mate, herd, parent, known, elder and standout
+// company (2); stone, bone, wood, gear, fire and comfort things (3).
+constexpr std::array<int, OUTSIDE_SEEN> FOCUS_OF = {0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 0, 2, 1, 1, 3, 3, 3, 3, 3, 3};
 // Wishes: last of all its outputs, what a caller expects to gain were one who heard its call then to do each of these:
 // come nearer to it, go further off, flee, rest, eat, trade (give or offer) or fight. Each is taught, when its call is
 // heard, by how the caller's own turn went against what it expected, for each of these its hearers then did (see
@@ -276,7 +280,24 @@ constexpr int unit_output(int unit) { return MESSAGE_UNIT + unit; }
 enum Volume : int { Whisper, Speak, Shout, Scream };
 constexpr int VOLUME_CHOICES = 3;  // whisper, speak, shout
 constexpr int VOLUME_OUTPUT = MESSAGE_UNIT + UNIT_CHOICES;  // the first of them
-constexpr int OUTPUT_COUNT = VOLUME_OUTPUT + VOLUME_CHOICES;
+// The self-model (the user's milestone): last of all its outputs, what a brain foresees of itself and of another, each
+// taught by what then came, no reward needed, as its foresight is (see Simulation's SELF_FORESIGHT):
+// - its own choice this turn, the action it will in the end take, instincts, whims and all, as the bits of its number
+//   (as imagining codes it), each -1 to 1;
+constexpr int OWN_CHOICE = VOLUME_OUTPUT + VOLUME_CHOICES;
+// - how surprised it will be by what comes of its choice, 0 foreseen exactly to 1 (see CERTAINTY_TRUST);
+constexpr int UNSURE_OUTPUT = OWN_CHOICE + 7;  // IMAGINED_BITS
+// - the choice this turn of the nearest it knows in its sight, likewise (see OTHER_FORESIGHT);
+constexpr int OTHER_CHOICE = UNSURE_OUTPUT + 1;
+// - where to turn its focus, one of four kinds of thing about it, valued as its actions are, the others sensed dimmer
+//   next turn (see FOCUS_DIM);
+enum Focus : int { FocusDanger, FocusFood, FocusCompany, FocusThings };
+constexpr int FOCUS_KINDS = 4;
+constexpr int FOCUS = OTHER_CHOICE + 7;
+// - and its focus as it models it: which of the four it is turning to, 0 to 1 each, its only knowing of its focus (an
+//   attention schema: it has no sense of its focus but this, last turn's, see FOCUS_DIM).
+constexpr int SCHEMA = FOCUS + FOCUS_KINDS;
+constexpr int OUTPUT_COUNT = SCHEMA + FOCUS_KINDS;
 // The output valuing, at `place` (1 the second sound, 2 the third), stopping (sound -1) or a sound 0..4.
 constexpr int sound_output(int place, int sound) { return MORE_SOUNDS + (place - 1) * SOUND_CHOICES + 1 + sound; }
 // Whether an output values a second or third sound (not stopping): a new brain holds back from them as from calling.
@@ -344,6 +365,19 @@ constexpr std::array<std::string_view, OUTPUT_COUNT> OUTPUTS = [] {
     for (int unit = 0; unit < UNIT_CHOICES; ++unit) names[unit_output(unit)] = units[unit];
     constexpr std::array<std::string_view, VOLUME_CHOICES> volumes = {"volume_whisper", "volume_speak", "volume_shout"};
     for (int volume = 0; volume < VOLUME_CHOICES; ++volume) names[VOLUME_OUTPUT + volume] = volumes[volume];
+    constexpr std::array<std::string_view, 7> own = {"own_choice_1", "own_choice_2", "own_choice_3", "own_choice_4", "own_choice_5", "own_choice_6", "own_choice_7"};
+    constexpr std::array<std::string_view, 7> other = {"other_choice_1", "other_choice_2", "other_choice_3", "other_choice_4", "other_choice_5", "other_choice_6", "other_choice_7"};
+    for (int bit = 0; bit < 7; ++bit) {
+        names[OWN_CHOICE + bit] = own[bit];
+        names[OTHER_CHOICE + bit] = other[bit];
+    }
+    names[UNSURE_OUTPUT] = "foresee_surprise";
+    constexpr std::array<std::string_view, FOCUS_KINDS> focus = {"focus_danger", "focus_food", "focus_company", "focus_things"};
+    constexpr std::array<std::string_view, FOCUS_KINDS> schema = {"schema_danger", "schema_food", "schema_company", "schema_things"};
+    for (int kind = 0; kind < FOCUS_KINDS; ++kind) {
+        names[FOCUS + kind] = focus[kind];
+        names[SCHEMA + kind] = schema[kind];
+    }
     return names;
 }();
 constexpr int SenseInborn = SenseMind + TEMPERAMENT_COUNT;  // then its dot's and social background's traits, as born, 0..1
@@ -432,7 +466,15 @@ constexpr int heard_unit_sense(int place, int kind) { return SenseHeardUnit + UN
 // Then a wish-word it holds, heard (see Simulation's WISH_WORDS): for each wish, how surely the call heard is the one it
 // would say itself for that wish; what it would mean by it, which another may not.
 constexpr int SenseHeardWish = SenseHeardUnit + MAX_UNITS * UNIT_KINDS;
-constexpr int INPUT_SIZE = SenseHeardWish + WISHES;
+// Then the self-model (see Simulation's SELF_FORESIGHT): its agency, how much better its own deed pictured foresaw what
+// came than nothing pictured, -1 to 1, 0 unknown (see AGENCY); how surprised it was by its last turn and how surprised it
+// foresaw it would be, each 0 to 1 (see CERTAINTY_TRUST); and its attention schema's last foresight of its focus, one for
+// each kind of thing, its only sense of where its focus is (see FOCUS_DIM).
+constexpr int SenseAgency = SenseHeardWish + WISHES;
+constexpr int SenseSurprised = SenseAgency + 1;
+constexpr int SenseUnsure = SenseSurprised + 1;
+constexpr int SenseSchema = SenseUnsure + 1;
+constexpr int INPUT_SIZE = SenseSchema + FOCUS_KINDS;
 // The senses as a brain reads them: each that runs 0..1 centred, read as -1..1, so that a lesson moves a neuron's weights
 // both ways (senses never below 0 push all its weights the same way, lesson after lesson, until the neuron jams at its
 // limit, the same whatever it senses, and learns no more); those already running -1..1 read as they are.
@@ -445,7 +487,7 @@ constexpr bool signed_sense(int sense) {
            sense == SenseMapDangerEast || sense == SenseMapDangerSouth || sense == SenseMapComfortEast || sense == SenseMapComfortSouth ||
            sense == SenseKnownRegard || sense == SenseKnownEast || sense == SenseKnownSouth || sense == SenseCallerRegard ||
            sense == SenseElderEast || sense == SenseElderSouth || sense == SenseOwnLandEast || sense == SenseOwnLandSouth ||
-           sense == SenseWarStanding || sense == SenseStandoutEast || sense == SenseStandoutSouth || sense == SenseLandOwnerRegard || sense == SenseNamed + NamedRegard || sense == SenseGoal + GoalOneRegard || sense == SenseGoal + GoalEast || sense == SenseGoal + GoalSouth || sense == SensePlan + PlanEast || sense == SensePlan + PlanSouth || sense == SensePlan + PlanRaise || (sense >= SenseImagined && sense < SenseImagined + IMAGINED_BITS);
+           sense == SenseWarStanding || sense == SenseStandoutEast || sense == SenseStandoutSouth || sense == SenseLandOwnerRegard || sense == SenseNamed + NamedRegard || sense == SenseGoal + GoalOneRegard || sense == SenseGoal + GoalEast || sense == SenseGoal + GoalSouth || sense == SensePlan + PlanEast || sense == SensePlan + PlanSouth || sense == SensePlan + PlanRaise || (sense >= SenseImagined && sense < SenseImagined + IMAGINED_BITS) || sense == SenseAgency;
 }
 constexpr std::array<std::string_view, INPUT_SIZE> SENSES = {
     "hunger", "health", "grass_here", "grass_seen", "grass_closeness", "mate_near", "mate_closeness",
@@ -485,7 +527,8 @@ constexpr std::array<std::string_view, INPUT_SIZE> SENSES = {
     "meant", "meant_closeness", "named", "named_closeness", "named_regard", "named_me",
     "meant_eat", "meant_forage", "meant_browse", "meant_uproot", "meant_scavenge", "meant_feast", "meant_rest", "meant_court", "meant_breed", "meant_hunt", "meant_attack", "meant_defend", "meant_flee", "meant_herd", "meant_go_north", "meant_go_south", "meant_go_east", "meant_go_west", "meant_walk_north", "meant_walk_south", "meant_walk_east", "meant_walk_west", "meant_revisit", "meant_feed_young", "meant_teach", "meant_take_meat", "meant_take_fruit", "meant_drop_meat", "meant_drop_fruit", "meant_eat_pile", "meant_eat_carried", "meant_take_stone", "meant_take_bone", "meant_take_wood", "meant_drop_stone", "meant_drop_bone", "meant_drop_wood", "meant_dress", "meant_make_bone_axe", "meant_make_bone_armour", "meant_make_club", "meant_make_wood_armour", "meant_make_stone_axe", "meant_make_bow", "meant_make_wagon", "meant_take_gear", "meant_drop_weapon", "meant_drop_armour", "meant_cut", "meant_dig", "meant_light_fire", "meant_feed_fire", "meant_cook", "meant_construct", "meant_eat_seed", "meant_plant_seed", "meant_build_road", "meant_eat_marrow", "meant_fertilize", "meant_skin", "meant_demand", "meant_steal", "meant_give", "meant_offer", "meant_shoot", "meant_practise", "meant_tutor", "meant_hitch", "meant_unhitch", "meant_store_food", "meant_craft_arrows", "meant_address", "meant_learn", "meant_confide", "meant_challenge",
     "heard_fourth_1", "heard_fourth_2", "heard_fourth_3", "heard_fourth_4", "heard_fourth_5", "heard_fifth_1", "heard_fifth_2", "heard_fifth_3", "heard_fifth_4", "heard_fifth_5", "heard_sixth_1", "heard_sixth_2", "heard_sixth_3", "heard_sixth_4", "heard_sixth_5", "imagined_1", "imagined_2", "imagined_3", "imagined_4", "imagined_5", "imagined_6", "imagined_7",
-    "said_unit_1_sound_1", "said_unit_1_sound_2", "said_unit_1_sound_3", "said_unit_1_sound_4", "said_unit_1_sound_5", "said_unit_1_thing_word", "said_unit_1_deed_word", "said_unit_1_name", "said_unit_1_concept_word", "said_unit_2_sound_1", "said_unit_2_sound_2", "said_unit_2_sound_3", "said_unit_2_sound_4", "said_unit_2_sound_5", "said_unit_2_thing_word", "said_unit_2_deed_word", "said_unit_2_name", "said_unit_2_concept_word", "said_unit_3_sound_1", "said_unit_3_sound_2", "said_unit_3_sound_3", "said_unit_3_sound_4", "said_unit_3_sound_5", "said_unit_3_thing_word", "said_unit_3_deed_word", "said_unit_3_name", "said_unit_3_concept_word", "said_unit_4_sound_1", "said_unit_4_sound_2", "said_unit_4_sound_3", "said_unit_4_sound_4", "said_unit_4_sound_5", "said_unit_4_thing_word", "said_unit_4_deed_word", "said_unit_4_name", "said_unit_4_concept_word", "heard_unit_1_sound_1", "heard_unit_1_sound_2", "heard_unit_1_sound_3", "heard_unit_1_sound_4", "heard_unit_1_sound_5", "heard_unit_1_thing_word", "heard_unit_1_deed_word", "heard_unit_1_name", "heard_unit_1_concept_word", "heard_unit_2_sound_1", "heard_unit_2_sound_2", "heard_unit_2_sound_3", "heard_unit_2_sound_4", "heard_unit_2_sound_5", "heard_unit_2_thing_word", "heard_unit_2_deed_word", "heard_unit_2_name", "heard_unit_2_concept_word", "heard_unit_3_sound_1", "heard_unit_3_sound_2", "heard_unit_3_sound_3", "heard_unit_3_sound_4", "heard_unit_3_sound_5", "heard_unit_3_thing_word", "heard_unit_3_deed_word", "heard_unit_3_name", "heard_unit_3_concept_word", "heard_unit_4_sound_1", "heard_unit_4_sound_2", "heard_unit_4_sound_3", "heard_unit_4_sound_4", "heard_unit_4_sound_5", "heard_unit_4_thing_word", "heard_unit_4_deed_word", "heard_unit_4_name", "heard_unit_4_concept_word", "heard_wish_near", "heard_wish_away", "heard_wish_flee", "heard_wish_rest", "heard_wish_eat", "heard_wish_trade", "heard_wish_fight", "heard_wish_breed", "heard_wish_attack_that", "heard_wish_feed", "heard_wish_defend", "heard_wish_build"};
+    "said_unit_1_sound_1", "said_unit_1_sound_2", "said_unit_1_sound_3", "said_unit_1_sound_4", "said_unit_1_sound_5", "said_unit_1_thing_word", "said_unit_1_deed_word", "said_unit_1_name", "said_unit_1_concept_word", "said_unit_2_sound_1", "said_unit_2_sound_2", "said_unit_2_sound_3", "said_unit_2_sound_4", "said_unit_2_sound_5", "said_unit_2_thing_word", "said_unit_2_deed_word", "said_unit_2_name", "said_unit_2_concept_word", "said_unit_3_sound_1", "said_unit_3_sound_2", "said_unit_3_sound_3", "said_unit_3_sound_4", "said_unit_3_sound_5", "said_unit_3_thing_word", "said_unit_3_deed_word", "said_unit_3_name", "said_unit_3_concept_word", "said_unit_4_sound_1", "said_unit_4_sound_2", "said_unit_4_sound_3", "said_unit_4_sound_4", "said_unit_4_sound_5", "said_unit_4_thing_word", "said_unit_4_deed_word", "said_unit_4_name", "said_unit_4_concept_word", "heard_unit_1_sound_1", "heard_unit_1_sound_2", "heard_unit_1_sound_3", "heard_unit_1_sound_4", "heard_unit_1_sound_5", "heard_unit_1_thing_word", "heard_unit_1_deed_word", "heard_unit_1_name", "heard_unit_1_concept_word", "heard_unit_2_sound_1", "heard_unit_2_sound_2", "heard_unit_2_sound_3", "heard_unit_2_sound_4", "heard_unit_2_sound_5", "heard_unit_2_thing_word", "heard_unit_2_deed_word", "heard_unit_2_name", "heard_unit_2_concept_word", "heard_unit_3_sound_1", "heard_unit_3_sound_2", "heard_unit_3_sound_3", "heard_unit_3_sound_4", "heard_unit_3_sound_5", "heard_unit_3_thing_word", "heard_unit_3_deed_word", "heard_unit_3_name", "heard_unit_3_concept_word", "heard_unit_4_sound_1", "heard_unit_4_sound_2", "heard_unit_4_sound_3", "heard_unit_4_sound_4", "heard_unit_4_sound_5", "heard_unit_4_thing_word", "heard_unit_4_deed_word", "heard_unit_4_name", "heard_unit_4_concept_word", "heard_wish_near", "heard_wish_away", "heard_wish_flee", "heard_wish_rest", "heard_wish_eat", "heard_wish_trade", "heard_wish_fight", "heard_wish_breed", "heard_wish_attack_that", "heard_wish_feed", "heard_wish_defend", "heard_wish_build",
+    "agency", "surprised", "unsure", "schema_danger_sensed", "schema_food_sensed", "schema_company_sensed", "schema_things_sensed"};
 // Senses that are mostly nothing, an event or a thing near, carried or worn, read as 0..2: off, they push nothing and
 // teach nothing, where read as -1 each was a steady push that, over dozens of them, jammed neurons; on, they count as
 // the centred senses do. Those off for 70% of the animals of every species, 135,000 turns into a world (2026-11-10).
@@ -509,7 +552,7 @@ inline constexpr std::array<std::uint8_t, INPUT_SIZE> SENSE_READINGS = [] {
     for (int sense = 0; sense < INPUT_SIZE; ++sense) {
         readings[static_cast<std::size_t>(sense)] = signed_sense(sense) ? SignedReading : CentredReading;
         if (sense >= SenseGoal && sense < SenseGoal + GOAL_SENSES && !signed_sense(sense)) readings[static_cast<std::size_t>(sense)] = SparseReading;
-        if (sense >= SenseSaid) readings[static_cast<std::size_t>(sense)] = SparseReading;  // a message's units, said and heard  // its goal
+        if (sense >= SenseSaid && sense < SenseAgency) readings[static_cast<std::size_t>(sense)] = SparseReading;  // a message's units, said and heard, and wishes heard; not the self-model's after them
         for (const std::string_view name : SPARSE_SENSES) {
             if (SENSES[static_cast<std::size_t>(sense)] == name) readings[static_cast<std::size_t>(sense)] = SparseReading;
         }

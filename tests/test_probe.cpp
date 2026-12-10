@@ -368,3 +368,25 @@ TEST_CASE("the probe shows what an animal has learnt: its crafts, gear and lesso
     CHECK((diary["entries"][0]["event"] == "cooked" && diary["entries"][0]["species"] == "omnivore"));
     CHECK((omnivores["wielding"]["club"] == 1 && omnivores["wielding"]["none"] == 1 && omnivores["wearing"]["bone_armour"] == 1));
 }
+
+TEST_CASE("the self route reads, per species, how well each foresees itself and others, against chance and a control") {
+    Simulation world(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 40; ++turn) world.advance();
+    net::Probe probe = direct(world);
+    const Json self = probe.self_model(world);
+    CHECK(self["turn"] == world.turn());
+    long long judged = 0;
+    for (const char* species : {"grazer", "omnivore", "predator"}) {
+        REQUIRE(self.contains(species));
+        const Json& one = self[species];
+        for (const char* part : {"self_other_weights", "agency", "surprise_and", "own_voice", "own_choice", "other_choice", "certainty", "focus"})
+            CHECK(one.contains(part));
+        CHECK(one["own_voice"].contains("all"));
+        CHECK(one["self_other_weights"]["same_bit"].contains("judged"));
+        const double right = one["own_choice"]["bits_right"].get<double>();
+        CHECK(right >= 0.0);
+        CHECK(right <= 1.0);
+        judged += one["own_choice"]["judged"].get<long long>() + one["focus"]["turns"].get<long long>();
+    }
+    CHECK(judged > 0);  // a living world foresees itself and turns its focus
+}

@@ -2521,5 +2521,17 @@
 "Volume": "Głośność",
 "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: każde wołanie jest szeptane (słyszy je tylko wołający, nic nie kosztuje, słowo utrzymuje się z nawyku), mówione (słyszą je ci obok) lub krzyczane (wszyscy w zasięgu, łowcy też), jak jego mózg uczy się wybierać, albo mimowolnie wrzeszczane w strachu lub bólu; 0: każde wołanie krzyczane",
 "Speaking reach": "Zasięg mowy",
-"steps a spoken call carries (see Volume): 1, only to those beside the caller": "kroki, na jakie niesie się wołanie mówione (zob. Głośność): 1, tylko do tych tuż obok wołającego"
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "kroki, na jakie niesie się wołanie mówione (zob. Głośność): 1, tylko do tych tuż obok wołającego",
+"Agency": "Sprawczość",
+"how fast, as a share of its foresight learning, a brain learns what its next turn would bring with nothing of its own pictured, what the world does anyway; above 0 it senses its agency, how much better picturing its own deed foresaw what came; 0 stops both": "jak szybko, jako część uczenia się przewidywania, mózg uczy się, co przyniosłaby jego następna tura, gdy nie wyobraża sobie niczego własnego, co świat i tak robi; powyżej 0 odczuwa swoją sprawczość, o ile lepiej wyobrażenie własnego czynu przewidziało to, co nadeszło; 0 zatrzymuje oba",
+"Self-foresight": "Samoprzewidywanie",
+"how fast, as a share of its foresight learning, a brain learns to foresee itself: the choice it will in the end make, how surprised it will be, and its own focus (its attention schema); 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać samego siebie: wybór, którego w końcu dokona, jak bardzo będzie zaskoczony, i własne skupienie (swój schemat uwagi); 0 to zatrzymuje",
+"Inner voice": "Głos wewnętrzny",
+"how loud a whisper is to the one who whispered it, heard next turn as from beside it, in its own voice and with no other mark of whose it is, unless it hears another's call; 0 hears none": "jak głośny jest szept dla tego, kto go wyszeptał, słyszany w następnej turze jak z boku, własnym głosem i bez innego znaku, czyj jest, chyba że słyszy wołanie innego; 0 nie słyszy żadnego",
+"Certainty trust": "Zaufanie do pewności",
+"how much less what it imagines sways its choice the more surprised it foresees it will be: its imagining scaled by 1 less this times that foreseen surprise; 0 trusts its imagining always": "o ile mniej to, co sobie wyobraża, wpływa na jego wybór, im bardziej przewiduje, że będzie zaskoczony: wyobrażenie skalowane przez 1 minus ta wartość razy przewidziane zaskoczenie; 0 zawsze ufa swojej wyobraźni",
+"Other-foresight": "Przewidywanie innych",
+"how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać wybór najbliższego znanego mu osobnika w zasięgu wzroku; 0 to zatrzymuje",
+"Focus": "Skupienie",
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "o ile słabiej zwierzę odczuwa rodzaje rzeczy wokół siebie, na które nie zwróciło skupienia (niebezpieczeństwo, pożywienie, towarzystwo, przedmioty), jego skupienie wybierane przez mózg jak jego działania; 0 widzi wszystko jednakowo i żadne skupienie nie jest wybierane"
 }

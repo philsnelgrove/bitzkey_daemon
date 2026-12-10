@@ -2521,5 +2521,17 @@
 "Volume": "Гучність",
 "1: each call is whispered (heard by none but the caller, costing nothing, a word still kept by habit), spoken (heard by those beside it) or shouted (by all in reach, hunters too), as its brain learns to choose, or screamed unbidden in fear or pain; 0: every call shouted": "1: кожен поклик шепочеться (чує лише той, хто кличе, нічого не коштує, слово зберігається за звичкою), мовиться (чують ті, хто поруч) або вигукується (усі в межах досяжності, мисливці теж), як його мозок навчиться обирати, або мимоволі верещиться у страху чи болю; 0: кожен поклик вигукується",
 "Speaking reach": "Досяжність мови",
-"steps a spoken call carries (see Volume): 1, only to those beside the caller": "кроки, на які сягає мовлений поклик (див. Гучність): 1, лише до тих, хто поруч із тим, хто кличе"
+"steps a spoken call carries (see Volume): 1, only to those beside the caller": "кроки, на які сягає мовлений поклик (див. Гучність): 1, лише до тих, хто поруч із тим, хто кличе",
+"Agency": "Дієвість",
+"how fast, as a share of its foresight learning, a brain learns what its next turn would bring with nothing of its own pictured, what the world does anyway; above 0 it senses its agency, how much better picturing its own deed foresaw what came; 0 stops both": "як швидко, як частка його навчання передбаченню, мозок вчиться, що принесе його наступний хід, коли він не уявляє нічого власного, що світ робить і так; понад 0 він відчуває свою дієвість, наскільки краще уявлення власного вчинку передбачило те, що настало; 0 зупиняє обидва",
+"Self-foresight": "Самопередбачення",
+"how fast, as a share of its foresight learning, a brain learns to foresee itself: the choice it will in the end make, how surprised it will be, and its own focus (its attention schema); 0 stops it": "як швидко, як частка його навчання передбаченню, мозок вчиться передбачати себе: вибір, який він зрештою зробить, наскільки він буде здивований, і власний фокус (свою схему уваги); 0 зупиняє це",
+"Inner voice": "Внутрішній голос",
+"how loud a whisper is to the one who whispered it, heard next turn as from beside it, in its own voice and with no other mark of whose it is, unless it hears another's call; 0 hears none": "наскільки гучний шепіт для того, хто його прошепотів, почутий наступного ходу ніби поруч, власним голосом і без іншої ознаки, чий він, хіба що він чує поклик іншого; 0 не чує жодного",
+"Certainty trust": "Довіра до певності",
+"how much less what it imagines sways its choice the more surprised it foresees it will be: its imagining scaled by 1 less this times that foreseen surprise; 0 trusts its imagining always": "наскільки менше уявне впливає на його вибір, що більш здивованим він передбачає бути: його уява масштабована на 1 мінус це значення помножене на передбачене здивування; 0 завжди довіряє своїй уяві",
+"Other-foresight": "Передбачення іншого",
+"how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "як швидко, як частка його навчання передбаченню, мозок вчиться передбачати вибір найближчого знайомого в полі зору; 0 зупиняє це",
+"Focus": "Фокус",
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "наскільки тьмяніше тварина відчуває види речей довкола, на які не звернула фокус (небезпека, їжа, товариство, речі), її фокус обирає її мозок, як і її дії; 0 бачить усе однаково, і фокус не обирається"
 }

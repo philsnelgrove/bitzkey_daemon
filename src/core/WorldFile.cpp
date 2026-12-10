@@ -475,6 +475,16 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
     if (agent.attend_turn >= 0 || agent.attend_choice >= 0) record["attend"] = {agent.attending, agent.attend_turn, agent.attend_choice};
     if (agent.volume != Shout || agent.volume_choice >= 0 || agent.wish_voice != 0)  // see VOLUME, and how it voiced its call
         record["volume"] = {agent.volume, agent.volume_choice, agent.wish_voice};
+    if (agent.expects)  // what it foresaw of another option pictured, and of none, for the probe (see SelfTally)
+        record["self_expected"] = {agent.expects_other ? json(agent.expected_other) : json(nullptr), agent.expected_plain};
+    // The self-model (see SELF_FORESIGHT): its agency, surprise felt and foreseen, its guesses of itself and another, its
+    // focus and its schema of it.
+    if (agent.focus_turn >= 0 || agent.schema_turn >= 0 || agent.own_guess >= 0 || agent.other_target >= 0 || agent.agency != 0 ||
+        agent.surprised_u != 0 || agent.unsure != 0) {
+        record["self"] = {agent.agency, agent.surprised_u, agent.unsure, agent.own_guess, agent.other_target, agent.other_guess,
+                          agent.focus, agent.focus_turn, agent.prior_focus, agent.schema_turn,
+                          agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3]};
+    }
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
         json entry = {place.column, place.row, place.last};
@@ -1257,6 +1267,26 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->attending = attend.at(0).get<int>();
         agent->attend_turn = attend.at(1).get<int>();
         agent->attend_choice = attend.at(2).get<int>();
+    }
+    if (record.contains("self_expected")) {  // see SelfTally
+        const json& sights = record["self_expected"];
+        agent->expects_other = !sights.at(0).is_null();
+        if (agent->expects_other) agent->expected_other = sights.at(0).get<Foresight>();
+        agent->expected_plain = sights.at(1).get<Foresight>();
+    }
+    if (record.contains("self")) {  // see SELF_FORESIGHT
+        const json& kept = record["self"];
+        agent->agency = kept.at(0).get<double>();
+        agent->surprised_u = kept.at(1).get<double>();
+        agent->unsure = kept.at(2).get<double>();
+        agent->own_guess = kept.at(3).get<int>();
+        agent->other_target = kept.at(4).get<int>();
+        agent->other_guess = kept.at(5).get<int>();
+        agent->focus = kept.at(6).get<int>();
+        agent->focus_turn = kept.at(7).get<int>();
+        agent->prior_focus = kept.at(8).get<int>();
+        agent->schema_turn = kept.at(9).get<int>();
+        for (std::size_t kind = 0; kind < 4; ++kind) agent->schema[kind] = kept.at(10 + kind).get<double>();
     }
     if (record.contains("volume")) {  // how loud its last call was, and the choice to be taught (see VOLUME)
         agent->volume = record["volume"].at(0).get<int>();

@@ -385,6 +385,21 @@ inline int CALL_REACH = 16;
 // those who hear (HUNTERS_HEAR). The choice is taught as its call is, by what came of it. 0: all calls shouted.
 inline double VOLUME = 1.0;
 inline int SPEAK_REACH = 1;
+// The self-model (the user's milestone), measured at /probe/self. Agency: a brain also learns, at AGENCY of its foresight
+// learning, what its next turn brings with nothing of its own pictured, what the world does anyway; and senses how much
+// better picturing its own deed foresaw what came (SenseAgency). Self-foresight: it learns, at SELF_FORESIGHT of its
+// foresight learning, to foresee itself: the choice it will in the end make (OWN_CHOICE), how surprised it will be
+// (UNSURE_OUTPUT) and its own focus (SCHEMA). Inner voice: its own whisper heard by itself next turn, this loud, as from
+// beside it, unless it hears another's call. Certainty trust: what it imagines sways it the less the more surprised it
+// foresees it will be. Other-foresight: it learns, at OTHER_FORESIGHT of its foresight learning, the choice of the
+// nearest it knows in its sight (OTHER_CHOICE). Focus: its brain turns its focus to one of four kinds of thing about it
+// (FOCUS), and it senses the others FOCUS_DIM dimmer next turn; 0, none chosen.
+inline double AGENCY = 1.0;
+inline double SELF_FORESIGHT = 1.0;
+inline double INNER_VOICE = 0.5;
+inline double CERTAINTY_TRUST = 0.5;
+inline double OTHER_FORESIGHT = 1.0;
+inline double FOCUS_DIM = 0.25;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1698,6 +1713,20 @@ struct Bitzkey {
     double meat_lean = 0.0;  // a grazer's lean toward meat (marrow, cooked meat), or a predator's toward fruit (cooked fruit), 0 to 1; at 1 it turns omnivore
     bool expects = false;  // whether it imagined what it last chose, so `expected` holds what it foresaw
     Foresight expected{};
+    // For the self-model's measures alone (see /probe/self): what it foresaw of another option it pictured, if any, and
+    // with nothing pictured, so what came may be judged against each as against what it foresaw of its choice.
+    bool expects_other = false;
+    Foresight expected_other{}, expected_plain{};
+    // The self-model (see SELF_FORESIGHT): its agency as last judged, how much better its own deed pictured foresaw what
+    // came than nothing pictured, -1..1, 0 unknown (see AGENCY); how surprised it was by its last turn, 0..1, and how
+    // surprised it foresaw, as it chose, it would be (see CERTAINTY_TRUST); the choice it foresaw it would make, and the
+    // one it knows nearest whose choice it foresaw, and that choice, -1 none (see OTHER_FORESIGHT); where its brain
+    // turned its focus, when, and the focus before (see FOCUS_DIM); and its focus as it modelled it, and when.
+    double agency = 0.0, surprised_u = 0.0, unsure = 0.0;
+    int own_guess = -1, other_target = -1, other_guess = -1;
+    int focus = -1, focus_turn = -1, prior_focus = -1;
+    std::array<double, 4> schema{};  // FOCUS_KINDS
+    int schema_turn = -1;
     double surprise = 0.0;  // how far its last turn differed from what it foresaw, about 0..1
     double change_size = 0.0;  // and how far that turn changed things, the surprise had it foreseen no change
     int surprised_turn = -1;  // the turn they were last measured, for the probe; not saved
@@ -2675,6 +2704,42 @@ public:
     // Calls by how they were voiced (see wish_voice: brain, word, instinct, forced) and how loud (Volume), per species.
     using VolumeTally = std::array<std::array<long long, 4>, 4>;
     const std::array<VolumeTally, 4>& volume_tally() const { return volume_tally_; }
+    // The self-model's measures (see /probe/self), measuring only, each against a control built in: how much a value
+    // differs from nothing (Moments: count, sum, sum of squares) and how two go together (Paired).
+    struct Moments {
+        long long n = 0;
+        double sum = 0.0, sq = 0.0;
+        void add(double value) { ++n; sum += value; sq += value * value; }
+    };
+    struct Paired {
+        long long n = 0;
+        double x = 0.0, y = 0.0, xx = 0.0, yy = 0.0, xy = 0.0;
+        void add(double a, double b) { ++n; x += a; y += b; xx += a * a; yy += b * b; xy += a * b; }
+    };
+    struct SelfTally {
+        // Agency: of its own state's foresight, how much nearer what came its foresight of the choice it made was than
+        // of another option it pictured (other), and than with nothing pictured (plain). Above 0: it knows what its
+        // own deeds do.
+        Moments agency_other, agency_plain;
+        // Its surprise last turn against what it then did: rested by choice, attended to a caller (when it might), chose
+        // to learn (when it might), and how spread its odds were (0 sure of one option, 1 all alike).
+        std::array<Paired, 4> surprise_acts{};
+        // Its own voice (see INNER_VOICE): how far hearing moved its choice, against thinking again deaf, of a share of
+        // those that heard their own whisper (inner) and of those that heard a call of their kind (outer), by first sound.
+        std::array<Moments, 5> inner_moved{}, outer_moved{};  // CALL_COUNT
+        // A choice foreseen, its own or the nearest it knows' (see SELF_FORESIGHT, OTHER_FORESIGHT), or its focus by its
+        // schema: how many judged; the bits of the choice's number foreseen right; foreseen exactly; and, the control, the
+        // choice the same as the one before it.
+        struct Guesses {
+            long long judged = 0, bits = 0, exact = 0, repeated = 0;
+        };
+        Guesses own, other, schema;
+        std::array<long long, 4> focus{};  // turns it took each focus (see FOCUS_DIM)
+        // Felt certainty (see CERTAINTY_TRUST): the surprise it foresaw against the surprise it felt; and, the control,
+        // against the last of its kind judged before it.
+        Paired certainty, certainty_control;
+    };
+    const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
     // An offer made, accepted or not, for the probe: the last GIFT_LOG of them, oldest first, not saved.
     struct Trade {
@@ -2707,6 +2772,7 @@ public:
         visit("mating", self.mating_departed_);
         visit("wish_word", self.wish_word_tally_);
         visit("volume", self.volume_tally_);
+        visit("self", self.self_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -2758,6 +2824,10 @@ public:
     // The rest is public so tests can drive single steps, as the Python tests do.
     void rein_in(Bitzkey& agent, const Senses& senses, const Values& valued);  // what it values beyond the Value limit, taught back
     void foresee(Bitzkey& agent, const Foresight& change, const Senses& now);  // one thing it foresaw, taught what came
+    // The self-model's lessons (see SELF_FORESIGHT): what the world does anyway, its own choice and surprise, the choice of
+    // the one it knows nearest, its focus (taught by `target`, as its actions are) and its schema of it.
+    void know_itself(Bitzkey& agent, double target, const Foresight& change);
+    static constexpr double SELF_SAMPLE = 0.2;  // the share of hearers thought again deaf for its own voice (see SelfTally)
     // Which way an animal breaks ties between targets equally near, or flees one straight in line: east (1) or west (-1),
     // south (1) or north (-1), turning with its number and the turn, so no way is favoured.
     struct Side {
@@ -2859,6 +2929,8 @@ public:
         double followed = 0.0;  // a leader's followers in sight, a LEADER_FOLLOWERS-th each, to 1
         double ambition = 0.0;  // its dislike of the group whose land it stands in, uninvited: -1 a friend's, 1 a foe's
         int heard_from = -1, heard_call = -1;  // the loudest caller of its kind it heard, and its call
+        bool inner_voice = false;  // it heard its own whisper, hearing no other (see INNER_VOICE)
+        int known_one = -1;  // the one its known senses tell of, whose choice it may foresee (see OTHER_FORESIGHT)
         int loudest_from = -1, loudest_call = -1;  // the loudest caller of any kind it heard, and its call
         std::array<int, MAX_SOUNDS> loudest_sounds{-1, -1, -1};  // that call's sounds, 0..4, -1 none (as heard)
         int pointed = -1, pointed_from = -1;  // the thing the one it attends to pointed at, and who, -1 none (see POINTING)
@@ -3497,6 +3569,7 @@ private:
     std::array<MatingTally, 4> mating_departed_{};
     std::array<WishWordTally, 4> wish_word_tally_{};
     std::array<VolumeTally, 4> volume_tally_{};
+    std::array<SelfTally, 4> self_tally_{};  // see /probe/self
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};

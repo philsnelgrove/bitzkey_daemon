@@ -1360,6 +1360,105 @@ Json Probe::terrain(Simulation& world) const {
             {"told", {{"places", tally.told}, {"of_windfalls", tally.told_of_windfalls}, {"followed", followed(world.follow_tally())}}}};
 }
 
+namespace {
+// A mean against nothing: how many, the mean, and how many standard errors from 0 it lies (z).
+Json moments_json(const Simulation::Moments& m) {
+    const double n = static_cast<double>(m.n);
+    const double mean = n > 0 ? m.sum / n : 0.0;
+    const double spread = n > 1 ? std::sqrt(std::max(0.0, (m.sq - n * mean * mean) / (n - 1))) : 0.0;
+    return {{"judged", m.n}, {"mean", mean}, {"z", spread > 0 ? mean / (spread / std::sqrt(n)) : 0.0}};
+}
+// How two go together: how many, their correlation r, and Fisher's z for it against none.
+Json paired_json(const Simulation::Paired& p) {
+    const double n = static_cast<double>(p.n);
+    double r = 0.0;
+    if (n > 1) {
+        const double vx = p.xx - p.x * p.x / n, vy = p.yy - p.y * p.y / n;
+        if (vx > 0 && vy > 0) r = std::clamp((p.xy - p.x * p.y / n) / std::sqrt(vx * vy), -0.999999, 0.999999);
+    }
+    return {{"n", p.n}, {"r", r}, {"z", n > 3 ? std::atanh(r) * std::sqrt(n - 3) : 0.0}, {"mean_x", n > 0 ? p.x / n : 0.0},
+            {"mean_y", n > 0 ? p.y / n : 0.0}};
+}
+}  // namespace
+
+Json Probe::self_model(Simulation& world) const {
+    // Nothing here is rewarded or steered: each reading is of what the animals' brains already do, against a control.
+    Json result = {{"turn", world.turn()}};
+    world.sync_brains();  // every brain as it now is, for the weights shared by self and other
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        const Simulation::SelfTally& got = world.self_tally()[static_cast<std::size_t>(species)];
+        Json out = Json::object();
+        // Self and other in the same weights (stage 3): of each living brain, how alike (cosine) the output foreseeing
+        // each bit of its own choice is to the one foreseeing the same bit of another's, against a different bit's.
+        {
+            const auto cosine = [](const std::vector<double>& a, const std::vector<double>& b) {
+                double ab = 0.0, aa = 0.0, bb = 0.0;
+                for (std::size_t at = 0; at < a.size() && at < b.size(); ++at) ab += a[at] * b[at], aa += a[at] * a[at], bb += b[at] * b[at];
+                return aa > 0 && bb > 0 ? ab / std::sqrt(aa * bb) : 0.0;
+            };
+            Simulation::Moments matched, unmatched;
+            for (const Bitzkey* agent : world.living()) {
+                if (agent->species != species || !agent->brain) continue;
+                const auto& rows = agent->brain->output_weights;
+                for (int bit = 0; bit < IMAGINED_BITS; ++bit) {
+                    matched.add(cosine(rows[static_cast<std::size_t>(OWN_CHOICE + bit)], rows[static_cast<std::size_t>(OTHER_CHOICE + bit)]));
+                    unmatched.add(cosine(rows[static_cast<std::size_t>(OWN_CHOICE + bit)], rows[static_cast<std::size_t>(OTHER_CHOICE + (bit + 1) % IMAGINED_BITS)]));
+                }
+            }
+            out["self_other_weights"] = {{"same_bit", moments_json(matched)}, {"other_bit", moments_json(unmatched)}};
+        }
+        // M1: does its foresight of its own state know what its own deeds do? Error foreseeing with another option
+        // pictured (or none), less the error with the choice it made pictured: above 0, its own deed told it more.
+        out["agency"] = {{"vs_other_option", moments_json(got.agency_other)}, {"vs_nothing_pictured", moments_json(got.agency_plain)}};
+        // M3: its surprise last turn against what it did next (r above 0: the more surprised, the more it did that).
+        out["surprise_and"] = {{"rested", paired_json(got.surprise_acts[0])}, {"attended", paired_json(got.surprise_acts[1])},
+                               {"learnt", paired_json(got.surprise_acts[2])}, {"odds_spread", paired_json(got.surprise_acts[3])}};
+        // M2: how far hearing moved its choice (against thinking again deaf), its own whisper heard (inner) against a call
+        // of its kind (outer), by the first sound, and in all.
+        {
+            Json voice = Json::object();
+            Simulation::Moments inner_all, outer_all;
+            for (int sound = 0; sound < CALL_COUNT; ++sound) {
+                const auto& inner = got.inner_moved[static_cast<std::size_t>(sound)];
+                const auto& outer = got.outer_moved[static_cast<std::size_t>(sound)];
+                voice["sound_" + std::to_string(sound + 1)] = {{"inner", moments_json(inner)}, {"outer", moments_json(outer)}};
+                inner_all.n += inner.n, inner_all.sum += inner.sum, inner_all.sq += inner.sq;
+                outer_all.n += outer.n, outer_all.sum += outer.sum, outer_all.sq += outer.sq;
+            }
+            voice["all"] = {{"inner", moments_json(inner_all)}, {"outer", moments_json(outer_all)}};
+            out["own_voice"] = std::move(voice);
+        }
+        // Foreseeing a choice, its own or the nearest it knows' (stages 1 and 3): of the bits of the choice's number, the
+        // share right (chance a half); the choice exactly; and, the control, how often the choice was the one before it.
+        const auto guesses = [](const Simulation::SelfTally::Guesses& g) {
+            const double n = static_cast<double>(g.judged);
+            return Json{{"judged", g.judged}, {"bits_right", n > 0 ? g.bits / (n * IMAGINED_BITS) : 0.0},
+                        {"exact", n > 0 ? g.exact / n : 0.0}, {"same_as_before", n > 0 ? g.repeated / n : 0.0}};
+        };
+        out["own_choice"] = guesses(got.own);
+        out["other_choice"] = guesses(got.other);
+        // Felt certainty (stage 2): how surprised it foresaw it would be, against how surprised it was; the control, against
+        // another's surprise. And, as for surprise, what it then did by how unsure it was.
+        out["certainty"] = {{"foreseen_vs_felt", paired_json(got.certainty)}, {"control", paired_json(got.certainty_control)}};
+        // Its focus (stage 4): how often it turned to each kind, and its schema, its foresight of its focus: how often its
+        // likeliest was the focus it took, against the focus being the one it took before.
+        {
+            long long focused = 0;
+            for (const long long count : got.focus) focused += count;
+            const char* kinds[FOCUS_KINDS] = {"danger", "food", "company", "things"};
+            Json share = Json::object();
+            for (int kind = 0; kind < FOCUS_KINDS; ++kind)
+                share[kinds[kind]] = focused > 0 ? static_cast<double>(got.focus[static_cast<std::size_t>(kind)]) / static_cast<double>(focused) : 0.0;
+            const double n = static_cast<double>(got.schema.judged);
+            out["focus"] = {{"turns", focused}, {"share", share},
+                            {"schema", {{"judged", got.schema.judged}, {"right", n > 0 ? got.schema.exact / n : 0.0},
+                                        {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0}}}};
+        }
+        result[std::string(species_name(species))] = std::move(out);
+    }
+    return result;
+}
+
 Json Probe::language(Simulation& world) const {
     // Meaning is never assigned, only looked for, each against what chance gives:
     // - each free call's profile: how much likelier each thing is when it is made than over all choices (lift 1 is none);
@@ -4209,6 +4308,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/language", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return language(world); }));
+    }));
+    server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return self_model(world); }));
     }));
     server.Get(prefix + "/tellings", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return tellings(world); }));
