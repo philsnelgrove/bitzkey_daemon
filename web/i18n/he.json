@@ -2533,5 +2533,7 @@
 "Other-foresight": "צפיית האחר",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות את בחירתו של הקרוב ביותר שהוא מכיר בטווח ראייתו; 0 עוצר זאת",
 "Focus": "מיקוד",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "כמה עמום יותר חיה חשה את סוגי הדברים סביבה שלא הפנתה אליהם את מיקודה (סכנה, מזון, חברה, חפצים), מיקודה נבחר על ידי מוחה כמו פעולותיה; 0 רואה הכול באותה מידה, ואין בחירת מיקוד"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "כמה עמום יותר חיה חשה את סוגי הדברים סביבה שלא הפנתה אליהם את מיקודה (סכנה, מזון, חברה, חפצים), מיקודה נבחר על ידי מוחה כמו פעולותיה; 0 רואה הכול באותה מידה, ואין בחירת מיקוד",
+"SHOW": "הצג",
+"Hide or show this species on the graph.": "מסתיר או מציג מין זה בגרף."
 }

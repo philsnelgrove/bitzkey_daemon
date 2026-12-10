@@ -1,4 +1,4 @@
-// The colour graph: every Bitzkey alive over time, stacked in its own colour, by species, as in the
+// The colour graph: every animal alive over time (plants left out, and any species hidden), stacked in its own colour, by species, as in the
 // window app. The daemon draws the bars; this lays them out, zooms (into the run, and as on the map into
 // the height around the pointer) and pans by dragging with the right or middle button, travels in time
 // along the timeline, and picks Bitzkeys by click or box, sharing the pick with the map.
@@ -27,6 +27,7 @@ export function openGraph(app, onClose) {
   let requestKey = '', loading = false, again = false;
   let press = null, mouse = null, hovered = null, hoverTimer = null, hoverAsked = '';
   let closed = false;
+  let shown = 0b1110;  // the species shown, a bit each by number: plants never, the others till hidden
 
   const canvas = element('canvas');
   const ctx = canvas.getContext('2d');
@@ -36,6 +37,23 @@ export function openGraph(app, onClose) {
   const title = element('b');
   const mapButton = element('button', { class: 'primary', onclick: () => close(false) }, 'RETURN TO MAP');
   const tooltip = element('div', { class: 'tooltip', hidden: true });
+  // A toggle for each species but plants, its icon beside its name: lit while shown, dark while hidden.
+  const speciesToggles = [1, 2, 3].map(species => {
+    const icon = element('canvas', { width: 14, height: 14 });
+    const toggle = element('button', { class: 'on', title: 'Hide or show this species on the graph.', onclick: () => {
+      shown ^= 1 << species;
+      toggle.classList.toggle('on', Boolean(shown & (1 << species)));
+      paintIcon();
+      load();
+    } }, icon, `${upper(SPECIES[species])}S`);
+    const paintIcon = () => {
+      const context = icon.getContext('2d');
+      context.clearRect(0, 0, 14, 14);
+      drawIcon(context, species, 7, 7, 5.5, shown & (1 << species) ? 'rgb(19,26,27)' : 'rgb(106,120,110)');
+    };
+    paintIcon();
+    return toggle;
+  });
   const panel = element('div', { class: 'screen graph' },
     element('div', { class: 'graph-top' }, title, sortMenu,
       element('button', { onclick: () => { app.selectAll(new Set()); redraw(); } }, 'CLEAR'),
@@ -44,6 +62,7 @@ export function openGraph(app, onClose) {
     element('div', { class: 'graph-sub' },
       element('span', {}, 'Every Bitzkey alive over time, in its own colour.    TAB  ring / dot / social / species    C  copy    S  save    K  catalog    G or ESC  close'),
       note),
+    element('div', { class: 'graph-show' }, element('span', {}, 'SHOW'), ...speciesToggles),
     element('div', { class: 'graph-canvas' }, canvas),
     element('div', { class: 'graph-bottom' }, describe,
       element('button', { onclick: renew }, 'START A NEW WORLD WITH THE SELECTED'),
@@ -143,7 +162,7 @@ export function openGraph(app, onClose) {
   function graphView() {
     const chart = chartRect(), [first, last] = window_();
     return { first, last, bars: Math.max(1, Math.floor(chart.w / BAR_PIXELS)), height: Math.round(chart.h), part, sort,
-             zoom: heightZoom, floor };
+             zoom: heightZoom, floor, shown };
   }
 
   // ---- Fetching and drawing

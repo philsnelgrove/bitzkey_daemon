@@ -2533,5 +2533,7 @@
 "Other-foresight": "Передбачення іншого",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "як швидко, як частка його навчання передбаченню, мозок вчиться передбачати вибір найближчого знайомого в полі зору; 0 зупиняє це",
 "Focus": "Фокус",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "наскільки тьмяніше тварина відчуває види речей довкола, на які не звернула фокус (небезпека, їжа, товариство, речі), її фокус обирає її мозок, як і її дії; 0 бачить усе однаково, і фокус не обирається"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "наскільки тьмяніше тварина відчуває види речей довкола, на які не звернула фокус (небезпека, їжа, товариство, речі), її фокус обирає її мозок, як і її дії; 0 бачить усе однаково, і фокус не обирається",
+"SHOW": "ПОКАЗАТИ",
+"Hide or show this species on the graph.": "Приховує або показує цей вид на графіку."
 }

@@ -197,6 +197,9 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .graph-top button { min-width: 76px; height: 30px; }
 .graph-sub { display: flex; white-space: pre; font-size: 12px; color: rgb(144, 170, 151); margin: 8px 0 4px; gap: 12px; }
 .graph-sub .graph-note { margin-left: auto; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.graph-show { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px 40px; font-size: 12px; color: rgb(144, 170, 151); }
+.graph-show button { display: flex; align-items: center; gap: 6px; padding: 1px 10px; font-size: 11px; font-weight: bold; }
+.graph-show button.on { background: rgb(131, 205, 143); color: rgb(19, 26, 27); }
 .graph-canvas { flex: 1; min-height: 0; position: relative; }
 .graph-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .graph-bottom { display: flex; align-items: center; gap: 8px; margin-top: 6px; }

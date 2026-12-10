@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -217,7 +218,16 @@ TEST_CASE("the colour graph is drawn bar by bar, and finds who lies under a poin
         REQUIRE(bottom);
         CHECK(bottom->second);
         const auto all = graph.living_in(simulation, view, 9, 9, 0, 100);
-        CHECK(all.size() == simulation.living().size());
+        const auto animals = [&](int shown) {  // those alive of the species shown
+            const std::vector<Bitzkey*> living = simulation.living();
+            return std::count_if(living.begin(), living.end(), [&](const Bitzkey* agent) { return shown >> static_cast<int>(agent->species) & 1; });
+        };
+        CHECK(static_cast<long>(all.size()) == animals(0b1110));  // plants left out
+        GraphView no_grazers = view;
+        no_grazers.shown = 0b1100;
+        graph.image(simulation, no_grazers, {});
+        CHECK(static_cast<long>(graph.living_in(simulation, no_grazers, 9, 9, 0, 100).size()) == animals(0b1100));
+        graph.image(simulation, view, {});
 
         GraphView zoomed = view;  // zoomed fourfold into the height, from the bottom: fewer fit the chart
         zoomed.zoom = 4.0;

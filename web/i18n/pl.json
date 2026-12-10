@@ -2533,5 +2533,7 @@
 "Other-foresight": "Przewidywanie innych",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać wybór najbliższego znanego mu osobnika w zasięgu wzroku; 0 to zatrzymuje",
 "Focus": "Skupienie",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "o ile słabiej zwierzę odczuwa rodzaje rzeczy wokół siebie, na które nie zwróciło skupienia (niebezpieczeństwo, pożywienie, towarzystwo, przedmioty), jego skupienie wybierane przez mózg jak jego działania; 0 widzi wszystko jednakowo i żadne skupienie nie jest wybierane"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "o ile słabiej zwierzę odczuwa rodzaje rzeczy wokół siebie, na które nie zwróciło skupienia (niebezpieczeństwo, pożywienie, towarzystwo, przedmioty), jego skupienie wybierane przez mózg jak jego działania; 0 widzi wszystko jednakowo i żadne skupienie nie jest wybierane",
+"SHOW": "POKAŻ",
+"Hide or show this species on the graph.": "Ukrywa lub pokazuje ten gatunek na wykresie."
 }

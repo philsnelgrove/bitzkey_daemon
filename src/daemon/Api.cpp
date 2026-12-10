@@ -94,6 +94,7 @@ GraphView graph_view(const Json& request, const Simulation& simulation) {
     view.sort = std::max(0, std::min(sort_count() - 1, request.value("sort", 0)));
     view.zoom = std::max(1.0, std::min(32.0, request.value("zoom", 1.0)));
     view.floor = std::max(0.0, std::min(1 - 1 / view.zoom, request.value("floor", 0.0)));
+    view.shown = request.value("shown", 0b1110) & 0b1110;  // never plants
     return view;
 }
 

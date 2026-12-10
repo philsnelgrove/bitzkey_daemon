@@ -2533,5 +2533,7 @@
 "Other-foresight": "他者予見",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "予見学習の割合として、脳が視界内で知っている最も近い者の選択を予見することをどれだけ速く学ぶか。0で止める",
 "Focus": "注意",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "注意を向けなかった周囲の物事の種類(危険、食べ物、仲間、物)を動物がどれだけ弱く感じるか。注意の向け先は行動と同じく脳が選ぶ。0ではすべて同じに見え、注意は選ばれない"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "注意を向けなかった周囲の物事の種類(危険、食べ物、仲間、物)を動物がどれだけ弱く感じるか。注意の向け先は行動と同じく脳が選ぶ。0ではすべて同じに見え、注意は選ばれない",
+"SHOW": "表示",
+"Hide or show this species on the graph.": "グラフでこの種を隠す、または表示する。"
 }

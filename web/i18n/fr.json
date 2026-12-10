@@ -2533,5 +2533,7 @@
 "Other-foresight": "Anticipation d'autrui",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "à quelle vitesse, en part de son apprentissage par anticipation, un cerveau apprend à prévoir le choix du plus proche qu'il connaît en vue ; 0 l'arrête",
 "Focus": "Focus",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "combien plus faiblement un animal perçoit les sortes de choses autour de lui vers lesquelles il n'a pas tourné son focus (danger, nourriture, compagnie, objets), son focus choisi par son cerveau comme ses actions ; 0 voit tout pareil, et aucun focus n'est choisi"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "combien plus faiblement un animal perçoit les sortes de choses autour de lui vers lesquelles il n'a pas tourné son focus (danger, nourriture, compagnie, objets), son focus choisi par son cerveau comme ses actions ; 0 voit tout pareil, et aucun focus n'est choisi",
+"SHOW": "AFFICHER",
+"Hide or show this species on the graph.": "Masque ou affiche cette espèce sur le graphique."
 }

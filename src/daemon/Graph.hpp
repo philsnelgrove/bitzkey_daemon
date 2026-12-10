@@ -1,5 +1,5 @@
 #pragma once
-// The colour graph, built on the server: every Bitzkey alive over time, stacked in its own colour,
+// The colour graph, built on the server: every animal alive over time (plants left out, and any species hidden), stacked in its own colour,
 // as in the window app. A run can hold millions of slices, so the browser is sent the bars already
 // drawn, a pixel column per bar, and asks the server which Bitzkeys lie under a click or a box.
 
@@ -30,6 +30,9 @@ struct GraphView {
     // Zoomed into the height, the chart shows 1 / zoom of it, from floor (a share of the top) up;
     // slices beyond it lie outside the chart.
     double zoom = 1.0, floor = 0.0;
+    // The species shown, a bit for each by its number: plants never (the graph is of the animals), the others
+    // unless the viewer hides them.
+    int shown = 0b1110;
 };
 
 class Graph {

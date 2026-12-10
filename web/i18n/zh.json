@@ -2533,5 +2533,7 @@
 "Other-foresight": "他者预见",
 "how fast, as a share of its foresight learning, a brain learns to foresee the choice of the nearest it knows in its sight; 0 stops it": "作为其预见学习的一部分,大脑学习预见视野中它认识的最近者的选择的速度;0则停止",
 "Focus": "关注",
-"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "动物对周围未投以关注的各类事物(危险、食物、同伴、物品)的感知会暗淡多少,其关注点像行动一样由大脑选择;0则一视同仁,也不选择关注点"
+"how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "动物对周围未投以关注的各类事物(危险、食物、同伴、物品)的感知会暗淡多少,其关注点像行动一样由大脑选择;0则一视同仁,也不选择关注点",
+"SHOW": "显示",
+"Hide or show this species on the graph.": "在图表上隐藏或显示此物种。"
 }

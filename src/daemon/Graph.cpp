@@ -83,12 +83,12 @@ std::string sort_label(int sort) {
 
 void Graph::build(const Simulation& simulation, const GraphView& view) {
     // One bar per stretch of turns, each stacking the Bitzkeys alive at its end; the bar holding the
-    // present shows it exactly. Stacked by species, plants at the bottom; within each, by the sort's
+    // present shows it exactly. Stacked by species, plants and hidden species left out; within each, by the sort's
     // trait if there is one, then similar colours together. A trait sorts only the living, the dead
     // being remembered by their colour alone, beneath them.
     const std::vector<long long> key = {simulation.turn(), static_cast<long long>(simulation.census().snapshots().size()),
                                         static_cast<long long>(simulation.agents().size()), simulation.deaths(), simulation.next_identifier(),
-                                        view.part, view.sort, view.first, view.last, view.bars,
+                                        view.part, view.sort, view.first, view.last, view.bars, view.shown,
                                         static_cast<long long>(reinterpret_cast<std::uintptr_t>(&simulation))};
     if (key == key_) return;
     key_ = key;
@@ -118,7 +118,10 @@ void Graph::build(const Simulation& simulation, const GraphView& view) {
         const int start = view.first + static_cast<int>(static_cast<long long>(index) * turns / count);
         const int end = view.first + static_cast<int>(static_cast<long long>(index + 1) * turns / count) - 1;
         const std::span<const int> members = (start <= now && now <= end) ? std::span<const int>(present) : simulation.census().at(end);
-        Bar bar{end, start > now, std::vector<int>(members.begin(), members.end())};
+        Bar bar{end, start > now, {}};
+        for (const int identifier : members) {
+            if (view.shown >> std::get<0>(key_of(identifier)) & 1) bar.members.push_back(identifier);
+        }
         std::sort(bar.members.begin(), bar.members.end(), [&](int a, int b) { return key_of(a) < key_of(b); });
         most = std::max(most, bar.members.size());
         bars_.push_back(std::move(bar));
