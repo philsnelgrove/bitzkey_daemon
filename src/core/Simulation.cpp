@@ -4554,16 +4554,13 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         agent.kill_alert.reset();
         choices[index] = choice;
     });
-    for (std::size_t index = 0; index < agents.size(); ++index) {  // its surprise, against what it then did (see SelfTally)
+    for (std::size_t index = 0; index < agents.size(); ++index) {  // its surprise and how unsure it foresaw it would be, against what it then did
         const Bitzkey& agent = *agents[index];
-        if (idle[index] || agent.surprised_turn != turn_ || agent.last_forced) continue;
+        if (idle[index] || agent.last_forced) continue;
         const Situation& situation = plans[index].situation;
         const std::vector<int>& options = plans[index].options;
-        SelfTally& tally = self_tally_[static_cast<std::size_t>(agent.species)];
-        const double surprise = agent.surprise;
-        tally.surprise_acts[0].add(surprise, choices[index] == Rest);
-        if (situation.attend_to >= 0 && agent.attend_choice >= 0) tally.surprise_acts[1].add(surprise, agent.attend_choice != AttendNo);
-        if (std::find(options.begin(), options.end(), Learn) != options.end()) tally.surprise_acts[2].add(surprise, choices[index] == Learn);
+        const bool attending = situation.attend_to >= 0 && agent.attend_choice >= 0;
+        const bool learning = std::find(options.begin(), options.end(), Learn) != options.end();
         double spread = 0.0;
         int offered = 0;
         for (const int option : options) {  // its odds among what it might do, as it chose
@@ -4572,6 +4569,24 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             const double chance = agent.odds[static_cast<std::size_t>(option)];
             if (chance > 0) spread -= chance * std::log(chance);
         }
+        {  // how unsure it foresaw it would be (see UnsureTally)
+            UnsureTally& unsure = unsure_tally_[static_cast<std::size_t>(agent.species)];
+            const bool calm = agent.surprised_turn == turn_ && agent.surprised_u < 0.5;
+            for (auto* acts : {&unsure.acts, calm ? &unsure.calm : nullptr}) {
+                if (!acts) continue;
+                (*acts)[0].add(agent.unsure, choices[index] == Rest);
+                if (attending) (*acts)[1].add(agent.unsure, agent.attend_choice != AttendNo);
+                if (learning) (*acts)[2].add(agent.unsure, choices[index] == Learn);
+                if (offered > 1) (*acts)[3].add(agent.unsure, spread / std::log(static_cast<double>(offered)));
+                (*acts)[4].add(agent.unsure, choices[index] == Flee);
+            }
+        }
+        if (agent.surprised_turn != turn_) continue;
+        SelfTally& tally = self_tally_[static_cast<std::size_t>(agent.species)];
+        const double surprise = agent.surprise;
+        tally.surprise_acts[0].add(surprise, choices[index] == Rest);
+        if (attending) tally.surprise_acts[1].add(surprise, agent.attend_choice != AttendNo);
+        if (learning) tally.surprise_acts[2].add(surprise, choices[index] == Learn);
         if (offered > 1) tally.surprise_acts[3].add(surprise, spread / std::log(static_cast<double>(offered)));
     }
     insights_.record_all(agents.size(), [&](std::size_t index) -> std::optional<Insights::Choice> {

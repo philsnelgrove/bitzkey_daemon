@@ -3291,8 +3291,12 @@ TEST_CASE("self-model measures: a world counts its agency, its foresight of itse
     CHECK(schema > 0);
     CHECK(certainty > 0);
     CHECK(agency > 0);
+    long long unsure = 0;
+    for (const Simulation::UnsureTally& one : simulation.unsure_tally()) unsure += one.acts[0].n;
+    CHECK(unsure > 0);  // how unsure it foresaw, against what it then did
     simulation.reset_counts();  // and they are among the probe's counts
     CHECK(simulation.self_tally()[static_cast<std::size_t>(Species::Grazer)].own.judged == 0);
+    CHECK(simulation.unsure_tally()[static_cast<std::size_t>(Species::Grazer)].acts[0].n == 0);
 }
 
 TEST_CASE("dialects and trust: another lineage's word is felt less, and a speaker is trusted as its words prove true") {

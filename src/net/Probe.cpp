@@ -1440,6 +1440,15 @@ Json Probe::self_model(Simulation& world) const {
         // Felt certainty (stage 2): how surprised it foresaw it would be, against how surprised it was; the control, against
         // another's surprise. And, as for surprise, what it then did by how unsure it was.
         out["certainty"] = {{"foreseen_vs_felt", paired_json(got.certainty)}, {"control", paired_json(got.certainty_control)}};
+        {  // how unsure it foresaw it would be, against what it then did (r above 0: the more unsure, the more it did that);
+           // in all its choices, and only when calm, so that knowing it doesn't know is told from having just been startled
+            const Simulation::UnsureTally& unsure = world.unsure_tally()[static_cast<std::size_t>(species)];
+            const auto acts = [](const std::array<Simulation::Paired, 5>& a) {
+                return Json{{"rested", paired_json(a[0])}, {"attended", paired_json(a[1])}, {"learnt", paired_json(a[2])},
+                            {"odds_spread", paired_json(a[3])}, {"fled", paired_json(a[4])}};
+            };
+            out["unsure_and"] = {{"all", acts(unsure.acts)}, {"when_calm", acts(unsure.calm)}};
+        }
         // Its focus (stage 4): how often it turned to each kind, and its schema, its foresight of its focus: how often its
         // likeliest was the focus it took, against the focus being the one it took before.
         {

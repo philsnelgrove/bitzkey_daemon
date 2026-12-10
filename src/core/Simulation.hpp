@@ -2739,7 +2739,15 @@ public:
         // against the last of its kind judged before it.
         Paired certainty, certainty_control;
     };
+    // How unsure it foresaw it would be this turn (see SELF_FORESIGHT) against what it then did: rested by choice,
+    // attended to a caller (when it might), chose to learn (when it might), how spread its odds were, and fled. In all its
+    // choices, and only when calm (last turn's felt surprise under a half), so that not knowing is told from being startled.
+    // A count of its own, apart from SelfTally, so the self counts saved with a world still fit at a load.
+    struct UnsureTally {
+        std::array<Paired, 5> acts{}, calm{};
+    };
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
+    const std::array<UnsureTally, 4>& unsure_tally() const { return unsure_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
     // An offer made, accepted or not, for the probe: the last GIFT_LOG of them, oldest first, not saved.
     struct Trade {
@@ -2773,6 +2781,7 @@ public:
         visit("wish_word", self.wish_word_tally_);
         visit("volume", self.volume_tally_);
         visit("self", self.self_tally_);
+        visit("unsure", self.unsure_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -3570,6 +3579,7 @@ private:
     std::array<WishWordTally, 4> wish_word_tally_{};
     std::array<VolumeTally, 4> volume_tally_{};
     std::array<SelfTally, 4> self_tally_{};  // see /probe/self
+    std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};
