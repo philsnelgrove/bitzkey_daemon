@@ -2746,6 +2746,20 @@ public:
     struct UnsureTally {
         std::array<Paired, 5> acts{}, calm{};
     };
+    // Minds by their size (see /probe/intellect): of each inborn intellect, 0 to TRAIT_MAX, which shapes the brain (depth_for,
+    // width_for) and costs hunger (BRAIN_COST). Those that died, their days lived and young had in all; and, from the
+    // self-model's measures, its own choice foreseen (judged, exact, and the same as before, the control) and its felt
+    // certainty against the surprise it felt. Measuring only: whether a bigger mind pays, and knows itself better.
+    struct MindsTally {
+        struct ByIntellect {
+            long long died = 0, days = 0, young = 0;
+            long long judged = 0, exact = 0, repeated = 0;
+            Paired certainty;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    static int inborn_intellect(const Bitzkey& agent);
+    const std::array<MindsTally, 4>& minds_tally() const { return minds_tally_; }
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
     const std::array<UnsureTally, 4>& unsure_tally() const { return unsure_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
@@ -2782,6 +2796,7 @@ public:
         visit("volume", self.volume_tally_);
         visit("self", self.self_tally_);
         visit("unsure", self.unsure_tally_);
+        visit("minds", self.minds_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -3580,6 +3595,7 @@ private:
     std::array<VolumeTally, 4> volume_tally_{};
     std::array<SelfTally, 4> self_tally_{};  // see /probe/self
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
+    std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};

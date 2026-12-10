@@ -1468,6 +1468,47 @@ Json Probe::self_model(Simulation& world) const {
     return result;
 }
 
+Json Probe::by_intellect(Simulation& world) const {
+    // Minds by their size: of each inborn intellect, which sets the brain's layers and width and what it costs in hunger,
+    // the living (how many, their brain, how old, how many young so far), the dead (days lived, young had in all), and the
+    // self-model's measures (own choice foreseen exactly, against it being the same as before; felt certainty, r). Nothing
+    // is steered: whether a bigger mind pays, and whether it knows itself better, are read here.
+    Json result = {{"turn", world.turn()}, {"brain_cost", BRAIN_COST}, {"predator_brain_cost", PREDATOR_BRAIN_COST}};
+    struct Living {
+        long long alive = 0, days = 0, young = 0;
+        int depth = 0, width = 0;
+    };
+    std::array<std::array<Living, TRAIT_MAX + 1>, 4> living{};
+    for (const Bitzkey* agent : world.living()) {
+        if (agent->species == Species::Plant) continue;
+        Living& one = living[static_cast<std::size_t>(agent->species)][static_cast<std::size_t>(Simulation::inborn_intellect(*agent))];
+        ++one.alive;
+        one.days += agent->age / DAY_LENGTH;
+        one.young += agent->children;
+        if (agent->brain) one.depth = agent->brain->depth(), one.width = agent->brain->width();
+    }
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        const auto& got = world.minds_tally()[static_cast<std::size_t>(species)];
+        Json rows = Json::array();
+        long long alive = 0, weighted = 0;
+        for (int intellect = 0; intellect <= TRAIT_MAX; ++intellect) {
+            const Living& now = living[static_cast<std::size_t>(species)][static_cast<std::size_t>(intellect)];
+            const auto& by = got.by[static_cast<std::size_t>(intellect)];
+            alive += now.alive, weighted += now.alive * intellect;
+            const double a = static_cast<double>(now.alive), d = static_cast<double>(by.died), j = static_cast<double>(by.judged);
+            rows.push_back({{"intellect", intellect},
+                            {"alive", now.alive}, {"depth", now.depth}, {"width", now.width},
+                            {"alive_mean_days", a > 0 ? now.days / a : 0.0}, {"alive_mean_young", a > 0 ? now.young / a : 0.0},
+                            {"died", by.died}, {"died_mean_days", d > 0 ? by.days / d : 0.0}, {"died_mean_young", d > 0 ? by.young / d : 0.0},
+                            {"own_choice", {{"judged", by.judged}, {"exact", j > 0 ? by.exact / j : 0.0}, {"same_as_before", j > 0 ? by.repeated / j : 0.0}}},
+                            {"certainty", paired_json(by.certainty)}});
+        }
+        result[std::string(species_name(species))] = {
+            {"alive", alive}, {"mean_intellect", alive > 0 ? static_cast<double>(weighted) / static_cast<double>(alive) : 0.0}, {"by_intellect", std::move(rows)}};
+    }
+    return result;
+}
+
 Json Probe::language(Simulation& world) const {
     // Meaning is never assigned, only looked for, each against what chance gives:
     // - each free call's profile: how much likelier each thing is when it is made than over all choices (lift 1 is none);
@@ -4320,6 +4361,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_model(world); }));
+    }));
+    server.Get(prefix + "/intellect", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return by_intellect(world); }));
     }));
     server.Get(prefix + "/tellings", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return tellings(world); }));

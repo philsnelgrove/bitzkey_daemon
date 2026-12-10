@@ -390,3 +390,28 @@ TEST_CASE("the self route reads, per species, how well each foresees itself and 
     }
     CHECK(judged > 0);  // a living world foresees itself and turns its focus
 }
+
+TEST_CASE("the intellect route reads, by inborn intellect, the living and the dead and how well each foresees itself") {
+    Simulation world(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 40; ++turn) world.advance();
+    net::Probe probe = direct(world);
+    const Json minds = probe.by_intellect(world);
+    CHECK(minds["turn"] == world.turn());
+    long long alive = 0, judged = 0, counted = 0;
+    for (const char* species : {"grazer", "omnivore", "predator"}) {
+        REQUIRE(minds.contains(species));
+        const Json& rows = minds[species]["by_intellect"];
+        REQUIRE(rows.size() == TRAIT_MAX + 1);
+        for (const Json& row : rows) {
+            counted += row["alive"].get<long long>();
+            judged += row["own_choice"]["judged"].get<long long>();
+            if (row["alive"].get<long long>() > 0) CHECK(row["depth"].get<int>() >= 1);
+        }
+        alive += minds[species]["alive"].get<long long>();
+    }
+    long long living = 0;
+    for (const Bitzkey* agent : world.living()) living += agent->species != Species::Plant;
+    CHECK(alive == living);  // every living animal counted once, by its intellect
+    CHECK(counted == living);
+    CHECK(judged > 0);  // and the self-model's measures kept by intellect too
+}

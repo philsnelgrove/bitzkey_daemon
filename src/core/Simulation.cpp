@@ -365,6 +365,10 @@ int thinking_intellect(int intellect, Species species) {
     return std::min(TRAIT_MAX, static_cast<int>(intellect * (species == Species::Predator ? PREDATOR_INTELLIGENCE : 1.0)));
 }
 
+int Simulation::inborn_intellect(const Bitzkey& agent) {
+    return std::clamp(static_cast<int>(decode_temperament(agent.dna)[Intellect]), 0, TRAIT_MAX);
+}
+
 std::pair<int, int> brain_shape(Dna dna) {
     const int intellect = thinking_intellect(decode_temperament(dna)[Intellect], static_cast<Species>(decode_body(dna)[SpeciesTrait]));
     return {depth_for(intellect), width_for(intellect)};
@@ -3701,6 +3705,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             // Felt certainty: how surprised it foresaw it would be, against how surprised it was; and against how surprised
             // the last of its kind judged before it was, a pairing by chance, the control.
             tally.certainty.add(agent.unsure, agent.surprised_u);
+            minds_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))].certainty.add(agent.unsure, agent.surprised_u);
             double& before = last_surprised[static_cast<std::size_t>(agent.species)];
             if (before >= 0) tally.certainty_control.add(agent.unsure, before);
             before = agent.surprised_u;
@@ -3713,7 +3718,13 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 guesses.exact += guess == done;
                 guesses.repeated += repeated;
             };
-            if (agent.own_guess >= 0) count(tally.own, agent.own_guess, agent.last_choice, agent.prior_choice == agent.last_choice);
+            if (agent.own_guess >= 0) {
+                count(tally.own, agent.own_guess, agent.last_choice, agent.prior_choice == agent.last_choice);
+                auto& mind = minds_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                ++mind.judged;
+                mind.exact += agent.own_guess == agent.last_choice;
+                mind.repeated += agent.prior_choice == agent.last_choice;
+            }
             if (agent.other_target >= 0) {
                 const Bitzkey* other = find_agent(agent.other_target);
                 if (other && other->alive() && other->chosen_turn == turn_ - 1)
@@ -7924,6 +7935,12 @@ void Simulation::record_death(Bitzkey& agent, std::string_view cause, int killer
                                                              std::string(activity), agent.age / DAY_LENGTH};
     death_tally_.add(death);
     death_order_.emplace_back(turn_, agent.identifier);
+    if (agent.species != Species::Plant) {  // its mind's size, against how long it lived and the young it had (see MindsTally)
+        auto& mind = minds_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+        ++mind.died;
+        mind.days += agent.age / DAY_LENGTH;
+        mind.young += agent.children;
+    }
     if (agent.infant()) {  // its parents grieve, wherever they are, and learn from it what came before
         for (const int identifier : {agent.mother, agent.father}) {
             Bitzkey* parent = identifier >= 0 ? find_agent(identifier) : nullptr;
