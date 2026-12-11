@@ -30,16 +30,25 @@ static_assert(std::endian::native == std::endian::little, "world files hold litt
 constexpr std::array<std::string_view, 1> MACHINE_RULES = {"USE_GPU"};
 constexpr int OLD_WIDTH = 34;  // neurons in each hidden layer of a brain saved without a width
 
-std::string genome_text(Dna dna) {
-    char text[25];
+std::string genome_text(Dna dna) {  // 24 hex digits, and 4 more for the brain genes when it has any
+    char text[29];
     std::snprintf(text, sizeof text, "%08X%016llX", dna.social, static_cast<unsigned long long>(dna.bits));
+    if (dna.depth_gene != 0 || dna.width_gene != 0) {
+        std::snprintf(text + 24, sizeof text - 24, "%02X%02X", static_cast<unsigned>(static_cast<std::uint8_t>(dna.depth_gene)),
+                      static_cast<unsigned>(static_cast<std::uint8_t>(dna.width_gene)));
+    }
     return text;
 }
 
 Dna genome_from(const json& value) {
     const std::string text = value.get<std::string>();
-    if (text.size() != 24) throw std::runtime_error("a genome isn't 24 hex digits");
-    return Dna(std::stoull(text.substr(8), nullptr, 16), static_cast<std::uint32_t>(std::stoul(text.substr(0, 8), nullptr, 16)));
+    if (text.size() != 24 && text.size() != 28) throw std::runtime_error("a genome isn't 24 or 28 hex digits");
+    Dna dna(std::stoull(text.substr(8, 16), nullptr, 16), static_cast<std::uint32_t>(std::stoul(text.substr(0, 8), nullptr, 16)));
+    if (text.size() == 28) {
+        dna.depth_gene = static_cast<std::int8_t>(std::stoul(text.substr(24, 2), nullptr, 16));
+        dna.width_gene = static_cast<std::int8_t>(std::stoul(text.substr(26, 2), nullptr, 16));
+    }
+    return dna;
 }
 
 // A name read back, kept for the program's life: an animal's last action is a view onto one.
@@ -203,7 +212,7 @@ struct Reader {
         std::size_t at = record.at("at").get<std::size_t>();
         const int depth = record.at("depth").get<int>();
         const int width = record.contains("width") ? record.at("width").get<int>() : OLD_WIDTH;
-        if (depth < 1 || width < 1 || width > MAX_WIDTH) throw std::runtime_error("The world file holds a brain of no sensible shape.");
+        if (depth < 1 || width < 1 || width > BRAIN_MAX_WIDTH || depth > BRAIN_MAX_DEPTH) throw std::runtime_error("The world file holds a brain of no sensible shape.");
         read_layers(at, depth, width, brain->layers, brain->output_weights, brain->output_biases);
         brain->skips = record.contains("skips") && record.at("skips").get<bool>();
         for (int output = 0; output < OUTPUT_COUNT; ++output) {  // an output it never had, as a new brain holds it

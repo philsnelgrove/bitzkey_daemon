@@ -413,6 +413,13 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
             judged -= row["childhood"]["own_choice_infant"]["judged"].get<long long>() + row["childhood"]["own_choice_grown"]["judged"].get<long long>();
         }
         alive += minds[species]["alive"].get<long long>();
+        long long shaped = 0;  // the open ceiling: every living animal counted once more, by its brain's shape
+        for (const Json& shape : minds[species]["by_shape"]) {
+            shaped += shape["alive"].get<long long>();
+            CHECK((shape["depth"].get<int>() >= 1 && shape["depth"].get<int>() <= BRAIN_MAX_DEPTH));
+            CHECK((shape["width"].get<int>() >= BRAIN_MIN_WIDTH && shape["width"].get<int>() <= BRAIN_MAX_WIDTH));
+        }
+        CHECK(shaped == minds[species]["alive"].get<long long>());
     }
     long long living = 0;
     for (const Bitzkey* agent : world.living()) living += agent->species != Species::Plant;

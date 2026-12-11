@@ -2360,8 +2360,12 @@ void add_instincts(const Bitzkey& agent, Values& valued, std::span<const int> op
 // Hope for what it has never done: an option it has never taken in its life valued at least at UNTRIED_HOPE of the average of
 // those it has, since a brain learns an action's worth only by taking it, and one never taken stays valued at next to nothing.
 void hope_for_untried(const Bitzkey& agent, Values& valued, std::span<const int> options);
-// The depth and width of a genome's brain, by its thinking intellect: deeper up to MAX_DEPTH, then wider.
+// The depth and width of a genome's brain, by its thinking intellect (deeper up to MAX_DEPTH, then wider), then its
+// brain genes, a layer and WIDTH_STEP neurons a step, from 1 to BRAIN_MAX_DEPTH deep and BRAIN_MIN_WIDTH to BRAIN_MAX_WIDTH wide.
 std::pair<int, int> brain_shape(Dna dna);
+// What its brain genes add to (or take from) a genome's brain hunger, in the units where intellect 0 to 7 spans 1:
+// the weights its brain holds beyond intellect's own shape, over the weights between the smallest and largest.
+double brain_size_cost(Dna dna);
 
 enum class EndReason { None, Extinct, Full };
 

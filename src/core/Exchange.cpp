@@ -131,6 +131,7 @@ ordered_json genome_record(Dna dna) {
     record["ring"] = hex_word(body_word(dna));
     record["dot"] = hex_word(mind_word(dna));
     record["social"] = hex_word(social_word(dna));
+    if (dna.depth_gene != 0 || dna.width_gene != 0) record["brain_genes"] = {dna.depth_gene, dna.width_gene};
     return record;
 }
 

@@ -34,6 +34,9 @@ namespace bitzkey {
 struct Dna {
     std::uint64_t bits = 0;
     std::uint32_t social = 0;
+    // Brain genes: steps of depth and of width (5 neurons) on top of the
+    // shape inborn intellect gives; 0 is intellect's shape exactly.
+    std::int8_t depth_gene = 0, width_gene = 0;
     constexpr Dna() = default;
     constexpr Dna(std::uint64_t bits_, std::uint32_t social_ = 0) : bits(bits_), social(social_) {}
     auto operator<=>(const Dna&) const = default;  // in order, for sorting and maps
@@ -66,6 +69,11 @@ constexpr double TERRAIN_MUTATION_SHARE = 1.0 / 32;
 // A birth's chance of its voice gene stepping one up or down (no further than 0 or 7), as a share of its body
 // mutation chance: an eighth of births at the default, so lines and kinds drift apart in voice.
 constexpr double VOICE_MUTATION_SHARE = 0.5;
+// Brain genes (see Dna): a child takes both from one parent, at random; BRAIN_GENE_MUTATION of births step one of
+// them up or down, within these bounds (past them a step would change nothing).
+inline double BRAIN_GENE_MUTATION = 0.02;
+constexpr int DEPTH_GENE_MIN = -3, DEPTH_GENE_MAX = 15;
+constexpr int WIDTH_GENE_MIN = -7, WIDTH_GENE_MAX = 5;
 constexpr std::uint64_t NOCTURNAL = std::uint64_t{1} << 34;  // the species trait's third bit: active by night
 constexpr int V1_MAX = 15;
 constexpr int V2_TRAIT_DEFAULT = 3;  // the traits version 2 lacked start here when converted

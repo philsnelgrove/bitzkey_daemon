@@ -53,8 +53,10 @@ TEST_CASE("brains on the GPU value and learn as on the CPU, near enough") {
     for (const gpu::DeviceInfo& device : engine->devices()) MESSAGE("GPU: " << device.name);
     PyRandom rng(7);
     std::vector<Brain> brains;
-    for (const auto [depth, width] : {std::pair{1, 38}, {3, 38}, {4, 43}, {4, 53}, {1, 38}}) brains.push_back(Brain::random(rng, depth, width));
-    for (const auto [depth, width] : {std::pair{2, 38}, {4, 53}}) {  // and brains with skips (BRAIN_SKIPS), in pools of their own
+    for (const auto [depth, width] : {std::pair{1, 38}, {3, 38}, {4, 43}, {4, 53}, {1, 38}, {16, 64}, {7, 18}}) {  // to the open ceiling's ends
+        brains.push_back(Brain::random(rng, depth, width));
+    }
+    for (const auto [depth, width] : {std::pair{2, 38}, {4, 53}, {16, 64}}) {  // and brains with skips (BRAIN_SKIPS), in pools of their own
         brains.push_back(Brain::random(rng, depth, width));
         brains.back().start_skipping();
         SKIP_START = 1.0;  // the next at full size, so its skips carry as much as its layers

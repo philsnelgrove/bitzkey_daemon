@@ -1475,13 +1475,20 @@ Json Probe::by_intellect(Simulation& world) const {
     // is steered: whether a bigger mind pays, and whether it knows itself better, are read here.
     Json result = {{"turn", world.turn()}, {"brain_cost", BRAIN_COST}, {"predator_brain_cost", PREDATOR_BRAIN_COST},
                    {"brain_childhood", BRAIN_CHILDHOOD}, {"child_plasticity", CHILD_PLASTICITY}, {"brain_gestation", BRAIN_GESTATION},
-                   {"brain_litter", BRAIN_LITTER}};
+                   {"brain_litter", BRAIN_LITTER}, {"brain_gene_mutation", BRAIN_GENE_MUTATION}};
     struct Living {
         long long alive = 0, days = 0, young = 0, infants = 0, skips = 0, skips_days = 0, skips_young = 0;
         double infancy = 0;
         int depth = 0, width = 0;
     };
     std::array<std::array<Living, TRAIT_MAX + 1>, 4> living{};
+    // By its brain's shape (the open ceiling: intellect's shape moved by the brain genes): the living of each depth and
+    // width, their mean days and young, and the mean of their genes; and over the species, the mean genes.
+    struct Shaped {
+        long long alive = 0, days = 0, young = 0, depth_genes = 0, width_genes = 0;
+    };
+    std::array<std::map<std::pair<int, int>, Shaped>, 4> shaped;
+    std::array<Shaped, 4> genes{};
     // Skip brains (BRAIN_SKIPS) against the plain: how many of the living have skips; and of the living and the dead with
     // skips and without, the mean days lived and young had, and own choice foreseen exactly, against the same as before.
     const auto skips = [](const Living& now, const Simulation::MindsTally::ByIntellect& all, const Simulation::SkipsTally::ByIntellect& with) {
@@ -1520,6 +1527,11 @@ Json Probe::by_intellect(Simulation& world) const {
         if (agent->brain && agent->brain->skips) ++one.skips, one.skips_days += agent->age / DAY_LENGTH, one.skips_young += agent->children;
         one.infancy += agent->infancy();
         if (agent->brain) one.depth = agent->brain->depth(), one.width = agent->brain->width();
+        const auto [depth, width] = brain_shape(agent->dna);
+        for (Shaped* count : {&shaped[static_cast<std::size_t>(agent->species)][{depth, width}], &genes[static_cast<std::size_t>(agent->species)]}) {
+            ++count->alive, count->days += agent->age / DAY_LENGTH, count->young += agent->children;
+            count->depth_genes += agent->dna.depth_gene, count->width_genes += agent->dna.width_gene;
+        }
     }
     for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
         const auto& got = world.minds_tally()[static_cast<std::size_t>(species)];
@@ -1541,8 +1553,17 @@ Json Probe::by_intellect(Simulation& world) const {
                             {"childhood", childhood(now.alive, now.infants, now.infancy, grew.by[static_cast<std::size_t>(intellect)])},
                             {"skips", skips(now, by, skipped.by[static_cast<std::size_t>(intellect)])}});
         }
+        const auto mean = [](long long sum, long long count) { return count > 0 ? static_cast<double>(sum) / static_cast<double>(count) : 0.0; };
+        Json shapes = Json::array();
+        for (const auto& [shape, count] : shaped[static_cast<std::size_t>(species)]) {
+            shapes.push_back({{"depth", shape.first}, {"width", shape.second}, {"alive", count.alive},
+                              {"alive_mean_days", mean(count.days, count.alive)}, {"alive_mean_young", mean(count.young, count.alive)},
+                              {"mean_depth_gene", mean(count.depth_genes, count.alive)}, {"mean_width_gene", mean(count.width_genes, count.alive)}});
+        }
+        const Shaped& all = genes[static_cast<std::size_t>(species)];
         result[std::string(species_name(species))] = {
-            {"alive", alive}, {"mean_intellect", alive > 0 ? static_cast<double>(weighted) / static_cast<double>(alive) : 0.0}, {"by_intellect", std::move(rows)}};
+            {"alive", alive}, {"mean_intellect", alive > 0 ? static_cast<double>(weighted) / static_cast<double>(alive) : 0.0}, {"by_intellect", std::move(rows)},
+            {"mean_depth_gene", mean(all.depth_genes, all.alive)}, {"mean_width_gene", mean(all.width_genes, all.alive)}, {"by_shape", std::move(shapes)}};
     }
     return result;
 }

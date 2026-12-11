@@ -85,8 +85,8 @@ public:
         made.skips = (shape & SKIPS_BIT) != 0;
         const int depth = shape & ~SKIPS_BIT;
         const int width = get<std::uint8_t>();
-        if (depth < 1 || depth > MAX_DEPTH) throw std::runtime_error("a brain of no sensible depth");
-        if (width < 1 || width > MAX_WIDTH) throw std::runtime_error("a brain of no sensible width");
+        if (depth < 1 || depth > BRAIN_MAX_DEPTH) throw std::runtime_error("a brain of no sensible depth");
+        if (width < 1 || width > BRAIN_MAX_WIDTH) throw std::runtime_error("a brain of no sensible width");
         for (int index = 0; index < depth; ++index) {
             const int reads = get<std::uint16_t>();
             if (reads != (index ? width : INPUT_SIZE)) throw std::runtime_error("a brain of another shape");

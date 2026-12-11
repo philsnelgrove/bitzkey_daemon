@@ -222,6 +222,19 @@ Dna cross(Dna first, Dna second, PyRandom& rng, const std::optional<Mind>& mind,
         const int voice = decode_voice(child) + (rng.random() < 0.5 ? 1 : -1);
         child = with_voice(child, std::max(0, std::min(VOICE_MAX, voice)));
     }
+    if (terrain_mutation) {  // the brain genes, both from one parent, now and then a step
+        const Dna& from = (first.depth_gene == second.depth_gene && first.width_gene == second.width_gene) ? first
+                          : rng.random() < 0.5 ? first : second;
+        child.depth_gene = from.depth_gene, child.width_gene = from.width_gene;
+        if (rng.random() < BRAIN_GENE_MUTATION) {
+            const int step = rng.random() < 0.5 ? 1 : -1;
+            if (rng.random() < 0.5) {
+                child.depth_gene = static_cast<std::int8_t>(std::clamp(child.depth_gene + step, DEPTH_GENE_MIN, DEPTH_GENE_MAX));
+            } else {
+                child.width_gene = static_cast<std::int8_t>(std::clamp(child.width_gene + step, WIDTH_GENE_MIN, WIDTH_GENE_MAX));
+            }
+        }
+    }
     return child;
 }
 
@@ -263,8 +276,17 @@ Dna genome_from_record(const nlohmann::json& record) {
     const std::uint64_t dna = (static_cast<std::uint64_t>(hex_part(record, "ring", version)) << 32) | hex_part(record, "dot", version);
     if (version == 1) return convert_v1(dna);
     if (version == 2) return convert_v2(dna);
-    const Dna whole{dna, hex_part(record, "social", version)};
-    return version == 3 ? convert_v3(whole) : whole;
+    Dna whole{dna, hex_part(record, "social", version)};
+    if (version == 3) whole = convert_v3(whole);
+    if (record.contains("brain_genes")) {  // [depth, width] steps beyond intellect's brain (see Dna)
+        const auto& genes = record["brain_genes"];
+        if (!genes.is_array() || genes.size() != 2 || !genes[0].is_number_integer() || !genes[1].is_number_integer()) {
+            throw std::invalid_argument("\"brain_genes\" must be two whole numbers, depth and width.");
+        }
+        whole.depth_gene = static_cast<std::int8_t>(std::clamp(genes[0].get<int>(), DEPTH_GENE_MIN, DEPTH_GENE_MAX));
+        whole.width_gene = static_cast<std::int8_t>(std::clamp(genes[1].get<int>(), WIDTH_GENE_MIN, WIDTH_GENE_MAX));
+    }
+    return whole;
 }
 
 }  // namespace bitzkey

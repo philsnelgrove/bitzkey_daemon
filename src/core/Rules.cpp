@@ -483,6 +483,8 @@ std::vector<Rule> make_rules() {
          &SKIP_MUTATION},
         {"SKIP_START", "Mind", "Skip start", "the share of their size a brain's layers after the first keep when it gains skips", 0.0, 1.0, 0.05, false,
          &SKIP_START},
+        {"BRAIN_GENE_MUTATION", "Mind", "Brain gene mutation", "the chance a birth steps a brain gene, a layer deeper or shallower or five neurons wider or narrower",
+         0.0, 0.5, 0.01, false, &BRAIN_GENE_MUTATION},
         {"PREDATOR_FEAR", "Mind", "Predator fear", "share of fear's effects a predator feels: dread, panic, keeping to its herd", 0.0, 1.0,
          0.05, false, &PREDATOR_FEAR},
         {"PRIMAL_FREEZE", "Mind", "Primal freeze", "chance an overcome animal freezes rather than flees, at the lowest intellect", 0.0, 1.0,

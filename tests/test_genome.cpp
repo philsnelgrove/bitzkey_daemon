@@ -4,7 +4,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include "core/Exchange.hpp"
 #include "core/Genome.hpp"
+#include "core/Simulation.hpp"
 
 using namespace bitzkey;
 
@@ -207,4 +209,63 @@ TEST_CASE("genome records read back, and version 1, 2 and 3 records convert") {
     CHECK(decode_neurodivergence(moved) == 0);
     CHECK_THROWS_AS(genome_from_record({{"ring", "xyz"}, {"dot", "00000000"}}), std::invalid_argument);
     CHECK_THROWS_AS(genome_from_record({{"version", 9}, {"ring", "00000000"}, {"dot", "00000000"}}), std::invalid_argument);
+}
+
+TEST_CASE("brain genes come whole from one parent, now and then a step, and ride along in a genome's record") {
+    Dna mother = encode_dna(Species::Grazer), father = mother;
+    mother.depth_gene = 3, mother.width_gene = -2;
+    father.depth_gene = -1, father.width_gene = 1;
+    const double chance = BRAIN_GENE_MUTATION;
+    BRAIN_GENE_MUTATION = 0.0;
+    PyRandom rng(5);
+    std::map<std::pair<int, int>, int> found;
+    for (int child = 0; child < 2000; ++child) {
+        const Dna made = cross(mother, father, rng, std::nullopt, 0.0, 0.0, true);
+        found[{made.depth_gene, made.width_gene}] += 1;
+    }
+    CHECK(found.size() == 2);  // never one gene from each
+    CHECK(found.at({3, -2}) == doctest::Approx(1000).epsilon(0.1));
+    CHECK(cross(mother, father, rng, std::nullopt, 0.0, 0.0, false).depth_gene == 0);  // none drawn where mutation is off
+    BRAIN_GENE_MUTATION = 1.0;
+    std::map<std::pair<int, int>, int> stepped;
+    for (int child = 0; child < 2000; ++child) {
+        const Dna made = cross(mother, mother, rng, std::nullopt, 0.0, 0.0, true);
+        stepped[{made.depth_gene, made.width_gene}] += 1;
+    }
+    CHECK(stepped.size() == 4);  // one gene a step, up or down
+    CHECK(stepped.count({3, -2}) == 0);
+    CHECK((stepped.count({4, -2}) && stepped.count({2, -2}) && stepped.count({3, -1}) && stepped.count({3, -3})));
+    Dna top = mother;
+    top.depth_gene = DEPTH_GENE_MAX, top.width_gene = WIDTH_GENE_MIN;
+    for (int child = 0; child < 200; ++child) {
+        const Dna made = cross(top, top, rng, std::nullopt, 0.0, 0.0, true);
+        CHECK((made.depth_gene <= DEPTH_GENE_MAX && made.width_gene >= WIDTH_GENE_MIN));
+    }
+    BRAIN_GENE_MUTATION = chance;
+    const nlohmann::json record = nlohmann::json::parse(genome_record(mother).dump());
+    CHECK(record.at("brain_genes") == nlohmann::json{3, -2});
+    CHECK(genome_from_record(record) == mother);
+    CHECK_FALSE(genome_record(encode_dna(Species::Grazer)).contains("brain_genes"));
+    CHECK_THROWS_AS(genome_from_record({{"version", 4}, {"ring", "00000000"}, {"dot", "00000000"}, {"social", "00000000"}, {"brain_genes", "x"}}),
+                    std::invalid_argument);
+}
+
+TEST_CASE("brain genes move a brain off intellect's shape, to the open ceiling's ends, and its hunger with its size") {
+    const Dna plain = encode_dna(Species::Grazer);
+    const auto [depth, width] = brain_shape(plain);
+    CHECK(brain_size_cost(plain) == 0.0);
+    Dna deeper = plain;
+    deeper.depth_gene = 2;
+    CHECK(brain_shape(deeper) == std::pair{depth + 2, width});
+    CHECK(brain_size_cost(deeper) > 0.0);
+    Dna narrower = plain;
+    narrower.width_gene = -2;
+    CHECK(brain_shape(narrower) == std::pair{depth, width - 2 * WIDTH_STEP});
+    CHECK(brain_size_cost(narrower) < 0.0);
+    Dna most = plain, least = plain;
+    most.depth_gene = DEPTH_GENE_MAX, most.width_gene = WIDTH_GENE_MAX;
+    least.depth_gene = DEPTH_GENE_MIN, least.width_gene = WIDTH_GENE_MIN;
+    CHECK(brain_shape(most) == std::pair{BRAIN_MAX_DEPTH, std::min(BRAIN_MAX_WIDTH, width + WIDTH_STEP * WIDTH_GENE_MAX)});
+    CHECK(brain_shape(least) == std::pair{1, BRAIN_MIN_WIDTH});
+    CHECK(brain_size_cost(most) > 1.0);  // the biggest brain costs more beyond intellect 7's than intellect 7's over intellect 0's
 }

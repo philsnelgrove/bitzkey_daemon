@@ -21,6 +21,15 @@ TEST_CASE("a world loaded carries on exactly as it would have") {
     for (Bitzkey* agent : world.living()) {
         if (agent->brain && agent->brain->depth() > 1 && skipping < 3) agent->brain->start_skipping(), ++skipping;
     }
+    int gened = 0;  // and some whose brain genes move their brain off intellect's shape (the open ceiling)
+    for (Bitzkey* agent : world.living()) {
+        if (!agent->brain || gened >= 2) continue;
+        agent->dna.depth_gene = static_cast<std::int8_t>(gened == 0 ? 2 : -1), agent->dna.width_gene = static_cast<std::int8_t>(gened == 0 ? -1 : 2);
+        const auto [depth, width] = brain_shape(agent->dna);
+        agent->brain = std::make_shared<Brain>(agent->brain->resized(depth, width));
+        agent->derive();  // its hunger, by its new brain's size
+        ++gened;
+    }
     const auto skipping_in = [](const Simulation& one) {
         const std::vector<Bitzkey*> living = one.living();
         return std::count_if(living.begin(), living.end(), [](const Bitzkey* agent) { return agent->brain && agent->brain->skips; });
@@ -31,6 +40,17 @@ TEST_CASE("a world loaded carries on exactly as it would have") {
     CHECK(loaded->turn() == world.turn());
     CHECK(skipping_in(*loaded) == skipping_in(world));  // a birth's flip may have given some skips already
     CHECK(skipping_in(*loaded) >= skipping);
+    {
+        const std::vector<Bitzkey*> before = world.living(), after = loaded->living();
+        REQUIRE(before.size() == after.size());
+        long long genes = 0;
+        for (std::size_t at = 0; at < before.size(); ++at) {
+            CHECK(after[at]->dna == before[at]->dna);  // brain genes and all
+            genes += before[at]->dna.depth_gene != 0;
+            if (after[at]->brain) CHECK(std::pair{after[at]->brain->depth(), after[at]->brain->width()} == brain_shape(after[at]->dna));
+        }
+        CHECK(genes >= gened);
+    }
     for (int turn = 0; turn < 30; ++turn) {
         world.advance();
         loaded->advance();

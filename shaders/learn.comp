@@ -29,14 +29,14 @@ struct Lesson {
 layout(std430, binding = 3) readonly buffer Lessons { Lesson lessons[]; };
 layout(std430, binding = 4) readonly buffer Inputs { float inputs[]; };  // INPUTS senses a lesson
 
-shared float found[(MAX_DEPTH + 1u) * INPUTS];  // the senses, then each layer's output
+shared float found[INPUTS + MAX_DEPTH * MAX_HIDDEN];  // the senses, then each layer's output, MAX_HIDDEN apart
 shared float gradient[INPUTS];
 shared float delta[MAX_HIDDEN];
 shared float shared_error;
 shared float carried[MEMORY_NEURONS], kept[MEMORY_NEURONS], reached[MEMORY_NEURONS];  // learning back in time
 shared float memory_errors[2u * MEMORY_NEURONS];
 
-float activation(uint layer, uint index) { return found[layer * INPUTS + index]; }
+float activation(uint layer, uint index) { return found[layer == 0u ? index : INPUTS + (layer - 1u) * MAX_HIDDEN + index]; }
 // A neuron's tanh, from layer `at`'s output: less what the skip carried past it, with skips.
 float squashed(uint at, uint neuron) { return activation(at + 1u, neuron) - (skipping(at) ? activation(at, neuron) : 0.0); }
 #define SENSE(item) found[item]
@@ -97,7 +97,7 @@ void forward(uint base, uint biases) {  // the senses in found, every layer's ou
             } else {
                 for (uint item = 0u; item < reads; ++item) sum += weights[row + item * push.width + gl_LocalInvocationID.x] * activation(layer, item);
             }
-            found[(layer + 1u) * INPUTS + gl_LocalInvocationID.x] = tanh(sum + weights[biases + layer * push.width + gl_LocalInvocationID.x]) +
+            found[INPUTS + layer * MAX_HIDDEN + gl_LocalInvocationID.x] = tanh(sum + weights[biases + layer * push.width + gl_LocalInvocationID.x]) +
                                                                      (skipping(layer) ? activation(layer, gl_LocalInvocationID.x) : 0.0);
         }
         barrier();

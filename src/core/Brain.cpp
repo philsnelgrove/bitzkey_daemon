@@ -105,7 +105,7 @@ private:
     std::uint64_t state_[4];
 };
 
-static_assert(std::max(INPUT_SIZE, MAX_WIDTH) <= vectors::MOST);
+static_assert(std::max(INPUT_SIZE, BRAIN_MAX_WIDTH) <= vectors::MOST);
 
 using vectors::dot;
 
@@ -394,7 +394,7 @@ void Brain::learn(const Senses& inputs, int action, double target, double learni
         Layer& layer = layers[static_cast<std::size_t>(index)];
         const std::vector<double>& output = found[static_cast<std::size_t>(index) + 1];
         const std::vector<double>& below = found[static_cast<std::size_t>(index)];
-        std::array<double, MAX_WIDTH> delta{};
+        std::array<double, BRAIN_MAX_WIDTH> delta{};
         for (int neuron = 0; neuron < width; ++neuron) {
             delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
         }
@@ -439,7 +439,7 @@ void Brain::learn_traced_by(const Senses& inputs, int action, double target, dou
         Layer& trace = traces->layers[static_cast<std::size_t>(index)];
         const std::vector<double>& output = found[static_cast<std::size_t>(index) + 1];
         const std::vector<double>& below = found[static_cast<std::size_t>(index)];
-        std::array<double, MAX_WIDTH> delta{};
+        std::array<double, BRAIN_MAX_WIDTH> delta{};
         for (int neuron = 0; neuron < width; ++neuron) {
             delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
         }
@@ -485,7 +485,7 @@ void Brain::learn_memory(const Senses& inputs, std::span<const Senses* const> pa
             const Layer& layer = layers[static_cast<std::size_t>(index)];
             const std::vector<double>& output = found[static_cast<std::size_t>(index) + 1];
             const std::vector<double>& below = found[static_cast<std::size_t>(index)];
-            std::array<double, MAX_WIDTH> delta{};
+            std::array<double, BRAIN_MAX_WIDTH> delta{};
             for (int neuron = 0; neuron < width; ++neuron) {
                 delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
             }
@@ -534,7 +534,7 @@ void Brain::learn_memory(const Senses& inputs, std::span<const Senses* const> pa
             Layer& layer = layers[static_cast<std::size_t>(index)];
             const std::vector<double>& output = found[static_cast<std::size_t>(index) + 1];
             const std::vector<double>& below = found[static_cast<std::size_t>(index)];
-            std::array<double, MAX_WIDTH> delta{};
+            std::array<double, BRAIN_MAX_WIDTH> delta{};
             for (int neuron = 0; neuron < width; ++neuron) {
                 delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
             }
@@ -649,9 +649,9 @@ Brain Brain::from_record(const nlohmann::json& record) {
     const std::size_t width = saved[0].first.size();
     for (std::size_t index = 0; index < saved.size(); ++index) {
         const auto& [rows, biases] = saved[index];
-        if (rows.size() != width || biases.size() != width || width == 0 || width > MAX_WIDTH) {
+        if (rows.size() != width || biases.size() != width || width == 0 || width > static_cast<std::size_t>(BRAIN_MAX_WIDTH)) {
             throw std::invalid_argument("The brain has " + std::to_string(rows.size()) + " neurons in a layer; this version uses up to " +
-                                        std::to_string(MAX_WIDTH) + ", the same in every layer.");
+                                        std::to_string(BRAIN_MAX_WIDTH) + ", the same in every layer.");
         }
         const std::size_t reads = index == 0 ? senses.size() : width;
         for (const auto& row : rows) {

@@ -309,7 +309,9 @@ void Bitzkey::derive() {
     if (species != Species::Plant) burn *= 1 + SIZE_HUNGER * size * size;  // a large body is hungry work (Size hunger)
     if (species != Species::Plant) {  // and a cleverer animal's brain burns more (Brain cost)
         const double cost = BRAIN_COST * (species == Species::Predator ? PREDATOR_BRAIN_COST : 1.0);
-        burn = burn * (1 + cost * inborn[Intellect] / TRAIT_MAX);
+        double thinking = static_cast<double>(inborn[Intellect]) / TRAIT_MAX;
+        if (dna.depth_gene != 0 || dna.width_gene != 0) thinking += brain_size_cost(dna);  // a brain its genes made bigger or smaller
+        burn = burn * std::max(0.0, 1 + cost * thinking);
         if (terrain == Terrain::Avian) burn *= 1 + FLIGHT_HUNGER;  // flight is hungry work
     }
     might = (1 - SIZE_IN_MIGHT) * physique(Strength) + SIZE_IN_MIGHT * size;
@@ -369,9 +371,23 @@ int Simulation::inborn_intellect(const Bitzkey& agent) {
     return std::clamp(static_cast<int>(decode_temperament(agent.dna)[Intellect]), 0, TRAIT_MAX);
 }
 
+double brain_size_cost(Dna dna) {
+    // The weights a brain of this shape holds, measured in the span from intellect 0's brain to intellect 7's.
+    const auto weights = [](int depth, int width) {
+        return static_cast<double>(INPUT_SIZE * width + (depth - 1) * width * width + depth * width + width * OUTPUT_COUNT + OUTPUT_COUNT);
+    };
+    const auto [depth, width] = brain_shape(dna);
+    Dna plain = dna;
+    plain.depth_gene = plain.width_gene = 0;
+    const auto [plain_depth, plain_width] = brain_shape(plain);
+    return (weights(depth, width) - weights(plain_depth, plain_width)) /
+           (weights(MAX_DEPTH, MAX_WIDTH) - weights(depth_for(0), width_for(0)));
+}
+
 std::pair<int, int> brain_shape(Dna dna) {
     const int intellect = thinking_intellect(decode_temperament(dna)[Intellect], static_cast<Species>(decode_body(dna)[SpeciesTrait]));
-    return {depth_for(intellect), width_for(intellect)};
+    return {std::clamp(depth_for(intellect) + dna.depth_gene, 1, BRAIN_MAX_DEPTH),
+            std::clamp(width_for(intellect) + WIDTH_STEP * dna.width_gene, BRAIN_MIN_WIDTH, BRAIN_MAX_WIDTH)};
 }
 
 Dna evolved(Dna parent, Dna child) {

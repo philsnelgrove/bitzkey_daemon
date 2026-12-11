@@ -576,7 +576,12 @@ int sense_index(std::string_view name);   // -1 when unknown
 constexpr int MAX_DEPTH = 4;    // hidden layers: one for each point of inborn intellect, at least one and up to this many
 constexpr int BASE_WIDTH = 38;  // neurons in each hidden layer, up to an intellect of MAX_DEPTH
 constexpr int WIDTH_STEP = 5;   // neurons more in each layer for each point of intellect beyond MAX_DEPTH
-constexpr int MAX_WIDTH = BASE_WIDTH + WIDTH_STEP * (TRAIT_MAX - MAX_DEPTH);
+constexpr int MAX_WIDTH = BASE_WIDTH + WIDTH_STEP * (TRAIT_MAX - MAX_DEPTH);  // the widest intellect alone gives
+// The open ceiling: brain genes (see Dna) carry a brain beyond intellect's shape, as deep as BRAIN_MAX_DEPTH and
+// from BRAIN_MIN_WIDTH to BRAIN_MAX_WIDTH neurons a layer.
+constexpr int BRAIN_MAX_DEPTH = 16;
+constexpr int BRAIN_MIN_WIDTH = 18;
+constexpr int BRAIN_MAX_WIDTH = 64;
 inline double FLAT_SPOT = 0.1;  // added to each hidden neuron's slope when it learns, so one pinned at either end of tanh still learns a little
 // Skip connections: a brain with skips has each hidden layer after the first add its work to what it was given,
 // h + tanh(W h + b), rather than replace it, so a layer with nothing to add passes the signal on and a lesson's error
