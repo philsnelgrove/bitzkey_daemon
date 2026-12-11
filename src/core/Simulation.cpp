@@ -1945,7 +1945,9 @@ static double learning_rate(const Bitzkey& agent) {
     const double hunter = agent.species == Species::Predator  ? PREDATOR_LEARNING
                           : agent.species == Species::Omnivore ? 1 + (PREDATOR_LEARNING - 1) / 2
                                                                : 1.0;
-    return LEARNING_RATE * (LEARNING_FLOOR + sharpness * (1 + LEARNING_BOOST * sharpness)) * hunter;
+    // An infant learns faster still, CHILD_PLASTICITY more again at the highest inborn intellect, in proportion below.
+    const double plastic = agent.infant() ? 1 + CHILD_PLASTICITY * agent.inborn[Intellect] / TRAIT_MAX : 1.0;
+    return LEARNING_RATE * (LEARNING_FLOOR + sharpness * (1 + LEARNING_BOOST * sharpness)) * hunter * plastic;
 }
 
 double choice_learning(int choice) {
@@ -3724,6 +3726,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 ++mind.judged;
                 mind.exact += agent.own_guess == agent.last_choice;
                 mind.repeated += agent.prior_choice == agent.last_choice;
+                auto& young = childhood_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                const bool exact = agent.own_guess == agent.last_choice, same = agent.prior_choice == agent.last_choice;
+                if (agent.infant()) ++young.infant_judged, young.infant_exact += exact, young.infant_repeated += same;
+                else ++young.grown_judged, young.grown_exact += exact, young.grown_repeated += same;
             }
             if (agent.other_target >= 0) {
                 const Bitzkey* other = find_agent(agent.other_target);
@@ -7940,6 +7946,7 @@ void Simulation::record_death(Bitzkey& agent, std::string_view cause, int killer
         ++mind.died;
         mind.days += agent.age / DAY_LENGTH;
         mind.young += agent.children;
+        if (agent.infant()) ++childhood_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))].died_infant;
     }
     if (agent.infant()) {  // its parents grieve, wherever they are, and learn from it what came before
         for (const int identifier : {agent.mother, agent.father}) {
@@ -11237,6 +11244,10 @@ void Simulation::breed(Bitzkey& first, Bitzkey& second) {
     const std::array<std::pair<int, int>, 2> parents = {std::pair{first.trait(Litter), first.trait(Size)},
                                                         std::pair{second.trait(Litter), second.trait(Size)}};
     int litter = litter_size(parents);
+    if (BRAIN_LITTER > 0) {  // bigger-brained parents have smaller litters, by their mean inborn intellect
+        const double bright = (first.inborn[Intellect] + second.inborn[Intellect]) / (2.0 * TRAIT_MAX);
+        litter = std::max(1, static_cast<int>(litter * (1 - BRAIN_LITTER * bright) + 0.5));
+    }
     if (CROWDING_LIMIT) litter = std::max(1, static_cast<int>(litter * (1 - static_cast<double>(crowding(first, second, true)) / CROWDING_LIMIT) + 0.5));  // its own kind
     if (const double needed = food_needed(first); needed > 0) {  // litters follow food only while food limits breeding
         litter = std::max(1, static_cast<int>(litter * std::min(1.0, food_supply(first) / (2 * needed)) + 0.5));
@@ -11279,7 +11290,8 @@ void Simulation::breed(Bitzkey& first, Bitzkey& second) {
         first.womb.push_back({dna, mind, std::move(brain), given / litter, generation, second.identifier});
     }
     const int carried = gestation(first.trait(Size));  // a grazer's the shorter, by GRAZER_GESTATION
-    first.due_turn = turn_ + (first.species == Species::Grazer ? std::max(1, static_cast<int>(carried * GRAZER_GESTATION + 0.5)) : carried);
+    const double brain_carry = 1 + BRAIN_GESTATION * first.inborn[Intellect] / TRAIT_MAX;  // a bigger brain is carried longer
+    first.due_turn = turn_ + std::max(1, static_cast<int>(brain_carry * (first.species == Species::Grazer ? carried * GRAZER_GESTATION : carried) + 0.5));
     const std::array<Bitzkey*, 2> pair = {&first, &second};
     for (int index = 0; index < 2; ++index) {
         Bitzkey& parent = *pair[index];

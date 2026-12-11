@@ -1746,6 +1746,21 @@ TEST_CASE("a grazer's infancy and gestation are half as long as other animals'")
     CHECK(grazer.due_turn == static_cast<int>(gestation(7) * GRAZER_GESTATION + 0.5));
 }
 
+TEST_CASE("a bigger inborn brain buys a longer, faster-learning childhood and pays in slower, smaller breeding") {
+    Simulation simulation = world(30);
+    Bitzkey& dull = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 7}, {"intellect", 0}}), 5, 5);
+    Bitzkey& bright = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 7}, {"intellect", 7}}), 6, 5);
+    CHECK(bright.infancy() / bright.lifespan == doctest::Approx((1 + BRAIN_CHILDHOOD) * dull.infancy() / dull.lifespan));
+    const double childhood = BRAIN_CHILDHOOD;
+    BRAIN_CHILDHOOD = 0;
+    CHECK(bright.infancy() / bright.lifespan == doctest::Approx(dull.infancy() / dull.lifespan));  // off: as before
+    BRAIN_CHILDHOOD = childhood;
+    Bitzkey& mate = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 7}, {"intellect", 7}}), 5, 6);
+    simulation.index_cells();
+    simulation.breed(bright, mate);
+    CHECK(bright.due_turn == simulation.turn() + static_cast<int>((1 + BRAIN_GESTATION) * gestation(7) + 0.5));  // carried longer
+}
+
 TEST_CASE("a new world's plants grow alone first, uncounted, then its animals spawn") {
     Simulation::Settings settings{60, 60, 40, 7};
     const Simulation bare(settings);

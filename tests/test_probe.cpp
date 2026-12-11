@@ -406,6 +406,9 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
             counted += row["alive"].get<long long>();
             judged += row["own_choice"]["judged"].get<long long>();
             if (row["alive"].get<long long>() > 0) CHECK(row["depth"].get<int>() >= 1);
+            REQUIRE(row.contains("childhood"));
+            CHECK(row["childhood"]["infants"].get<long long>() <= row["alive"].get<long long>());
+            judged -= row["childhood"]["own_choice_infant"]["judged"].get<long long>() + row["childhood"]["own_choice_grown"]["judged"].get<long long>();
         }
         alive += minds[species]["alive"].get<long long>();
     }
@@ -413,5 +416,6 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
     for (const Bitzkey* agent : world.living()) living += agent->species != Species::Plant;
     CHECK(alive == living);  // every living animal counted once, by its intellect
     CHECK(counted == living);
-    CHECK(judged > 0);  // and the self-model's measures kept by intellect too
+    CHECK(judged == 0);  // every self-foresight counted once more, as an infant or grown
+    CHECK(world.minds_tally()[1].by.size() == world.childhood_tally()[1].by.size());
 }

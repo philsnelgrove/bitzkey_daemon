@@ -1473,22 +1473,40 @@ Json Probe::by_intellect(Simulation& world) const {
     // the living (how many, their brain, how old, how many young so far), the dead (days lived, young had in all), and the
     // self-model's measures (own choice foreseen exactly, against it being the same as before; felt certainty, r). Nothing
     // is steered: whether a bigger mind pays, and whether it knows itself better, are read here.
-    Json result = {{"turn", world.turn()}, {"brain_cost", BRAIN_COST}, {"predator_brain_cost", PREDATOR_BRAIN_COST}};
+    Json result = {{"turn", world.turn()}, {"brain_cost", BRAIN_COST}, {"predator_brain_cost", PREDATOR_BRAIN_COST},
+                   {"brain_childhood", BRAIN_CHILDHOOD}, {"child_plasticity", CHILD_PLASTICITY}, {"brain_gestation", BRAIN_GESTATION},
+                   {"brain_litter", BRAIN_LITTER}};
     struct Living {
-        long long alive = 0, days = 0, young = 0;
+        long long alive = 0, days = 0, young = 0, infants = 0;
+        double infancy = 0;
         int depth = 0, width = 0;
     };
     std::array<std::array<Living, TRAIT_MAX + 1>, 4> living{};
+    // Its childhood: how long the living's infancy lasts, in days; how many are infants now; the share of the dead that
+    // died infants; and its own choice foreseen while an infant and once grown, against it being the same as before.
+    const auto childhood = [](long long alive, long long infants, double infancy, long long died, const Simulation::ChildhoodTally::ByIntellect& by) {
+        const auto foresight = [](long long judged, long long exact, long long repeated) {
+            const double j = static_cast<double>(judged);
+            return Json{{"judged", judged}, {"exact", j > 0 ? exact / j : 0.0}, {"same_as_before", j > 0 ? repeated / j : 0.0}};
+        };
+        return Json{{"infancy_days", alive > 0 ? infancy / static_cast<double>(alive) / DAY_LENGTH : 0.0}, {"infants", infants},
+                    {"died_infant", died > 0 ? static_cast<double>(by.died_infant) / static_cast<double>(died) : 0.0},
+                    {"own_choice_infant", foresight(by.infant_judged, by.infant_exact, by.infant_repeated)},
+                    {"own_choice_grown", foresight(by.grown_judged, by.grown_exact, by.grown_repeated)}};
+    };
     for (const Bitzkey* agent : world.living()) {
         if (agent->species == Species::Plant) continue;
         Living& one = living[static_cast<std::size_t>(agent->species)][static_cast<std::size_t>(Simulation::inborn_intellect(*agent))];
         ++one.alive;
         one.days += agent->age / DAY_LENGTH;
         one.young += agent->children;
+        one.infants += agent->infant();
+        one.infancy += agent->infancy();
         if (agent->brain) one.depth = agent->brain->depth(), one.width = agent->brain->width();
     }
     for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
         const auto& got = world.minds_tally()[static_cast<std::size_t>(species)];
+        const auto& grew = world.childhood_tally()[static_cast<std::size_t>(species)];
         Json rows = Json::array();
         long long alive = 0, weighted = 0;
         for (int intellect = 0; intellect <= TRAIT_MAX; ++intellect) {
@@ -1501,7 +1519,8 @@ Json Probe::by_intellect(Simulation& world) const {
                             {"alive_mean_days", a > 0 ? now.days / a : 0.0}, {"alive_mean_young", a > 0 ? now.young / a : 0.0},
                             {"died", by.died}, {"died_mean_days", d > 0 ? by.days / d : 0.0}, {"died_mean_young", d > 0 ? by.young / d : 0.0},
                             {"own_choice", {{"judged", by.judged}, {"exact", j > 0 ? by.exact / j : 0.0}, {"same_as_before", j > 0 ? by.repeated / j : 0.0}}},
-                            {"certainty", paired_json(by.certainty)}});
+                            {"certainty", paired_json(by.certainty)},
+                            {"childhood", childhood(now.alive, now.infants, now.infancy, by.died, grew.by[static_cast<std::size_t>(intellect)])}});
         }
         result[std::string(species_name(species))] = {
             {"alive", alive}, {"mean_intellect", alive > 0 ? static_cast<double>(weighted) / static_cast<double>(alive) : 0.0}, {"by_intellect", std::move(rows)}};

@@ -1127,6 +1127,12 @@ inline double PRIMAL_FEAR = 1.0;
 inline double PREDATOR_INTELLIGENCE = 2.0;  // a predator's intellect counts this many times over in all it does, up to the full range
 inline double BRAIN_COST = 0.15;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
 inline double PREDATOR_BRAIN_COST = 0.5;  // the share of that brain cost a predator pays: meat affords a big brain
+// Life history (evolving brains, step 2): a bigger inborn brain buys a longer, more teachable childhood and pays for it
+// in slower breeding, each in proportion to inborn intellect, the brightest at the full amount, 0 turning it off.
+inline double BRAIN_CHILDHOOD = 2.0;   // the brightest's infancy (nursed, herding, feeble, not yet breeding) lasts this much longer again
+inline double CHILD_PLASTICITY = 2.0;  // an infant learns this much faster again at the brightest, a share of it at less
+inline double BRAIN_GESTATION = 0.5;   // the brightest mother carries her young this much longer again
+inline double BRAIN_LITTER = 0.5;      // and the brightest parents' litters are this share smaller
 inline double PREDATOR_FEAR = 0.5;  // a predator feels this share of its fear's effects: dread, panic, keeping close to its herd
 inline int PREDATOR_LOOMS = 2;      // sizing up a fight for primal fear, a predator counts as this many steps larger and stronger
 inline double PRIMAL_FEAR_PREDATORS = 0.0;  // predators are never overcome
@@ -2238,7 +2244,8 @@ struct Bitzkey {
                              : species == Species::Grazer   ? GRAZER_INFANCY
                              : species == Species::Omnivore ? OMNIVORE_INFANCY
                                                             : 1.0;
-        return FEEBLE_YOUTH * share * maturity * lifespan;
+        const double childhood = 1 + BRAIN_CHILDHOOD * inborn[Intellect] / TRAIT_MAX;  // a bigger brain's longer childhood
+        return FEEBLE_YOUTH * share * maturity * lifespan * childhood;
     }
     bool infant() const { return species != Species::Plant && age < infancy(); }
     bool feeble_at_age() const { return species != Species::Plant && (age < infancy() || age > AGEING * lifespan); }
@@ -2759,6 +2766,18 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     static int inborn_intellect(const Bitzkey& agent);
+    // Childhood by mind size (see /probe/intellect, BRAIN_CHILDHOOD): of each inborn intellect, its own choice foreseen
+    // while an infant and once grown (judged, exact, same as before), and the dead that died still infants. Measuring
+    // only: whether what a long childhood teaches carries into a grown life.
+    struct ChildhoodTally {
+        struct ByIntellect {
+            long long infant_judged = 0, infant_exact = 0, infant_repeated = 0;
+            long long grown_judged = 0, grown_exact = 0, grown_repeated = 0;
+            long long died_infant = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<ChildhoodTally, 4>& childhood_tally() const { return childhood_tally_; }
     const std::array<MindsTally, 4>& minds_tally() const { return minds_tally_; }
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
     const std::array<UnsureTally, 4>& unsure_tally() const { return unsure_tally_; }
@@ -2797,6 +2816,7 @@ public:
         visit("self", self.self_tally_);
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
+        visit("childhood", self.childhood_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -3596,6 +3616,7 @@ private:
     std::array<SelfTally, 4> self_tally_{};  // see /probe/self
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
+    std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};
