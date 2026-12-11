@@ -105,15 +105,20 @@ void check(VkResult result, const char* what) {
 // ---------------------------------------------------------------------------------------------
 // A brain as the shaders lay it out: see shaders/brain.glsl.
 
-using Shape = std::pair<int, int>;  // a brain's depth and width: its pool
+// A brain's depth and width, and whether it has skips (BRAIN_SKIPS): its pool.
+struct Shape {
+    int depth = 0, width = 0;
+    bool skips = false;
+    auto operator<=>(const Shape&) const = default;
+};
 
 std::uint32_t slot_floats(Shape shape) {
-    const auto [depth, width] = shape;
+    const int depth = shape.depth, width = shape.width;
     return static_cast<std::uint32_t>(width * INPUT_SIZE + (depth - 1) * width * width + depth * width + OUTPUT_COUNT * width +
                                       OUTPUT_COUNT);
 }
 
-Shape shape_of(const Brain& brain) { return {brain.depth(), brain.width()}; }
+Shape shape_of(const Brain& brain) { return {brain.depth(), brain.width(), brain.skips}; }
 static_assert(MAX_DEPTH == 4 && MAX_WIDTH == 53, "shaders/brain.glsl's MAX_DEPTH and MAX_HIDDEN must match");
 static_assert(INPUT_SIZE == 570 && OUTPUT_COUNT == 242 && SenseMemory == 74 && MEMORY_GATES == 82 && MEMORY_NEURONS == 16,
               "shaders/brain.glsl's INPUTS, ACTIONS, MEMORY_SENSE, MEMORY_GATES and MEMORY_NEURONS must match");
@@ -159,7 +164,7 @@ void pack(const Brain& brain, float* weights, float* traces) {
 
 
 struct Push {
-    std::uint32_t depth, count, slot_floats, first, width;
+    std::uint32_t depth, count, slot_floats, first, width, skips;
 };
 
 struct GpuGroup {
@@ -334,12 +339,14 @@ public:
             const float* data = static_cast<const float*>(gpu.staging.mapped);
             for (const std::size_t index : mine) {
                 Brain& brain = *into[index];
-                const auto [depth, width] = entries_[static_cast<std::size_t>(brains[index])].shape;
+                const Shape shape = entries_[static_cast<std::size_t>(brains[index])].shape;
+                const int depth = shape.depth, width = shape.width;
+                brain.skips = shape.skips;
                 brain.layers.clear();
                 for (int layer = 0; layer < depth; ++layer) brain.layers.push_back(Layer::zeros(width, layer == 0 ? INPUT_SIZE : width));
                 for (auto& row : brain.output_weights) row.assign(static_cast<std::size_t>(width), 0.0);
                 unpack_parts(data, brain.layers, brain.output_weights, brain.output_biases);
-                data += slot_floats({depth, width});
+                data += slot_floats(shape);
             }
         }
     }
@@ -788,7 +795,8 @@ private:
         vk_.vkCmdBindDescriptorSets(gpu.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, gpu.layout, 0, 1, &set, 0, nullptr);
         for (std::uint32_t done = 0; done < count; done += gpu.max_groups) {  // in as many dispatches as the GPU needs
             const std::uint32_t part = std::min(gpu.max_groups, count - done);
-            const Push push{static_cast<std::uint32_t>(shape.first), part, floats, first + done, static_cast<std::uint32_t>(shape.second)};
+            const Push push{static_cast<std::uint32_t>(shape.depth), part, floats, first + done, static_cast<std::uint32_t>(shape.width),
+                            shape.skips ? 1u : 0u};
             vk_.vkCmdPushConstants(gpu.cmd, gpu.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
             vk_.vkCmdDispatch(gpu.cmd, part, 1, 1);
         }

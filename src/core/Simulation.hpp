@@ -2778,6 +2778,17 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<ChildhoodTally, 4>& childhood_tally() const { return childhood_tally_; }
+    // Skip brains by mind size (see /probe/intellect, BRAIN_SKIPS): of each inborn intellect, those with skips that died,
+    // their days lived and young had, and their own choice foreseen (judged, exact, same as before). Set against the
+    // minds tally's, which counts all, the plain are the rest. Measuring only: whether skips pay, and for which minds.
+    struct SkipsTally {
+        struct ByIntellect {
+            long long died = 0, days = 0, young = 0;
+            long long judged = 0, exact = 0, repeated = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<SkipsTally, 4>& skips_tally() const { return skips_tally_; }
     const std::array<MindsTally, 4>& minds_tally() const { return minds_tally_; }
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
     const std::array<UnsureTally, 4>& unsure_tally() const { return unsure_tally_; }
@@ -2817,6 +2828,7 @@ public:
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
         visit("childhood", self.childhood_tally_);
+        visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
         visit("initiative", self.initiative_tally_);
         visit("followers_lost", self.followers_lost_);
@@ -3617,6 +3629,7 @@ private:
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
     std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect
+    std::array<SkipsTally, 4> skips_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};
     std::array<InitiativeTally, 4> initiative_tally_{};
     std::array<IntentWindow, 4> intent_window_{};

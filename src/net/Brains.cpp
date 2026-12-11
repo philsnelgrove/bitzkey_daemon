@@ -231,6 +231,7 @@ void CpuEngine::download(std::span<const Handle> brains, std::span<Brain* const>
         brain.layers = held.layers;
         brain.output_weights = held.output_weights;
         brain.output_biases = held.output_biases;
+        brain.skips = held.skips;
     }
 }
 
@@ -302,6 +303,7 @@ void Thinker::share(const Resources& resources) {
     auto engine = make_engine(resources_, gpu);
     for (auto& [handle, held] : held_) {
         Brain brain = shaped(held.depth, held.width);
+        brain.skips = held.skips;
         Brain* into[] = {&brain};
         const gpu::BrainEngine::Handle handles[] = {held.inner};
         engine_->download(handles, into);
@@ -327,7 +329,7 @@ Answer Thinker::apply(const Batch& batch) {
             engine_->detach(found->second.inner);
             held_.erase(found);
         }
-        held_.emplace(handle, Held{engine_->attach(brain), brain.depth(), brain.width()});
+        held_.emplace(handle, Held{engine_->attach(brain), brain.depth(), brain.width(), brain.skips});
     }
     if (!batch.lessons.empty()) {
         std::vector<Senses> senses(batch.lessons.size());
@@ -374,6 +376,7 @@ Answer Thinker::apply(const Batch& batch) {
             const auto found = held_.find(batch.downloads[index]);
             if (found == held_.end()) continue;
             answer.downloads[index] = shaped(found->second.depth, found->second.width);
+            answer.downloads[index].skips = found->second.skips;
             handles.push_back(found->second.inner);
             into.push_back(&answer.downloads[index]);
         }

@@ -3730,6 +3730,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 const bool exact = agent.own_guess == agent.last_choice, same = agent.prior_choice == agent.last_choice;
                 if (agent.infant()) ++young.infant_judged, young.infant_exact += exact, young.infant_repeated += same;
                 else ++young.grown_judged, young.grown_exact += exact, young.grown_repeated += same;
+                if (agent.brain && agent.brain->skips) {
+                    auto& skipping = skips_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                    ++skipping.judged, skipping.exact += exact, skipping.repeated += same;
+                }
             }
             if (agent.other_target >= 0) {
                 const Bitzkey* other = find_agent(agent.other_target);
@@ -7947,6 +7951,12 @@ void Simulation::record_death(Bitzkey& agent, std::string_view cause, int killer
         mind.days += agent.age / DAY_LENGTH;
         mind.young += agent.children;
         if (agent.infant()) ++childhood_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))].died_infant;
+        if (agent.brain && agent.brain->skips) {
+            auto& skipping = skips_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+            ++skipping.died;
+            skipping.days += agent.age / DAY_LENGTH;
+            skipping.young += agent.children;
+        }
     }
     if (agent.infant()) {  // its parents grieve, wherever they are, and learn from it what came before
         for (const int identifier : {agent.mother, agent.father}) {

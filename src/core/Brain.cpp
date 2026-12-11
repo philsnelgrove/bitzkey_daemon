@@ -110,9 +110,17 @@ static_assert(std::max(INPUT_SIZE, MAX_WIDTH) <= vectors::MOST);
 using vectors::dot;
 
 // What a lesson asks of the layer below: each input's weights in, by each neuron's delta, in the neurons' order.
-void carry_back(const Layer& layer, const double* delta, int width, std::vector<double>& gradient) {
-    std::fill_n(gradient.begin(), layer.reads, 0.0);
+void carry_back(const Layer& layer, const double* delta, int width, std::vector<double>& gradient, bool skips = false) {
+    // With skips the layer's output was what it was given plus its work, so the error reaches what it was given whole,
+    // as well as through the weights.
+    if (!skips) std::fill_n(gradient.begin(), layer.reads, 0.0);
     for (int neuron = 0; neuron < width; ++neuron) vectors::add_scaled(gradient.data(), layer.row(neuron), static_cast<std::size_t>(layer.reads), delta[neuron]);
+}
+
+// The slope of a neuron's tanh: from its output, less what the skip carried past it (layers after the first, with skips).
+double slope(const std::vector<double>& output, const std::vector<double>& below, int neuron, bool skipping) {
+    const double value = output[static_cast<std::size_t>(neuron)] - (skipping ? below[static_cast<std::size_t>(neuron)] : 0.0);
+    return 1 - value * value + FLAT_SPOT;
 }
 
 }  // namespace
@@ -268,7 +276,29 @@ Brain Brain::inherit(const Brain& first, const Brain& second, std::uint64_t seed
         }
         for (double& bias : child.output_biases) bias += mutation * VALUE_SCALE * stream.normal();
     }
+    // Skips: the mother's (the first parent's), flipped at SKIP_MUTATION, drawn last so the weights are drawn as without;
+    // none with BRAIN_SKIPS off. Gaining them, its layers after the first start small; with them, its layers beyond its
+    // parents' start silent, where without they pass their input on.
+    if (BRAIN_SKIPS > 0) {
+        child.skips = first.skips != (stream.random() < SKIP_MUTATION);
+        if (child.skips && !first.skips) child.start_skipping();
+        if (child.skips) {
+            for (int index = std::max({1, first.depth(), second.depth()}); index < child.depth(); ++index) {
+                Layer& layer = child.layers[static_cast<std::size_t>(index)];
+                std::fill(layer.weights.begin(), layer.weights.end(), 0.0);
+                std::fill(layer.biases.begin(), layer.biases.end(), 0.0);
+            }
+        }
+    }
     return child;
+}
+
+void Brain::start_skipping() {
+    skips = true;
+    for (std::size_t index = 1; index < layers.size(); ++index) {
+        for (double& weight : layers[index].weights) weight *= SKIP_START;
+    }
+    traces.reset();
 }
 
 Brain Brain::resized(int depth, int width) const {
@@ -276,7 +306,8 @@ Brain Brain::resized(int depth, int width) const {
     for (int index = 0; index < std::min(depth, this->depth()); ++index) {
         brain.layers.push_back(layers[static_cast<std::size_t>(index)].fitted(width, index == 0 ? INPUT_SIZE : width));
     }
-    while (brain.depth() < depth) brain.layers.push_back(Layer::identity(width));
+    brain.skips = skips;
+    while (brain.depth() < depth) brain.layers.push_back(skips ? Layer::zeros(width, width) : Layer::identity(width));
     for (int output = 0; output < OUTPUT_COUNT; ++output) brain.output_weights[output] = fitted_row(output_weights[output], width);
     brain.output_biases = output_biases;
     return brain;
@@ -320,6 +351,9 @@ void Brain::activate(const Senses& inputs, std::vector<std::vector<double>>& fou
             const double sum = dot(layer.row(neuron), below.data(), static_cast<std::size_t>(layer.reads));
             output[static_cast<std::size_t>(neuron)] = std::tanh(sum + layer.biases[static_cast<std::size_t>(neuron)]);
         }
+        if (skips && index > 0) {  // it adds its work to what it was given
+            for (int neuron = 0; neuron < layer.neurons(); ++neuron) output[static_cast<std::size_t>(neuron)] += below[static_cast<std::size_t>(neuron)];
+        }
     }
 }
 
@@ -362,11 +396,10 @@ void Brain::learn(const Senses& inputs, int action, double target, double learni
         const std::vector<double>& below = found[static_cast<std::size_t>(index)];
         std::array<double, MAX_WIDTH> delta{};
         for (int neuron = 0; neuron < width; ++neuron) {
-            const double value = output[static_cast<std::size_t>(neuron)];
-            delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * (1 - value * value + FLAT_SPOT);
+            delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
         }
         if (index) {
-            carry_back(layer, delta.data(), width, gradient);
+            carry_back(layer, delta.data(), width, gradient, skips);
         }
         for (int neuron = 0; neuron < width; ++neuron) layer.biases[static_cast<std::size_t>(neuron)] -= learning_rate * delta[neuron];
         for (int neuron = 0; neuron < width; ++neuron) {
@@ -408,11 +441,10 @@ void Brain::learn_traced_by(const Senses& inputs, int action, double target, dou
         const std::vector<double>& below = found[static_cast<std::size_t>(index)];
         std::array<double, MAX_WIDTH> delta{};
         for (int neuron = 0; neuron < width; ++neuron) {
-            const double value = output[static_cast<std::size_t>(neuron)];
-            delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * (1 - value * value + FLAT_SPOT);
+            delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
         }
         if (index) {
-            carry_back(layer, delta.data(), width, gradient);
+            carry_back(layer, delta.data(), width, gradient, skips);
         }
         vectors::scale(trace.weights.data(), trace.weights.size(), decay);
         for (int neuron = 0; neuron < width; ++neuron) {
@@ -452,13 +484,13 @@ void Brain::learn_memory(const Senses& inputs, std::span<const Senses* const> pa
         for (int index = depth() - 1; index >= 0; --index) {
             const Layer& layer = layers[static_cast<std::size_t>(index)];
             const std::vector<double>& output = found[static_cast<std::size_t>(index) + 1];
+            const std::vector<double>& below = found[static_cast<std::size_t>(index)];
             std::array<double, MAX_WIDTH> delta{};
             for (int neuron = 0; neuron < width; ++neuron) {
-                const double value = output[static_cast<std::size_t>(neuron)];
-                delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * (1 - value * value + FLAT_SPOT);
+                delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
             }
             if (index) {
-                carry_back(layer, delta.data(), width, gradient);
+                carry_back(layer, delta.data(), width, gradient, skips);
             } else {
                 for (int held = 0; held < MEMORY_NEURONS; ++held) {
                     double back = 0.0;
@@ -504,11 +536,10 @@ void Brain::learn_memory(const Senses& inputs, std::span<const Senses* const> pa
             const std::vector<double>& below = found[static_cast<std::size_t>(index)];
             std::array<double, MAX_WIDTH> delta{};
             for (int neuron = 0; neuron < width; ++neuron) {
-                const double value = output[static_cast<std::size_t>(neuron)];
-                delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * (1 - value * value + FLAT_SPOT);
+                delta[neuron] = gradient[static_cast<std::size_t>(neuron)] * slope(output, below, neuron, skips && index > 0);
             }
             if (index) {
-                carry_back(layer, delta.data(), width, gradient);
+                carry_back(layer, delta.data(), width, gradient, skips);
             } else if (further) {
                 for (int held = 0; held < MEMORY_NEURONS; ++held) {
                     double back = 0.0;
@@ -567,6 +598,7 @@ nlohmann::ordered_json Brain::to_record() const {
     }
     const std::vector<double> biases = whole(output_biases);
     record["output_biases"] = rounded(biases.begin(), biases.end());
+    if (skips) record["skips"] = true;
     return record;
 }
 
@@ -662,6 +694,7 @@ Brain Brain::from_record(const nlohmann::json& record) {
     }
     if (!record.value("centred_senses", false)) brain.centre_inputs();  // exported before brains read their senses centred
     brain.scale_values();  // its output layer exported whole, held in hundredths
+    brain.skips = record.contains("skips") && record.at("skips").is_boolean() && record.at("skips").get<bool>();
     return brain;
 }
 

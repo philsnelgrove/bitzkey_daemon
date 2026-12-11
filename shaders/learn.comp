@@ -37,6 +37,8 @@ shared float carried[MEMORY_NEURONS], kept[MEMORY_NEURONS], reached[MEMORY_NEURO
 shared float memory_errors[2u * MEMORY_NEURONS];
 
 float activation(uint layer, uint index) { return found[layer * INPUTS + index]; }
+// A neuron's tanh, from layer `at`'s output: less what the skip carried past it, with skips.
+float squashed(uint at, uint neuron) { return activation(at + 1u, neuron) - (skipping(at) ? activation(at, neuron) : 0.0); }
 #define SENSE(item) found[item]
 // The senses not 0, in order: the first layer passes over only them, its sums the same to the bit (a term of 0 adds
 // nothing), and a lesson moves only their weights (a sense of 0 moves its weight by nothing). Each thread counts its
@@ -95,7 +97,8 @@ void forward(uint base, uint biases) {  // the senses in found, every layer's ou
             } else {
                 for (uint item = 0u; item < reads; ++item) sum += weights[row + item * push.width + gl_LocalInvocationID.x] * activation(layer, item);
             }
-            found[(layer + 1u) * INPUTS + gl_LocalInvocationID.x] = tanh(sum + weights[biases + layer * push.width + gl_LocalInvocationID.x]);
+            found[(layer + 1u) * INPUTS + gl_LocalInvocationID.x] = tanh(sum + weights[biases + layer * push.width + gl_LocalInvocationID.x]) +
+                                                                     (skipping(layer) ? activation(layer, gl_LocalInvocationID.x) : 0.0);
         }
         barrier();
     }
@@ -136,7 +139,7 @@ void main() {
                 const uint reads = reads_of(at);
                 const uint row = weights_of(base, at);
                 if (thread < push.width) {
-                    const float value = activation(at + 1u, thread);
+                    const float value = squashed(at, thread);
                     delta[thread] = gradient[thread] * (1.0 - value * value + lesson.flat_spot);
                 }
                 barrier();
@@ -144,7 +147,7 @@ void main() {
                     for (uint item = thread; item < reads; item += THREADS) {
                         float back = 0.0;
                         for (uint neuron = 0u; neuron < push.width; ++neuron) back += weights[row + item * push.width + neuron] * delta[neuron];
-                        gradient[item] = back;
+                        gradient[item] = back + (skipping(at) ? gradient[item] : 0.0);  // and straight down the skip
                     }
                 }
                 barrier();
@@ -163,7 +166,7 @@ void main() {
                 const uint reads = reads_of(at);
                 const uint row = weights_of(base, at);
                 if (thread < push.width) {
-                    const float value = activation(at + 1u, thread);
+                    const float value = squashed(at, thread);
                     delta[thread] = gradient[thread] * (1.0 - value * value + lesson.flat_spot);
                 }
                 barrier();
@@ -171,7 +174,7 @@ void main() {
                     for (uint item = thread; item < reads; item += THREADS) {
                         float back = 0.0;
                         for (uint neuron = 0u; neuron < push.width; ++neuron) back += weights[row + item * push.width + neuron] * delta[neuron];
-                        gradient[item] = back;
+                        gradient[item] = back + (skipping(at) ? gradient[item] : 0.0);  // and straight down the skip
                     }
                 } else if (thread < MEMORY_NEURONS) {
                     float back = 0.0;
@@ -218,7 +221,7 @@ void main() {
                     const uint reads = reads_of(at);
                     const uint row = weights_of(base, at);
                     if (thread < push.width) {
-                        const float value = activation(at + 1u, thread);
+                        const float value = squashed(at, thread);
                         delta[thread] = gradient[thread] * (1.0 - value * value + lesson.flat_spot);
                     }
                     barrier();
@@ -226,7 +229,7 @@ void main() {
                         for (uint item = thread; item < reads; item += THREADS) {
                             float back = 0.0;
                             for (uint neuron = 0u; neuron < push.width; ++neuron) back += weights[row + item * push.width + neuron] * delta[neuron];
-                            gradient[item] = back;
+                            gradient[item] = back + (skipping(at) ? gradient[item] : 0.0);  // and straight down the skip
                         }
                     } else if (further && thread < MEMORY_NEURONS) {
                         float back = 0.0;
@@ -260,7 +263,7 @@ void main() {
                 const uint reads = reads_of(at);
                 const uint row = weights_of(base, at);
                 if (thread < push.width) {
-                    const float value = activation(at + 1u, thread);
+                    const float value = squashed(at, thread);
                     delta[thread] = gradient[thread] * (1.0 - value * value + lesson.flat_spot);
                 }
                 barrier();
@@ -268,7 +271,7 @@ void main() {
                     for (uint item = thread; item < reads; item += THREADS) {
                         float back = 0.0;
                         for (uint neuron = 0u; neuron < push.width; ++neuron) back += weights[row + item * push.width + neuron] * delta[neuron];
-                        gradient[item] = back;
+                        gradient[item] = back + (skipping(at) ? gradient[item] : 0.0);  // and straight down the skip
                     }
                 }
                 barrier();

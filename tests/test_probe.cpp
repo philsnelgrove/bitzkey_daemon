@@ -407,6 +407,8 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
             judged += row["own_choice"]["judged"].get<long long>();
             if (row["alive"].get<long long>() > 0) CHECK(row["depth"].get<int>() >= 1);
             REQUIRE(row.contains("childhood"));
+            REQUIRE(row.contains("skips"));
+            CHECK(row["skips"]["with"]["alive"].get<long long>() + row["skips"]["without"]["alive"].get<long long>() == row["alive"].get<long long>());
             CHECK(row["childhood"]["infants"].get<long long>() <= row["alive"].get<long long>());
             judged -= row["childhood"]["own_choice_infant"]["judged"].get<long long>() + row["childhood"]["own_choice_grown"]["judged"].get<long long>();
         }

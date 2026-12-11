@@ -1477,11 +1477,27 @@ Json Probe::by_intellect(Simulation& world) const {
                    {"brain_childhood", BRAIN_CHILDHOOD}, {"child_plasticity", CHILD_PLASTICITY}, {"brain_gestation", BRAIN_GESTATION},
                    {"brain_litter", BRAIN_LITTER}};
     struct Living {
-        long long alive = 0, days = 0, young = 0, infants = 0;
+        long long alive = 0, days = 0, young = 0, infants = 0, skips = 0, skips_days = 0, skips_young = 0;
         double infancy = 0;
         int depth = 0, width = 0;
     };
     std::array<std::array<Living, TRAIT_MAX + 1>, 4> living{};
+    // Skip brains (BRAIN_SKIPS) against the plain: how many of the living have skips; and of the living and the dead with
+    // skips and without, the mean days lived and young had, and own choice foreseen exactly, against the same as before.
+    const auto skips = [](const Living& now, const Simulation::MindsTally::ByIntellect& all, const Simulation::SkipsTally::ByIntellect& with) {
+        const auto mean = [](long long sum, long long count) { return count > 0 ? static_cast<double>(sum) / static_cast<double>(count) : 0.0; };
+        const auto side = [&](long long alive, long long alive_days, long long alive_young, long long died, long long days, long long young,
+                              long long judged, long long exact, long long repeated) {
+            return Json{{"alive", alive}, {"alive_mean_days", mean(alive_days, alive)}, {"alive_mean_young", mean(alive_young, alive)},
+                        {"died", died}, {"died_mean_days", mean(days, died)}, {"died_mean_young", mean(young, died)},
+                        {"own_choice", {{"judged", judged}, {"exact", mean(exact, judged)}, {"same_as_before", mean(repeated, judged)}}}};
+        };
+        return Json{{"share_alive", mean(now.skips, now.alive)},
+                    {"with", side(now.skips, now.skips_days, now.skips_young, with.died, with.days, with.young, with.judged, with.exact, with.repeated)},
+                    {"without", side(now.alive - now.skips, now.days - now.skips_days, now.young - now.skips_young, all.died - with.died,
+                                     all.days - with.days, all.young - with.young, all.judged - with.judged, all.exact - with.exact,
+                                     all.repeated - with.repeated)}};
+    };
     // Its childhood: how long the living's infancy lasts, in days; how many are infants now; the share of the dead that
     // died infants; and its own choice foreseen while an infant and once grown, against it being the same as before.
     const auto childhood = [](long long alive, long long infants, double infancy, long long died, const Simulation::ChildhoodTally::ByIntellect& by) {
@@ -1501,12 +1517,14 @@ Json Probe::by_intellect(Simulation& world) const {
         one.days += agent->age / DAY_LENGTH;
         one.young += agent->children;
         one.infants += agent->infant();
+        if (agent->brain && agent->brain->skips) ++one.skips, one.skips_days += agent->age / DAY_LENGTH, one.skips_young += agent->children;
         one.infancy += agent->infancy();
         if (agent->brain) one.depth = agent->brain->depth(), one.width = agent->brain->width();
     }
     for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
         const auto& got = world.minds_tally()[static_cast<std::size_t>(species)];
         const auto& grew = world.childhood_tally()[static_cast<std::size_t>(species)];
+        const auto& skipped = world.skips_tally()[static_cast<std::size_t>(species)];
         Json rows = Json::array();
         long long alive = 0, weighted = 0;
         for (int intellect = 0; intellect <= TRAIT_MAX; ++intellect) {
@@ -1520,7 +1538,8 @@ Json Probe::by_intellect(Simulation& world) const {
                             {"died", by.died}, {"died_mean_days", d > 0 ? by.days / d : 0.0}, {"died_mean_young", d > 0 ? by.young / d : 0.0},
                             {"own_choice", {{"judged", by.judged}, {"exact", j > 0 ? by.exact / j : 0.0}, {"same_as_before", j > 0 ? by.repeated / j : 0.0}}},
                             {"certainty", paired_json(by.certainty)},
-                            {"childhood", childhood(now.alive, now.infants, now.infancy, by.died, grew.by[static_cast<std::size_t>(intellect)])}});
+                            {"childhood", childhood(now.alive, now.infants, now.infancy, by.died, grew.by[static_cast<std::size_t>(intellect)])},
+                            {"skips", skips(now, by, skipped.by[static_cast<std::size_t>(intellect)])}});
         }
         result[std::string(species_name(species))] = {
             {"alive", alive}, {"mean_intellect", alive > 0 ? static_cast<double>(weighted) / static_cast<double>(alive) : 0.0}, {"by_intellect", std::move(rows)}};

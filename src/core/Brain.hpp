@@ -578,6 +578,14 @@ constexpr int BASE_WIDTH = 38;  // neurons in each hidden layer, up to an intell
 constexpr int WIDTH_STEP = 5;   // neurons more in each layer for each point of intellect beyond MAX_DEPTH
 constexpr int MAX_WIDTH = BASE_WIDTH + WIDTH_STEP * (TRAIT_MAX - MAX_DEPTH);
 inline double FLAT_SPOT = 0.1;  // added to each hidden neuron's slope when it learns, so one pinned at either end of tanh still learns a little
+// Skip connections: a brain with skips has each hidden layer after the first add its work to what it was given,
+// h + tanh(W h + b), rather than replace it, so a layer with nothing to add passes the signal on and a lesson's error
+// reaches the first layer undimmed. Inherited from the mother; SKIP_MUTATION of births flip it. BRAIN_SKIPS 0: no
+// child has skips (brains that have them keep them). A brain that gains skips has its layers after the first start at
+// SKIP_START of their size, so it begins calm; layers a skip brain has beyond its parents' start silent.
+inline double BRAIN_SKIPS = 1.0;
+inline double SKIP_MUTATION = 0.02;
+inline double SKIP_START = 0.1;
 inline double LESSON_LIMIT = 2.0;  // the most one lesson's error counts for, so a rare but large surprise teaches, but no lesson runs wild
 inline double TEMPERATURE = 0.5;  // loose enough that an action valued a little below the best is still tried
 inline double MUTATION = 0.0;
@@ -670,6 +678,7 @@ public:
     OutputWeights output_weights{};
     OutputBiases output_biases{};
     std::optional<Traces> traces;  // none until it first learns from its own choice
+    bool skips = false;  // its layers after the first add to what they were given (see BRAIN_SKIPS)
 
     int depth() const { return static_cast<int>(layers.size()); }
     int width() const { return layers.empty() ? 0 : layers.front().neurons(); }  // neurons in each hidden layer
@@ -693,6 +702,8 @@ public:
     // Made to hold its values in hundredths (VALUE_SCALE), from a brain that held them whole, valuing just as before;
     // what it was learning from lets go.
     void scale_values();
+    // Made a brain with skips (see BRAIN_SKIPS): its layers after the first cut to SKIP_START of their size.
+    void start_skipping();
 
     Values values(const Senses& inputs) const;
     // Move one action's value toward a target, with the error clipped for stability, back through
@@ -723,7 +734,8 @@ public:
 
     // The same weights; traces don't count.
     bool operator==(const Brain& other) const {
-        return layers == other.layers && output_weights == other.output_weights && output_biases == other.output_biases;
+        return layers == other.layers && output_weights == other.output_weights && output_biases == other.output_biases &&
+               skips == other.skips;
     }
 };
 

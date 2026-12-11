@@ -26,7 +26,11 @@ layout(push_constant) uniform Push {
     uint slot_floats;  // floats in one brain
     uint first;        // the first request or brain of this dispatch
     uint width;        // neurons in each of their hidden layers
+    uint skips;        // 1: their layers after the first add their work to what they were given (BRAIN_SKIPS)
 } push;
+
+// Whether a layer adds its work to what it was given: with skips, every layer after the first.
+bool skipping(uint layer) { return push.skips != 0u && layer > 0u; }
 
 uint reads_of(uint layer) { return layer == 0u ? INPUTS : push.width; }
 

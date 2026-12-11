@@ -14,6 +14,8 @@
 
 namespace bitzkey::net::wire {
 
+constexpr int SKIPS_BIT = 0x80;  // a brain sent with skips (see BRAIN_SKIPS) has its depth byte's top bit set
+
 static_assert(std::endian::native == std::endian::little, "the wire format is written as the machine holds it: little-endian");
 
 class Writer {
@@ -36,7 +38,7 @@ public:
     }
     void raw(const void* data, std::size_t size) { bytes_.append(static_cast<const char*>(data), size); }
     void brain(const Brain& brain) {
-        put<std::uint8_t>(static_cast<std::uint8_t>(brain.depth()));
+        put<std::uint8_t>(static_cast<std::uint8_t>(brain.depth() | (brain.skips ? SKIPS_BIT : 0)));  // skips in its top bit
         put<std::uint8_t>(static_cast<std::uint8_t>(brain.width()));
         for (const Layer& layer : brain.layers) {
             put<std::uint16_t>(static_cast<std::uint16_t>(layer.reads));
@@ -79,7 +81,9 @@ public:
     }
     Brain brain() {
         Brain made;
-        const int depth = get<std::uint8_t>();
+        const int shape = get<std::uint8_t>();
+        made.skips = (shape & SKIPS_BIT) != 0;
+        const int depth = shape & ~SKIPS_BIT;
         const int width = get<std::uint8_t>();
         if (depth < 1 || depth > MAX_DEPTH) throw std::runtime_error("a brain of no sensible depth");
         if (width < 1 || width > MAX_WIDTH) throw std::runtime_error("a brain of no sensible width");

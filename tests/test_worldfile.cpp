@@ -17,10 +17,20 @@ TEST_CASE("a world loaded carries on exactly as it would have") {
     rules::apply(rules::current());  // the tests' own settings, held within the rules' limits as loading holds them
     Simulation world(Simulation::Settings{30, 30, 40, 5});
     for (int turn = 0; turn < 40; ++turn) world.advance();
+    int skipping = 0;  // some with skips (BRAIN_SKIPS), saved and carried on as they are
+    for (Bitzkey* agent : world.living()) {
+        if (agent->brain && agent->brain->depth() > 1 && skipping < 3) agent->brain->start_skipping(), ++skipping;
+    }
+    const auto skipping_in = [](const Simulation& one) {
+        const std::vector<Bitzkey*> living = one.living();
+        return std::count_if(living.begin(), living.end(), [](const Bitzkey* agent) { return agent->brain && agent->brain->skips; });
+    };
     const std::string data = WorldFile::bytes(world);
     const auto loaded = WorldFile::from_bytes(data);
     CHECK(WorldFile::bytes(*loaded) == data);  // every Bitzkey, brain, seed and tuft as it was
     CHECK(loaded->turn() == world.turn());
+    CHECK(skipping_in(*loaded) == skipping_in(world));  // a birth's flip may have given some skips already
+    CHECK(skipping_in(*loaded) >= skipping);
     for (int turn = 0; turn < 30; ++turn) {
         world.advance();
         loaded->advance();

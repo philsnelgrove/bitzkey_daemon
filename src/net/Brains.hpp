@@ -127,6 +127,7 @@ private:
     struct Held {
         gpu::BrainEngine::Handle inner;
         int depth, width;
+        bool skips = false;  // see BRAIN_SKIPS
         std::array<FloatSenses, RING> ring{};
         int next = 0;
     };

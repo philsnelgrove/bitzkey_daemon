@@ -122,7 +122,9 @@ struct Numbers {
         const std::size_t at = values.size();
         add_layers(brain->layers, brain->output_weights, brain->output_biases);
         if (brain->traces) add_layers(brain->traces->layers, brain->traces->output_weights, brain->traces->output_biases);
-        return {{"at", at}, {"depth", brain->depth()}, {"width", brain->width()}, {"traced", brain->traces.has_value()}};
+        json record = {{"at", at}, {"depth", brain->depth()}, {"width", brain->width()}, {"traced", brain->traces.has_value()}};
+        if (brain->skips) record["skips"] = true;  // left out without, as worlds saved before skips have it
+        return record;
     }
     json senses(const Senses& senses) { return add(senses); }
 };
@@ -203,6 +205,7 @@ struct Reader {
         const int width = record.contains("width") ? record.at("width").get<int>() : OLD_WIDTH;
         if (depth < 1 || width < 1 || width > MAX_WIDTH) throw std::runtime_error("The world file holds a brain of no sensible shape.");
         read_layers(at, depth, width, brain->layers, brain->output_weights, brain->output_biases);
+        brain->skips = record.contains("skips") && record.at("skips").get<bool>();
         for (int output = 0; output < OUTPUT_COUNT; ++output) {  // an output it never had, as a new brain holds it
             if (!output_from.empty() && output_from[static_cast<std::size_t>(output)] < 0) {
                 brain->output_biases[static_cast<std::size_t>(output)] = fresh_bias(output) * (unscaled ? 1.0 : VALUE_SCALE);

@@ -63,7 +63,8 @@ void main() {
             } else {
                 for (uint item = 0u; item < reads; ++item) sum += weights[row + item * push.width + thread] * layers[below][item];
             }
-            layers[1u - below][thread] = tanh(sum + weights[biases_of(base) + layer * push.width + thread]);
+            layers[1u - below][thread] = tanh(sum + weights[biases_of(base) + layer * push.width + thread]) +
+                                         (skipping(layer) ? layers[below][thread] : 0.0);
         }
         barrier();
         below = 1u - below;

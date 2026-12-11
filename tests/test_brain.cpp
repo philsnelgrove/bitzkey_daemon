@@ -516,3 +516,125 @@ TEST_CASE("a brain's lessons don't depend on what the thread's memory last held"
     CHECK(deep.values(senses) == same.values(senses));
     CHECK(deep.activations(senses) == same.activations(senses));
 }
+
+TEST_CASE("a brain with skips adds each later layer's work to what it was given, and learns down the skip") {
+    PyRandom rng(11);
+    Brain plain = Brain::random(rng, 3, 38);
+    Brain skipping = plain;
+    skipping.skips = true;  // the same weights, full size
+    Senses senses{};
+    for (int sense = 0; sense < INPUT_SIZE; sense += 7) senses[sense] = rng.uniform(0.0, 1.0);
+    // By hand: the first layer as ever, each after it its input plus its work.
+    const std::vector<std::vector<double>> found = plain.activations(senses);
+    std::vector<double> hidden = found[1];
+    for (int index = 1; index < 3; ++index) {
+        const Layer& layer = skipping.layers[static_cast<std::size_t>(index)];
+        std::vector<double> next(hidden);
+        for (int neuron = 0; neuron < layer.neurons(); ++neuron) {
+            double sum = layer.biases[static_cast<std::size_t>(neuron)];
+            for (int k = 0; k < layer.reads; ++k) sum += layer.row(neuron)[k] * hidden[static_cast<std::size_t>(k)];
+            next[static_cast<std::size_t>(neuron)] += std::tanh(sum);
+        }
+        hidden = next;
+    }
+    const Values values = skipping.values(senses);
+    for (int action = 0; action < OUTPUT_COUNT; action += 17) {
+        double expected = skipping.output_biases[action];
+        for (std::size_t neuron = 0; neuron < hidden.size(); ++neuron) expected += skipping.output_weights[action][neuron] * hidden[neuron];
+        CHECK(values[action] == doctest::Approx(expected / VALUE_SCALE).epsilon(1e-10));
+    }
+    const std::vector<double> top = skipping.activations(senses).back();
+    for (std::size_t neuron = 0; neuron < hidden.size(); ++neuron) CHECK(top[neuron] == doctest::Approx(hidden[neuron]).epsilon(1e-12));
+
+    // A lesson moves each weight by the rate times the error times how the action's value (in hundredths) moves with
+    // it, found here by nudging it: with no flat spot, exactly, the skip's share of the error included.
+    const double flat = FLAT_SPOT;
+    FLAT_SPOT = 0.0;
+    const int action = 3;
+    const double target = values[action] + 0.5, rate = 0.01;
+    const auto raw = [&](const Brain& brain) { return brain.values(senses)[action] * VALUE_SCALE; };
+    struct Spot { int layer, neuron, input; };
+    for (const Spot spot : {Spot{0, 5, 14}, Spot{1, 2, 9}, Spot{2, 30, 1}, Spot{1, 7, -1}}) {
+        CAPTURE(spot.layer);
+        CAPTURE(spot.input);
+        const auto weight = [&](Brain& brain) -> double& {
+            Layer& layer = brain.layers[static_cast<std::size_t>(spot.layer)];
+            return spot.input < 0 ? layer.biases[static_cast<std::size_t>(spot.neuron)] : layer.row(spot.neuron)[spot.input];
+        };
+        Brain up = skipping, down = skipping;
+        const double step = 1e-6;
+        weight(up) += step;
+        weight(down) -= step;
+        const double slope = (raw(up) - raw(down)) / (2 * step);
+        Brain taught = skipping;
+        taught.learn(senses, action, target, rate);
+        const double error = values[action] - target;
+        CHECK(weight(taught) - weight(skipping) == doctest::Approx(-rate * error * slope).epsilon(1e-5));
+        CHECK(slope != 0.0);
+    }
+    FLAT_SPOT = flat;
+
+    // One layer has nothing to skip: as plain, valuing and learning.
+    Brain one = Brain::random(rng, 1, 38), one_skipping = one;
+    one_skipping.skips = true;
+    CHECK(one.values(senses) == one_skipping.values(senses));
+    one.learn(senses, 2, 0.3, 0.05);
+    one_skipping.learn(senses, 2, 0.3, 0.05);
+    one.learn_traced(senses, 4, -0.2, 0.05, 0.9);
+    one_skipping.learn_traced(senses, 4, -0.2, 0.05, 0.9);
+    CHECK(one.layers == one_skipping.layers);
+
+    // Taught over and over, a deep brain with skips comes to value as taught, each way it learns.
+    Brain learner = Brain::random(rng, 4, 53);
+    learner.start_skipping();
+    for (int lesson = 0; lesson < 200; ++lesson) learner.learn(senses, 1, 0.8, 0.02);
+    CHECK(learner.values(senses)[1] == doctest::Approx(0.8).epsilon(0.02));
+    for (int lesson = 0; lesson < 200; ++lesson) learner.learn_traced(senses, 6, -0.5, 0.02, 0.0);
+    CHECK(learner.values(senses)[6] == doctest::Approx(-0.5).epsilon(0.05));
+    const std::vector<const Senses*> past = {&senses};
+    for (int lesson = 0; lesson < 5; ++lesson) learner.learn_memory(senses, past, 1, 0.8, 0.02);  // runs, and stays finite
+    for (const double value : learner.values(senses)) CHECK(std::isfinite(value));
+}
+
+TEST_CASE("skips are the mother's, flipped at the skip mutation, and gained or kept as they should start") {
+    PyRandom rng(12);
+    const double rule = BRAIN_SKIPS, flip = SKIP_MUTATION, start = SKIP_START;
+    Brain mother = Brain::random(rng, 2, 38), father = Brain::random(rng, 2, 38);
+    SKIP_MUTATION = 0.0;
+    CHECK_FALSE(Brain::inherit(mother, father, rng, 2, 38, 0.0).skips);
+    mother.skips = true;
+    CHECK(Brain::inherit(mother, father, rng, 2, 38, 0.0).skips);  // the mother's, not the father's
+    CHECK_FALSE(Brain::inherit(father, mother, rng, 2, 38, 0.0).skips);
+    // Its layers beyond its parents' start silent, so it begins as their brain with room to grow.
+    const Brain deeper = Brain::inherit(mother, father, rng, 4, 38, 0.0);
+    for (int index = 2; index < 4; ++index) {
+        for (const double weight : deeper.layers[static_cast<std::size_t>(index)].weights) CHECK(weight == 0.0);
+    }
+    // Every birth flipped: a plain mother's child gains skips, its layers after the first cut to SKIP_START.
+    SKIP_MUTATION = 1.0;
+    SKIP_START = 0.25;
+    mother.skips = false;
+    const Brain gained = Brain::inherit(mother, mother, rng, 2, 38, 0.0);
+    CHECK(gained.skips);
+    CHECK(gained.layers[1].weights[3] == doctest::Approx(0.25 * mother.layers[1].weights[3]));
+    CHECK(gained.layers[0].weights[3] == mother.layers[0].weights[3]);
+    // Skips off: no child has them.
+    BRAIN_SKIPS = 0.0;
+    CHECK_FALSE(Brain::inherit(mother, mother, rng, 2, 38, 0.0).skips);
+    BRAIN_SKIPS = rule, SKIP_MUTATION = flip, SKIP_START = start;
+    // The flag drawn last: without a flip, the weights are drawn as they would be with skips off.
+    SKIP_MUTATION = 0.0;
+    const Brain with = Brain::inherit(mother, father, 99ull, 3, 43, 0.05);
+    BRAIN_SKIPS = 0.0;
+    const Brain without = Brain::inherit(mother, father, 99ull, 3, 43, 0.05);
+    BRAIN_SKIPS = rule, SKIP_MUTATION = flip;
+    CHECK(with.layers == without.layers);
+    // Kept through a record, and resized with silent layers.
+    Brain saved = Brain::random(rng, 2, 38);
+    saved.start_skipping();
+    CHECK(Brain::from_record(nlohmann::json::parse(saved.to_record().dump())).skips);
+    CHECK_FALSE(Brain::from_record(nlohmann::json::parse(father.to_record().dump())).skips);
+    const Brain grown = saved.resized(3, 38);
+    CHECK(grown.skips);
+    for (const double weight : grown.layers[2].weights) CHECK(weight == 0.0);
+}
