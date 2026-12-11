@@ -420,4 +420,17 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
     CHECK(counted == living);
     CHECK(judged == 0);  // every self-foresight counted once more, as an infant or grown
     CHECK(world.minds_tally()[1].by.size() == world.childhood_tally()[1].by.size());
+    long long died = 0;
+    for (std::size_t species = 1; species < 4; ++species) {  // the childhood count keeps its own dead, as the minds count does
+        for (std::size_t intellect = 0; intellect <= TRAIT_MAX; ++intellect) {
+            const auto& grew = world.childhood_tally()[species].by[intellect];
+            CHECK(grew.died == world.minds_tally()[species].by[intellect].died);
+            CHECK(grew.died_infant <= grew.died);
+            died += grew.died;
+            CHECK(died >= 0);
+        }
+    }
+    for (const char* species : {"grazer", "omnivore", "predator"}) {
+        for (const Json& row : minds[species]["by_intellect"]) CHECK(row["childhood"]["died_infant"].get<double>() <= 1.0);
+    }
 }

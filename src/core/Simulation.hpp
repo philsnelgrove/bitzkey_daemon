@@ -2773,7 +2773,7 @@ public:
         struct ByIntellect {
             long long infant_judged = 0, infant_exact = 0, infant_repeated = 0;
             long long grown_judged = 0, grown_exact = 0, grown_repeated = 0;
-            long long died_infant = 0;
+            long long died = 0, died_infant = 0;  // all that died since the count began, and those still infants
         };
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };

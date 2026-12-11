@@ -7950,7 +7950,9 @@ void Simulation::record_death(Bitzkey& agent, std::string_view cause, int killer
         ++mind.died;
         mind.days += agent.age / DAY_LENGTH;
         mind.young += agent.children;
-        if (agent.infant()) ++childhood_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))].died_infant;
+        auto& grown_up = childhood_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+        ++grown_up.died;
+        if (agent.infant()) ++grown_up.died_infant;
         if (agent.brain && agent.brain->skips) {
             auto& skipping = skips_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
             ++skipping.died;

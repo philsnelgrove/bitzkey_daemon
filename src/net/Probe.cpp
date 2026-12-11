@@ -1500,13 +1500,13 @@ Json Probe::by_intellect(Simulation& world) const {
     };
     // Its childhood: how long the living's infancy lasts, in days; how many are infants now; the share of the dead that
     // died infants; and its own choice foreseen while an infant and once grown, against it being the same as before.
-    const auto childhood = [](long long alive, long long infants, double infancy, long long died, const Simulation::ChildhoodTally::ByIntellect& by) {
+    const auto childhood = [](long long alive, long long infants, double infancy, const Simulation::ChildhoodTally::ByIntellect& by) {
         const auto foresight = [](long long judged, long long exact, long long repeated) {
             const double j = static_cast<double>(judged);
             return Json{{"judged", judged}, {"exact", j > 0 ? exact / j : 0.0}, {"same_as_before", j > 0 ? repeated / j : 0.0}};
         };
         return Json{{"infancy_days", alive > 0 ? infancy / static_cast<double>(alive) / DAY_LENGTH : 0.0}, {"infants", infants},
-                    {"died_infant", died > 0 ? static_cast<double>(by.died_infant) / static_cast<double>(died) : 0.0},
+                    {"died_infant", by.died > 0 ? static_cast<double>(by.died_infant) / static_cast<double>(by.died) : 0.0},  // of its own count's dead
                     {"own_choice_infant", foresight(by.infant_judged, by.infant_exact, by.infant_repeated)},
                     {"own_choice_grown", foresight(by.grown_judged, by.grown_exact, by.grown_repeated)}};
     };
@@ -1538,7 +1538,7 @@ Json Probe::by_intellect(Simulation& world) const {
                             {"died", by.died}, {"died_mean_days", d > 0 ? by.days / d : 0.0}, {"died_mean_young", d > 0 ? by.young / d : 0.0},
                             {"own_choice", {{"judged", by.judged}, {"exact", j > 0 ? by.exact / j : 0.0}, {"same_as_before", j > 0 ? by.repeated / j : 0.0}}},
                             {"certainty", paired_json(by.certainty)},
-                            {"childhood", childhood(now.alive, now.infants, now.infancy, by.died, grew.by[static_cast<std::size_t>(intellect)])},
+                            {"childhood", childhood(now.alive, now.infants, now.infancy, grew.by[static_cast<std::size_t>(intellect)])},
                             {"skips", skips(now, by, skipped.by[static_cast<std::size_t>(intellect)])}});
         }
         result[std::string(species_name(species))] = {
