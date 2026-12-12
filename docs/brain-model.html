@@ -32,7 +32,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--body); line-
 header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
 h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.4rem); margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
 .sub { color: var(--muted); margin: 0; max-width: 62ch; }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.main { display: grid; gap: 16px; min-width: 0; }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
 .plate { position: relative; background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; min-width: 0; }
 #scene { display: block; width: 100%; height: min(62vh, 560px); min-height: 340px; cursor: grab; touch-action: none; }
@@ -77,14 +78,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
   </header>
 
   <div class="stage">
+    <div class="main">
     <div class="plate">
       <canvas id="scene" aria-label="3D model of a Bitzkey brain"></canvas>
       <div class="labels" id="labels"></div>
       <div class="hint">drag to turn · wheel or pinch to zoom · red in senses = mental map</div>
     </div>
-    <aside id="legend"></aside>
-  </div>
-
   <div class="dial">
     <div class="dial-row">
       <label for="intellect">Intellect <span id="iv">4</span></label>
@@ -100,8 +99,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
       <button id="reset" type="button">Genes 0</button>
     </div>
     <div class="readout" id="readout"></div>
-    <p class="note">Intellect's shape: one hidden layer per point of thinking intellect, at least one, up to four (MAX_DEPTH); each 38 neurons (BASE_WIDTH), plus 5 for each point beyond 4 (WIDTH_STEP), so 53 at 7. A predator's intellect counts twice (PREDATOR_INTELLIGENCE). The open ceiling: the depth gene adds or takes layers (1 to 16), the width gene 5 neurons a step (18 to 64); a child takes both genes from one parent, and 2% of births step one (BRAIN_GENE_MUTATION). Hunger follows the brain's actual size: its weights beyond intellect's shape, against the span from intellect 0's brain to 7's, times BRAIN_COST (half for a predator); a smaller brain saves. Skips (inherited from the mother, 2% of births flip them): each layer after the first adds its work to what it was given, h + tanh(Wh + b), drawn as the arcs beneath. Red marks what grew over the shape before. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
+    <p class="note">Intellect's shape: one hidden layer per point of thinking intellect, at least one, up to four (MAX_DEPTH); each 38 neurons (BASE_WIDTH), plus 5 for each point beyond 4 (WIDTH_STEP), so 53 at 7. A predator's intellect counts twice (PREDATOR_INTELLIGENCE). The open ceiling: the depth gene adds or takes layers (1 to 16), the width gene 5 neurons a step (18 to 64); a child takes both genes from one parent, and 2% of births step one (BRAIN_GENE_MUTATION). Hunger follows the brain's actual size: its neurons beyond intellect's shape, against the span from intellect 0's brain to 7's, times BRAIN_COST (half for a predator), growing in over infancy from none at birth; a smaller brain saves. Skips (inherited from the mother, 2% of births flip them): each layer after the first adds its work to what it was given, h + tanh(Wh + b), drawn as the arcs beneath. Red marks what grew over the shape before. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
   </div>
+    </div>
+    <aside id="legend"></aside>
+  </div>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -139,7 +142,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     { name: "SelfModel", range: "219–241", n: 23, color: "--memory" },
   ];
   const N_IN = 570, N_OUT = 242;
-  const MAX_DEPTH = 16, MIN_WIDTH = 18, MAX_WIDTH = 64, BRAIN_COST = 0.15, PREDATOR_BRAIN_COST = 0.5;
+  const MAX_DEPTH = 16, MIN_WIDTH = 18, MAX_WIDTH = 64, BRAIN_COST = 0.1, PREDATOR_BRAIN_COST = 0.5;
   const depthOf = i => Math.max(1, Math.min(4, i));
   const widthOf = i => 38 + 5 * Math.max(0, i - 4);
   const weights = (d, w) => N_IN * w + (d - 1) * w * w + w * N_OUT + d * w + N_OUT;
@@ -150,7 +153,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
   };
   const hungerOf = st => {  // as Bitzkey::derive: 1 + cost * (intellect / 7 + the genes' size cost)
     const { d, w, t } = shapeOf(st);
-    const extra = (weights(d, w) - weights(depthOf(t), widthOf(t))) / (weights(4, 53) - weights(1, 38));
+    const extra = (d * w - depthOf(t) * widthOf(t)) / (4 * 53 - 1 * 38);  // by neurons, not connections
     const cost = BRAIN_COST * (st.species === "predator" ? PREDATOR_BRAIN_COST : 1);
     return Math.max(0, 1 + cost * (st.intellect / 7 + extra));
   };
