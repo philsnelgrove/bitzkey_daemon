@@ -54,7 +54,11 @@ aside { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .dial { background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: grid; gap: 12px; }
 .dial-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .dial label { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
-#intellect { flex: 1 1 260px; accent-color: var(--grow); }
+#intellect, .gene input { flex: 1 1 200px; accent-color: var(--grow); }
+.gene { display: flex; flex: 1 1 280px; align-items: center; gap: 10px; font: 13px var(--mono); }
+.gene label { font-size: .95rem; white-space: nowrap; }
+select { font: 600 12px var(--mono); background: var(--plate); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; }
+.check { display: flex; align-items: center; gap: 6px; font: 13px var(--mono); }
 .pips { display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); padding: 0 2px; }
 .readout { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
 .readout b { font-weight: 600; color: var(--ink); }
@@ -69,7 +73,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
 <div class="wrap">
   <header>
     <h1>The Bitzkey brain</h1>
-    <p class="sub">One network per animal: 236 senses in, 147 values out. Inborn intellect decides what lies between: first more hidden layers, then wider ones.</p>
+    <p class="sub">One network per animal: 570 senses in, 242 values out. Inborn intellect gives what lies between (first more hidden layers, then wider ones), and two brain genes carry it further, as deep as 16 layers and from 18 to 64 neurons wide.</p>
   </header>
 
   <div class="stage">
@@ -86,38 +90,70 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
       <label for="intellect">Intellect <span id="iv">4</span></label>
       <input id="intellect" type="range" min="0" max="7" step="1" value="4">
       <button id="play" type="button">Grow 0 → 7</button>
+      <select id="species" aria-label="Species"><option value="grazer">grazer</option><option value="omnivore">omnivore</option><option value="predator">predator</option></select>
     </div>
     <div class="pips" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+    <div class="dial-row">
+      <div class="gene"><label for="dg">Depth gene <span id="dgv">0</span></label><input id="dg" type="range" min="-3" max="15" step="1" value="0"></div>
+      <div class="gene"><label for="wg">Width gene <span id="wgv">0</span></label><input id="wg" type="range" min="-7" max="5" step="1" value="0"></div>
+      <label class="check"><input id="skips" type="checkbox"> skips</label>
+      <button id="reset" type="button">Genes 0</button>
+    </div>
     <div class="readout" id="readout"></div>
-    <p class="note">Hidden layers: one per point of intellect, at least one, up to four (MAX_DEPTH). Each has 38 neurons (BASE_WIDTH), plus 5 more for each point beyond 4 (WIDTH_STEP), so 53 at intellect 7. Red marks what the current intellect adds over the one below it. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
+    <p class="note">Intellect's shape: one hidden layer per point of thinking intellect, at least one, up to four (MAX_DEPTH); each 38 neurons (BASE_WIDTH), plus 5 for each point beyond 4 (WIDTH_STEP), so 53 at 7. A predator's intellect counts twice (PREDATOR_INTELLIGENCE). The open ceiling: the depth gene adds or takes layers (1 to 16), the width gene 5 neurons a step (18 to 64); a child takes both genes from one parent, and 2% of births step one (BRAIN_GENE_MUTATION). Hunger follows the brain's actual size: its weights beyond intellect's shape, against the span from intellect 0's brain to 7's, times BRAIN_COST (half for a predator); a smaller brain saves. Skips (inherited from the mother, 2% of births flip them): each layer after the first adds its work to what it was given, h + tanh(Wh + b), drawn as the arcs beneath. Red marks what grew over the shape before. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  // From the code (Brain.hpp): senses and outputs, in index order.
+  // From the code (Brain.hpp, 3.284): senses and outputs, in index order.
   const INPUTS = [
-    { name: "WorldSenses", stereo: "input", range: "0–73", n: 74, color: "--sense", attrs: ["hunger, health, stamina", "hunters, prey, herd, calls heard"] },
-    { name: "MemoryReadBack", stereo: "input · short-term", range: "74–89", n: 16, color: "--memory", attrs: ["what it held last choice"] },
-    { name: "MentalMap", stereo: "input · long-term", range: "90–98", n: 9, color: "--grow", attrs: ["best food, worst danger, comfort", "remembered places, by season"] },
-    { name: "SurroundingsTraits", stereo: "input", range: "99–213", n: 115, color: "--sense", attrs: ["closeness of 21 things", "mind, body, climate genes"] },
-    { name: "HeardUtterance", stereo: "input", range: "214–228", n: 15, color: "--see", attrs: ["3 places × 5 sounds"] },
-    { name: "ImaginedAction", stereo: "input", range: "229–235", n: 7, color: "--act", attrs: ["7 bits: the act it pictures"] },
+    { name: "WorldSenses", range: "0–53", n: 54, color: "--sense" },
+    { name: "CallsHeard", range: "54–73", n: 20, color: "--see" },
+    { name: "MemoryReadBack", range: "74–89", n: 16, color: "--memory" },
+    { name: "MentalMap", range: "90–98", n: 9, color: "--grow" },
+    { name: "OthersAndGoods", range: "99–162", n: 64, color: "--sense" },
+    { name: "TemperamentAndGenes", range: "163–213", n: 51, color: "--hidden" },
+    { name: "VoicesAndPointing", range: "214–249", n: 36, color: "--see" },
+    { name: "GoalsAndPlans", range: "250–375", n: 126, color: "--act" },
+    { name: "MeaningsAndNames", range: "376–456", n: 81, color: "--sense" },
+    { name: "LaterWordsHeard", range: "457–471", n: 15, color: "--see" },
+    { name: "ImaginedAction", range: "472–478", n: 7, color: "--act" },
+    { name: "MessageUnits", range: "479–562", n: 84, color: "--see" },
+    { name: "SelfModel", range: "563–569", n: 7, color: "--memory" },
   ];
   const OUTPUTS = [
-    { name: "Actions", stereo: "output", range: "0–70", n: 71, color: "--act", attrs: ["value of each act"] },
-    { name: "Calls", stereo: "output", range: "71–77", n: 7, color: "--see", attrs: ["silence, alert, 5 sounds"] },
-    { name: "MemoryGates", stereo: "output · recurrent", range: "78–93", n: 16, color: "--memory", attrs: ["keep or overwrite"] },
-    { name: "MemoryValues", stereo: "output · recurrent", range: "94–109", n: 16, color: "--memory", attrs: ["what to write"] },
-    { name: "Foresight", stereo: "output", range: "110–113", n: 4, color: "--hidden", attrs: ["hunger, health, stamina, food"] },
-    { name: "LaterSounds", stereo: "output", range: "114–125", n: 12, color: "--see", attrs: ["2nd and 3rd place: stop or sound"] },
-    { name: "OutsideForesight", stereo: "output", range: "126–146", n: 21, color: "--hidden", attrs: ["21 things it expects to sense"] },
+    { name: "Actions", range: "0–74", n: 75, color: "--act" },
+    { name: "Calls", range: "75–81", n: 7, color: "--see" },
+    { name: "MemoryGates", range: "82–97", n: 16, color: "--memory" },
+    { name: "MemoryValues", range: "98–113", n: 16, color: "--memory" },
+    { name: "Foresight", range: "114–117", n: 4, color: "--hidden" },
+    { name: "LaterSounds", range: "118–129", n: 12, color: "--see" },
+    { name: "OutsideForesight", range: "130–150", n: 21, color: "--hidden" },
+    { name: "Wishes", range: "151–162", n: 12, color: "--act" },
+    { name: "PointingAndAttention", range: "163–187", n: 25, color: "--sense" },
+    { name: "LaterWords", range: "188–205", n: 18, color: "--see" },
+    { name: "MessageUnits", range: "206–215", n: 10, color: "--see" },
+    { name: "Volume", range: "216–218", n: 3, color: "--see" },
+    { name: "SelfModel", range: "219–241", n: 23, color: "--memory" },
   ];
-  const N_IN = 236, N_OUT = 147;
+  const N_IN = 570, N_OUT = 242;
+  const MAX_DEPTH = 16, MIN_WIDTH = 18, MAX_WIDTH = 64, BRAIN_COST = 0.15, PREDATOR_BRAIN_COST = 0.5;
   const depthOf = i => Math.max(1, Math.min(4, i));
   const widthOf = i => 38 + 5 * Math.max(0, i - 4);
-  const weightsOf = i => { const d = depthOf(i), w = widthOf(i); return N_IN * w + (d - 1) * w * w + w * N_OUT + d * w + N_OUT; };
+  const weights = (d, w) => N_IN * w + (d - 1) * w * w + w * N_OUT + d * w + N_OUT;
+  const thinking = st => st.species === "predator" ? Math.min(7, Math.floor(st.intellect * 2)) : st.intellect;
+  const shapeOf = st => {
+    const t = thinking(st);
+    return { d: Math.max(1, Math.min(MAX_DEPTH, depthOf(t) + st.dg)), w: Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, widthOf(t) + 5 * st.wg)), t };
+  };
+  const hungerOf = st => {  // as Bitzkey::derive: 1 + cost * (intellect / 7 + the genes' size cost)
+    const { d, w, t } = shapeOf(st);
+    const extra = (weights(d, w) - weights(depthOf(t), widthOf(t))) / (weights(4, 53) - weights(1, 38));
+    const cost = BRAIN_COST * (st.species === "predator" ? PREDATOR_BRAIN_COST : 1);
+    return Math.max(0, 1 + cost * (st.intellect / 7 + extra));
+  };
 
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -128,9 +164,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     el.innerHTML = `<div class="head"><div class="stereo">«${stereo}»</div><div class="name"><i class="swatch" style="background:var(${color})"></i>${name}</div></div><ul>${attrs.map(a => `<li>${a}</li>`).join("")}</ul>`;
     legend.appendChild(el); return el;
   };
-  box("Senses", "layer", "--sense", ["<span>236</span> inputs, 6 groups", "world · memory · map · surroundings · heard · imagined"]);
-  const hiddenBox = box("HiddenLayer[d]", "layer · grows", "--hidden", []);
-  box("Outputs", "layer", "--act", ["<span>147</span> outputs, 7 groups", "acts · calls · memory · foresight · sounds"]);
+  box("Senses", "layer", "--sense", ["<span>570</span> inputs, 13 groups", ...INPUTS.map(g => `${g.range} ${g.name}`)]);
+  const hiddenBox = box("HiddenLayer[d]", "layer · grows · genes", "--hidden", []);
+  box("Outputs", "layer", "--act", ["<span>242</span> outputs, 13 groups", ...OUTPUTS.map(g => `${g.range} ${g.name}`)]);
   box("Short-term memory", "recurrent loop", "--memory", ["<span>16</span> neurons carried choice to choice", "kept or overwritten by learnt gates", "gates read the top hidden layer"]);
   box("Long-term memory", "outside the network", "--grow", ["<span>weights</span>: all it has learnt, for life", "<span>mental map</span>: places it remembers", "fed back in as 9 senses (90–98)"]);
 
@@ -174,41 +210,44 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
   let built = null, labelsSpec = [], memLoop = null;
   const labelsEl = document.getElementById("labels");
 
-  function build(i, prev) {
+  function build(st, prev) {
     if (built) { root.remove(built); built.traverse(o => { if (o.geometry && o.geometry !== sphere) o.geometry.dispose(); }); }
     built = new THREE.Group(); root.add(built); labelsSpec = [];
-    const d = depthOf(i), w = widthOf(i), pd = prev == null ? d : depthOf(prev), pw = prev == null ? w : widthOf(prev);
-    const gap = 5.2, total = (d + 1) * gap, x0 = -total / 2;
+    const { d, w } = shapeOf(st), pd = prev ? prev.d : d, pw = prev ? prev.w : w;
+    const gap = d <= 5 ? 5.2 : Math.max(2.4, 31 / (d + 1)), total = (d + 1) * gap, x0 = -total / 2;
 
     const inSlab = slabFor(N_IN, COLS_IO), outSlab = slabFor(N_OUT, COLS_IO);
     const yIn = inSlab.h / 2, yOut = outSlab.h / 2;
     const inPts = placeGrid(built, N_IN, COLS_IO, groupColor(INPUTS), x0, yIn);
     frame(built, x0, inSlab.w, inSlab.h, yIn, "--sense");
-    labelsSpec.push({ p: new THREE.Vector3(x0, yIn + 0.9, 0), html: `«input» Senses<small>236</small>` });
+    labelsSpec.push({ p: new THREE.Vector3(x0, yIn + 0.9, 0), html: `«input» Senses<small>570</small>` });
 
     const hidCols = Math.ceil(Math.sqrt(w * 1.4));
     const hidSlab = slabFor(w, hidCols), yH = hidSlab.h / 2;
     const layers = [];
+    const labelEvery = d <= 6 ? 1 : Math.ceil(d / 5);
     for (let L = 0; L < d; L++) {
       const x = x0 + gap * (L + 1);
-      const newLayer = prev != null && L >= pd;
-      const pts = placeGrid(built, w, hidCols, k => (newLayer || (prev != null && k >= pw)) ? "--grow" : "--hidden", x, yH);
+      const newLayer = prev && L >= pd;
+      const pts = placeGrid(built, w, hidCols, k => (newLayer || (prev && k >= pw)) ? "--grow" : "--hidden", x, yH);
       frame(built, x, hidSlab.w, hidSlab.h, yH, newLayer ? "--grow" : "--hidden", newLayer ? 0.14 : 0.08);
-      labelsSpec.push({ p: new THREE.Vector3(x, yH + 0.9, 0), html: `«hidden» Layer ${L + 1}<small>${w} neurons · tanh</small>`, grown: newLayer || (prev != null && w > pw) });
+      if (L % labelEvery === 0 || L === d - 1) {
+        labelsSpec.push({ p: new THREE.Vector3(x, yH + 0.9, 0), html: `«hidden» Layer ${L + 1}<small>${w} neurons · tanh${st.skips && L > 0 ? " + skip" : ""}</small>`, grown: newLayer || (prev && w > pw) });
+      }
       layers.push(pts);
     }
     const xo = x0 + gap * (d + 1);
     const outPts = placeGrid(built, N_OUT, COLS_IO, groupColor(OUTPUTS), xo, yOut);
     frame(built, xo, outSlab.w, outSlab.h, yOut, "--act");
-    labelsSpec.push({ p: new THREE.Vector3(xo, yOut + 0.9, 0), html: `«output» Values<small>147</small>` });
+    labelsSpec.push({ p: new THREE.Vector3(xo, yOut + 0.9, 0), html: `«output» Values<small>242</small>` });
 
     // Connections: a light sample of the full wiring between neighbouring layers.
     const chain = [inPts, ...layers, outPts];
     const pos = [];
-    const rnd = mulberry(7 + i);
+    const rnd = mulberry(7 + d * 97 + w);
+    const count = d > 8 ? 140 : 260;
     for (let L = 0; L + 1 < chain.length; L++) {
       const a = chain[L], b = chain[L + 1];
-      const count = 260;
       for (let k = 0; k < count; k++) {
         const p = a[Math.floor(rnd() * a.length)], q = b[Math.floor(rnd() * b.length)];
         pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
@@ -217,8 +256,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     built.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: col("--line"), transparent: true, opacity: 0.18 })));
 
-    // Memory loop: from the memory value outputs (94–109) back over the top to the memory senses (74–89).
-    const outMem = outPts[100], inMem = inPts[81];
+    // Skips: each layer after the first adds its work to what it was given, so its input runs on round it, below.
+    if (st.skips) {
+      const yLow = yH - hidSlab.h - 0.4;
+      for (let L = 1; L < d; L++) {
+        const xa = x0 + gap * L, xb = x0 + gap * (L + 1);
+        const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(xa, yLow, 0), new THREE.Vector3((xa + xb) / 2, yLow - Math.min(2.2, gap * 0.45), 0), new THREE.Vector3(xb, yLow, 0));
+        built.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.07, 6, false), new THREE.MeshLambertMaterial({ color: col("--see") })));
+        if (L === 1) labelsSpec.push({ p: curve.getPoint(0.5).add(new THREE.Vector3(0, -0.4, 0)), html: `«skip» h + tanh(Wh + b)<small>each layer after the first</small>` });
+      }
+    }
+
+    // Memory loop: from the memory value outputs (98–113) back over the top to the memory senses (74–89).
+    const outMem = outPts[105], inMem = inPts[81];
     const top = Math.max(yIn, yOut, yH) + 3.2;
     const curve = new THREE.CubicBezierCurve3(outMem, new THREE.Vector3(xo + 2, top + 2, 0), new THREE.Vector3(x0 - 2, top + 2, 0), inMem);
     built.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.06, 6, false), new THREE.MeshLambertMaterial({ color: col("--memory") })));
@@ -228,13 +278,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     labelsSpec.push({ p: curve.getPoint(0.5).add(new THREE.Vector3(0, 0.3, 0)), html: `«short-term» memory loop<small>16 neurons, next choice</small>` });
 
     // Readout and legend.
-    const wts = weightsOf(i), pwts = prev == null ? null : weightsOf(prev);
+    const wts = weights(d, w), pwts = prev ? weights(pd, pw) : null;
     document.getElementById("readout").innerHTML =
       `<span>hidden layers <b>${d}</b></span><span>neurons per layer <b>${w}</b></span><span>hidden neurons <b>${d * w}</b></span>` +
-      `<span>weights and biases <b>${wts.toLocaleString("en")}</b>${pwts != null && wts !== pwts ? ` <span class="delta">(${wts > pwts ? "+" : ""}${(wts - pwts).toLocaleString("en")})</span>` : ""}</span>`;
+      `<span>weights and biases <b>${wts.toLocaleString("en")}</b>${pwts != null && wts !== pwts ? ` <span class="delta">(${wts > pwts ? "+" : ""}${(wts - pwts).toLocaleString("en")})</span>` : ""}</span>` +
+      `<span>hunger <b>×${hungerOf(st).toFixed(3)}</b></span>`;
     hiddenBox.querySelector("ul")?.remove();
     const ul = document.createElement("ul");
-    ul.innerHTML = `<li>depth = clamp(intellect, 1, 4) → <span>${d}</span></li><li>width = 38 + 5·max(0, intellect − 4) → <span>${w}</span></li><li>activation: tanh</li>`;
+    const t = shapeOf(st).t;
+    ul.innerHTML = `<li>thinking intellect → <span>${t}</span></li>` +
+      `<li>depth = clamp(min(4, max(1, t)) + depth gene, 1, 16) → <span>${d}</span></li>` +
+      `<li>width = clamp(38 + 5·max(0, t − 4) + 5·width gene, 18, 64) → <span>${w}</span></li>` +
+      `<li>activation: tanh${st.skips ? " · skips: h + tanh(Wh + b)" : ""}</li>`;
     hiddenBox.appendChild(ul);
 
     const span = total + 6;
@@ -284,19 +339,38 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
   }
 
   const slider = document.getElementById("intellect"), iv = document.getElementById("iv");
-  let current = 4;
-  function setIntellect(i) { const prev = current; current = i; iv.textContent = i; slider.value = i; build(i, i > prev ? prev : null); }
-  slider.addEventListener("input", () => setIntellect(+slider.value));
+  const dg = document.getElementById("dg"), wg = document.getElementById("wg"), skips = document.getElementById("skips"), species = document.getElementById("species");
+  const state = { intellect: 4, species: "grazer", dg: 0, wg: 0, skips: false };
+  function update(change) {
+    const prev = shapeOf(state);
+    Object.assign(state, change);
+    iv.textContent = state.intellect; slider.value = state.intellect;
+    document.getElementById("dgv").textContent = (state.dg > 0 ? "+" : "") + state.dg; dg.value = state.dg;
+    document.getElementById("wgv").textContent = (state.wg > 0 ? "+" : "") + state.wg; wg.value = state.wg;
+    skips.checked = state.skips; species.value = state.species;
+    const now = shapeOf(state);
+    build(state, now.d > prev.d || now.w > prev.w ? prev : null);
+  }
+  slider.addEventListener("input", () => update({ intellect: +slider.value }));
+  dg.addEventListener("input", () => update({ dg: +dg.value }));
+  wg.addEventListener("input", () => update({ wg: +wg.value }));
+  skips.addEventListener("change", () => update({ skips: skips.checked }));
+  species.addEventListener("change", () => update({ species: species.value }));
+  document.getElementById("reset").addEventListener("click", () => update({ dg: 0, wg: 0 }));
   let playing = null;
   document.getElementById("play").addEventListener("click", () => {
     if (playing) { clearInterval(playing); playing = null; return; }
-    current = 0; build(0, null); iv.textContent = 0; slider.value = 0; let i = 0;
-    playing = setInterval(() => { i++; if (i > 7) { clearInterval(playing); playing = null; return; } setIntellect(i); }, 1300);
+    update({ intellect: 0 }); let i = 0;
+    playing = setInterval(() => { i++; if (i > 7) { clearInterval(playing); playing = null; return; } update({ intellect: i }); }, 1300);
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { for (const k in mats) delete mats[k]; build(current, null); });
-  new MutationObserver(() => { for (const k in mats) delete mats[k]; build(current, null); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { for (const k in mats) delete mats[k]; build(state, null); });
+  new MutationObserver(() => { for (const k in mats) delete mats[k]; build(state, null); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  build(4, null); resize(); dist = targetDist; render();
+  // A starting shape from the link, e.g. #i=7&dg=12&wg=2&skips=1&species=predator.
+  const h = new URLSearchParams(location.hash.slice(1)), num = (k, lo, hi, d) => h.has(k) ? Math.max(lo, Math.min(hi, Math.round(+h.get(k)) || 0)) : d;
+  Object.assign(state, { intellect: num("i", 0, 7, 4), dg: num("dg", -3, 15, 0), wg: num("wg", -7, 5, 0), skips: h.get("skips") === "1",
+                         species: ["grazer", "omnivore", "predator"].includes(h.get("species")) ? h.get("species") : "grazer" });
+  update({}); resize(); dist = targetDist; render();
 })();
 </script>
 

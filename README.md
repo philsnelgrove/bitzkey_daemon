@@ -2,11 +2,13 @@
 
 The Bitzkey project was started years ago, to teach my best friend programming. He wanted to learn about Python and AI, so it seemed like a natural project. Since then, my friend has passed away. So I finished this to honour him. I open-sourced it for the same reason. So, Sam Bunn, wherever you are, may you live on through Bitzkeys!
 
-Bitzkeys is finally coming around to its original intent.  Everything this far has been building up to the capability of an emergent social structure, including communication.  Every trial they face is a reason to talk about it, or a reason to make friends, or enemies.  It is my personal goal to (through the manager) learn of the first instance of merchant hawking, in whatever language they've made up.
+Bitzkeys is finally coming around to its original intent.  Everything this far has been building up to the capability of an emergent social structure, including communication.  Every trial they face is a reason to talk about it, or a reason to make friends, or enemies.  It is my personal goal to (through the manager) learn of the first instance of merchant hawking, in whatever language they've made up. (EDIT: merchant hawking milestone achieved)
 
 Bitzkeys is now multilingual.  The choice of languages was somewhat arbitrary since I speak none of them (well, a little French...).  If you'd like me to add a language, please leave a comment to that effect.
 
 Also, the desktop and daemon version of Bitzkey is now distributable, cross platform.  So if you happen to have extra computers just lying around, you can run them as Bitzkey workers and explore even larger worlds!
+
+The Bitzkey model has gone through many changes, and is now what one might call 'rather advanced'.  We've added evolving brains that can achieve up to 5 times their previous complexity, and some interesting neural fixings that now allow for a form of self-awareness, within the scope of the sim.  Whether or not it occurs, is a matter of time.
 
 This is the large-scale Linux service: the C++ simulation running around the clock on a server, shown to everyone as a web page. For reading the code and researching how Bitzkeys work, see the [Python version](https://github.com/philsnelgrove/bitzkey), the code research option; to run worlds on your own Windows computer, the [desktop app](https://github.com/philsnelgrove/bitzkey_cpp), the local option.
 
@@ -16,7 +18,7 @@ Download the package from the [latest release](https://github.com/philsnelgrove/
 
 [![A 3D model of the Bitzkey brain](docs/brain-model.png)](docs/brain-model.html)
 
-Each Bitzkey thinks with one neural network: 236 senses in, 147 values out. Inborn intellect decides what lies between: more hidden layers up to an intellect of 4, then wider ones. Short-term memory is a loop of 16 neurons carried from one choice to the next; long-term memory is the learnt weights and a mental map of remembered places. Download [docs/brain-model.html](docs/brain-model.html) and open it in a browser to turn the model and grow it from intellect 0 to 7.
+Each Bitzkey thinks with one neural network: 570 senses in, 242 values out. Inborn intellect gives what lies between (more hidden layers up to an intellect of 4, then wider ones), and two inherited brain genes carry it further, from 1 to 16 layers and 18 to 64 neurons a layer, its hunger growing with its size. A brain may also have skips, each layer after the first adding its work to what it was given. Short-term memory is a loop of 16 neurons carried from one choice to the next; long-term memory is the learnt weights and a mental map of remembered places. Download [docs/brain-model.html](docs/brain-model.html) and open it in a browser to turn the model, grow it from intellect 0 to 7, and move its genes.
 
 Bitzkey runs here as a service on Ubuntu Linux. It is the simulation from the C++ Bitzkey (`bitzkey-cpp`), and its interface is a web page at **http://<server>:49152/**.
 
