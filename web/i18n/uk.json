@@ -2535,5 +2535,9 @@
 "Focus": "Фокус",
 "how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "наскільки тьмяніше тварина відчуває види речей довкола, на які не звернула фокус (небезпека, їжа, товариство, речі), її фокус обирає її мозок, як і її дії; 0 бачить усе однаково, і фокус не обирається",
 "SHOW": "ПОКАЗАТИ",
-"Hide or show this species on the graph.": "Приховує або показує цей вид на графіку."
+"Hide or show this species on the graph.": "Приховує або показує цей вид на графіку.",
+"Gear sense": "Чуття спорядження",
+"the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "тест сирого спорядження: 0 заздрість (його майно порівнюється за нього з найкращим, яке він бачить); 1 сире (без заздрості; власне спорядження й сусідове відчуваються як є, будь-яке порівняння — справа його мозку); 2 жодне",
+"Brain layer cost": "Вартість шару мозку",
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "частка його нейронів, яку кожен шар після першого коштує в голоді; ширина мозку — повністю"
 }

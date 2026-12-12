@@ -2535,5 +2535,9 @@
 "Focus": "Foco",
 "how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "quão mais fraco um animal percebe os tipos de coisas ao seu redor para os quais não voltou seu foco (perigo, comida, companhia, objetos), seu foco escolhido por seu cérebro como suas ações; 0 vê tudo igual, e nenhum foco é escolhido",
 "SHOW": "MOSTRAR",
-"Hide or show this species on the graph.": "Oculta ou mostra esta espécie no gráfico."
+"Hide or show this species on the graph.": "Oculta ou mostra esta espécie no gráfico.",
+"Gear sense": "Sentido do equipamento",
+"the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "o teste do equipamento bruto: 0 inveja (os seus pertences comparados por ele com os melhores que vê); 1 bruto (sem inveja; o seu equipamento e o de um vizinho sentidos tal como são, qualquer comparação cabe ao seu cérebro); 2 nenhum",
+"Brain layer cost": "Custo de camada cerebral",
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "a parte dos seus neurónios que cada camada após a primeira custa em fome; a largura de um cérebro, por inteiro"
 }

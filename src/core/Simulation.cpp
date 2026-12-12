@@ -373,15 +373,16 @@ int Simulation::inborn_intellect(const Bitzkey& agent) {
 }
 
 double brain_size_cost(Dna dna) {
-    // The neurons a brain of this shape holds (as a real brain's upkeep goes by its neurons, not its connections),
-    // measured in the span from intellect 0's brain to intellect 7's.
-    const auto weights = [](int depth, int width) { return static_cast<double>(depth * width); };
+    // The neurons a brain of this shape holds (as a real brain's upkeep goes by its neurons, not its connections), each
+    // layer past the first counted at BRAIN_LAYER_COST of its neurons, measured in the neurons from intellect 0's brain to
+    // intellect 7's.
+    const auto weights = [](int depth, int width) { return width * (1 + BRAIN_LAYER_COST * (depth - 1)); };
     const auto [depth, width] = brain_shape(dna);
     Dna plain = dna;
     plain.depth_gene = plain.width_gene = 0;
     const auto [plain_depth, plain_width] = brain_shape(plain);
     return (weights(depth, width) - weights(plain_depth, plain_width)) /
-           (weights(MAX_DEPTH, MAX_WIDTH) - weights(depth_for(0), width_for(0)));
+           static_cast<double>(MAX_DEPTH * MAX_WIDTH - depth_for(0) * width_for(0));
 }
 
 std::pair<int, int> brain_shape(Dna dna) {
@@ -5401,7 +5402,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             for (Bitzkey* other : neighbors) {
                 if (other == &agent || !other->alive() || other->species == Species::Plant || other->infant()) continue;
                 if (taker && !s.claim_from && !fight_of(other->identifier)) {
-                    if (const int claim = better_possession(agent, *other); claim >= 0) {
+                    if (const int claim = GEAR_SENSE == 1 ? best_possession(*other) : better_possession(agent, *other); claim >= 0) {
                         s.claim_from = other;
                         s.claim = claim;
                     }
@@ -5416,6 +5417,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         }
     }
     available[Demand] = available[Steal] = s.claim_from != nullptr;
+    if (s.claim_from && surveyed) count_gear(agent, *s.claim_from, -1);
     available[Give] = s.gift_to != nullptr;
     {  // an offer: the deal that seems to gain it most, giving what it seems to miss least, to one that would gain by it
         double best = 0.0;
@@ -5445,7 +5447,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         }
     }
     available[Offer] = s.trade_with != nullptr;
-    if (envy_of(agent) > 0) {  // the best possessions it sees, beside its own
+    if (GEAR_SENSE == 0 && envy_of(agent) > 0) {  // the best possessions it sees, beside its own (none sensed or felt in the raw gear test)
         const double mine = possessions(agent, agent);  // each weighed by its own desires
         for (Bitzkey* other : around(agent, sight)) {
             if (other != &agent && other->alive() && other->species != Species::Plant) s.envy = std::max(s.envy, possessions(*other, agent) - mine);
@@ -6056,6 +6058,15 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     senses[SenseAgency] = AGENCY > 0 ? agent.agency : 0.0;
     senses[SenseSurprised] = agent.surprised_u;
     senses[SenseUnsure] = agent.unsure;
+    if (GEAR_SENSE == 1) {  // the raw gear: the bare facts, its own and the claimed-from's, never weighed against each other
+        senses[SenseMyWeapon] = value_of(agent, WeaponPossession) / 2.0;
+        senses[SenseMyArmour] = value_of(agent, ArmourPossession);
+        if (s.claim_from) {
+            senses[SenseTheirWeapon] = value_of(*s.claim_from, WeaponPossession) / 2.0;
+            senses[SenseTheirArmour] = value_of(*s.claim_from, ArmourPossession);
+            senses[SenseTheirHide] = s.claim_from->hide / 3.0;
+        }
+    }
     if (agent.schema_turn == turn_ - 1) {
         for (int kind = 0; kind < FOCUS_KINDS; ++kind) senses[SenseSchema + kind] = agent.schema[static_cast<std::size_t>(kind)];
     }
@@ -7401,6 +7412,25 @@ int Simulation::value_of(const Bitzkey& agent, int possession) {
     return agent.armour ? 1 : 0;
 }
 
+int Simulation::best_possession(const Bitzkey& owner) {
+    int best = -1, most = 0;
+    for (const int possession : {static_cast<int>(HidePossession), static_cast<int>(WeaponPossession), static_cast<int>(ArmourPossession),
+                                 static_cast<int>(BowPossession), WagonGood}) {
+        if (const int worth = value_of(owner, possession); worth > most) {
+            most = worth;
+            best = possession;
+        }
+    }
+    return best;
+}
+
+void Simulation::count_gear(const Bitzkey& agent, const Bitzkey& other, int deed) {
+    GearTally& tally = gear_tally_[static_cast<std::size_t>(agent.species)];
+    const auto standing = static_cast<std::size_t>(weapon_standing(agent, other));
+    std::lock_guard lock(*gear_writing_);
+    (deed < 0 ? tally.might : deed == Demand ? tally.demanded : tally.stole)[standing] += 1;
+}
+
 int Simulation::better_possession(const Bitzkey& taker, const Bitzkey& owner) {
     int best = -1, most = 0;
     for (const int possession : {static_cast<int>(HidePossession), static_cast<int>(WeaponPossession), static_cast<int>(ArmourPossession),
@@ -8670,9 +8700,11 @@ void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
             skin(agent, *s.dressable);
             break;
         case Demand:
+            count_gear(agent, *s.claim_from, Demand);
             demand(agent, *s.claim_from, s.claim);
             break;
         case Steal:
+            count_gear(agent, *s.claim_from, Steal);
             steal(agent, *s.claim_from, s.claim);
             break;
         case Give:

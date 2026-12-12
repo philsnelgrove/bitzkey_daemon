@@ -1468,6 +1468,80 @@ Json Probe::self_model(Simulation& world) const {
     return result;
 }
 
+Json Probe::gear_compare(Simulation& world) const {
+    // Of up to GEAR_SAMPLE living animals of each kind, each with senses of its last choice: its brain asked again with its
+    // own weapon and the claimed-from's set to each of none, a weapon and a stone axe (0, a half, 1), all else as it sensed.
+    // A brain that only learnt "a rich one is worth robbing" moves alike for every step of theirs; one that compares moves
+    // most as theirs passes its own. comparison: the mean change at the steps that pass its own, less the mean at those
+    // that do not, for Steal and for Demand. envy_slope: Steal with envy sensed 1 against 0, the control's own measure.
+    constexpr int GEAR_SAMPLE = 200;
+    constexpr std::array<double, 3> LEVELS = {0.0, 0.5, 1.0};
+    const auto comparison = [](const std::array<std::array<double, 3>, 3>& g) {  // g[mine][theirs]
+        const double passing = ((g[0][1] - g[0][0]) + (g[1][2] - g[1][1])) / 2;
+        const double not_passing = ((g[1][1] - g[1][0]) + (g[2][1] - g[2][0]) + (g[2][2] - g[2][1])) / 3;
+        return passing - not_passing;
+    };
+    Json result = {{"turn", world.turn()}, {"gear_sense", GEAR_SENSE},
+                   {"gear_sense_means", GEAR_SENSE == 0 ? "envy" : GEAR_SENSE == 1 ? "raw" : "neither"}};
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        std::vector<Bitzkey*> sample;
+        for (const auto& one : world.agents()) {
+            if (one->alive() && one->species == species && one->has_last_senses) sample.push_back(one.get());
+        }
+        const std::size_t step = std::max<std::size_t>(1, sample.size() / GEAR_SAMPLE);
+        std::array<std::array<double, 3>, 3> steal{}, demand{};
+        std::array<double, TRAIT_MAX + 1> by_wits{};
+        std::array<long long, TRAIT_MAX + 1> wits_n{};
+        double envy_slope = 0.0;
+        long long asked = 0;
+        for (std::size_t at = 0; at < sample.size(); at += step) {
+            Bitzkey& agent = *sample[at];
+            world.sync_brain(agent);
+            std::array<std::array<double, 3>, 3> mine_steal{};
+            for (int m = 0; m < 3; ++m) {
+                for (int t = 0; t < 3; ++t) {
+                    Senses senses = agent.last_senses;
+                    senses[SenseMyWeapon] = LEVELS[static_cast<std::size_t>(m)];
+                    senses[SenseTheirWeapon] = LEVELS[static_cast<std::size_t>(t)];
+                    const Values values = agent.brain->values(senses);
+                    mine_steal[static_cast<std::size_t>(m)][static_cast<std::size_t>(t)] = values[Steal];
+                    steal[static_cast<std::size_t>(m)][static_cast<std::size_t>(t)] += values[Steal];
+                    demand[static_cast<std::size_t>(m)][static_cast<std::size_t>(t)] += values[Demand];
+                }
+            }
+            Senses envied = agent.last_senses, calm = agent.last_senses;
+            envied[SenseEnvy] = 1.0;
+            calm[SenseEnvy] = 0.0;
+            envy_slope += agent.brain->values(envied)[Steal] - agent.brain->values(calm)[Steal];
+            const int wits = std::clamp(static_cast<int>(agent.inborn[Intellect]), 0, TRAIT_MAX);
+            by_wits[static_cast<std::size_t>(wits)] += comparison(mine_steal);
+            wits_n[static_cast<std::size_t>(wits)] += 1;
+            ++asked;
+        }
+        const double n = static_cast<double>(std::max<long long>(1, asked));
+        for (auto& row : steal) for (double& v : row) v /= n;
+        for (auto& row : demand) for (double& v : row) v /= n;
+        Json wits_rows = Json::array();
+        for (int wits = 0; wits <= TRAIT_MAX; ++wits) {
+            const auto w = static_cast<std::size_t>(wits);
+            if (wits_n[w]) wits_rows.push_back({{"intellect", wits}, {"asked", wits_n[w]}, {"comparison_steal", by_wits[w] / static_cast<double>(wits_n[w])}});
+        }
+        const Simulation::GearTally& tally = world.gear_tally()[static_cast<std::size_t>(species)];
+        Json rates = Json::array();
+        for (std::size_t k = 0; k < 3; ++k) {
+            const double might = static_cast<double>(std::max<long long>(1, tally.might[k]));
+            rates.push_back({{"theirs", k == 0 ? "worse" : k == 1 ? "alike" : "better"}, {"might", tally.might[k]},
+                             {"demanded", tally.demanded[k]}, {"stole", tally.stole[k]},
+                             {"demand_rate", static_cast<double>(tally.demanded[k]) / might}, {"steal_rate", static_cast<double>(tally.stole[k]) / might}});
+        }
+        result[std::string(species_name(species))] = {
+            {"asked", asked}, {"steal_grid", steal}, {"demand_grid", demand}, {"comparison_steal", comparison(steal)},
+            {"comparison_demand", comparison(demand)}, {"envy_slope", envy_slope / n}, {"by_intellect", std::move(wits_rows)},
+            {"by_weapon_standing", std::move(rates)}};
+    }
+    return result;
+}
+
 Json Probe::by_intellect(Simulation& world) const {
     // Minds by their size: of each inborn intellect, which sets the brain's layers and width and what it costs in hunger,
     // the living (how many, their brain, how old, how many young so far), the dead (days lived, young had in all), and the
@@ -4420,6 +4494,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_model(world); }));
+    }));
+    server.Get(prefix + "/gear_compare", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return gear_compare(world); }));
     }));
     server.Get(prefix + "/intellect", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return by_intellect(world); }));

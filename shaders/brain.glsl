@@ -10,7 +10,7 @@
 // Stored input by input, neighbouring threads, each a neuron, read neighbouring weights.
 // Its eligibility traces sit in a second buffer laid out the same way.
 
-const uint INPUTS = 570u;
+const uint INPUTS = 575u;
 const uint MAX_HIDDEN = 64u;  // BRAIN_MAX_WIDTH
 const uint ACTIONS = 242u;  // OUTPUT_COUNT: the actions, then silence and the calls, then the memory's gates and values, then foresight, then a call's later sounds, then foresight of the outside, then the wishes, then pointing, then attention, then pointing at one animal, then at itself, then a second word's sounds, then a message's units, then its volume, then the self-model
 const uint MEMORY_NEURONS = 16u;

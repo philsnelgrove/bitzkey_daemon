@@ -2535,5 +2535,9 @@
 "Focus": "ध्यान-केंद्र",
 "how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "एक प्राणी अपने आसपास की उन चीज़ों के प्रकारों को कितना धुंधला महसूस करता है जिन पर उसने ध्यान नहीं दिया (ख़तरा, भोजन, साथ, वस्तुएँ), उसका ध्यान-केंद्र उसके मस्तिष्क द्वारा उसके कर्मों की तरह चुना जाता है; 0 सब एक समान देखता है, और कोई ध्यान-केंद्र नहीं चुना जाता",
 "SHOW": "दिखाएँ",
-"Hide or show this species on the graph.": "ग्राफ़ पर इस प्रजाति को छिपाता या दिखाता है।"
+"Hide or show this species on the graph.": "ग्राफ़ पर इस प्रजाति को छिपाता या दिखाता है।",
+"Gear sense": "उपकरण बोध",
+"the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "कच्चे उपकरण की परीक्षा: 0 ईर्ष्या (उसकी संपत्ति की तुलना उसके लिए सबसे अच्छी दिखी चीज़ों से की जाती है); 1 कच्चा (कोई ईर्ष्या नहीं; उसका अपना और पड़ोसी का उपकरण जैसा है वैसा महसूस होता है, कोई भी तुलना उसके मस्तिष्क की अपनी); 2 कोई नहीं",
+"Brain layer cost": "मस्तिष्क परत की लागत",
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "पहली के बाद हर परत अपने न्यूरॉनों का कितना हिस्सा भूख में खर्च करती है; मस्तिष्क की चौड़ाई पूरी"
 }

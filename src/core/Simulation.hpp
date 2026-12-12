@@ -1125,6 +1125,7 @@ inline int PREDATOR_SIGHT = 3;  // predators see prey this many cells further th
 inline int HUNT_STEPS = 1;      // and chase it this many more steps a turn
 inline double PRIMAL_FEAR = 1.0;
 inline double PREDATOR_INTELLIGENCE = 2.0;  // a predator's intellect counts this many times over in all it does, up to the full range
+inline double BRAIN_LAYER_COST = 0.25;  // the share of its neurons a layer its genes add costs, the first layer in full
 inline double BRAIN_COST = 0.1;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
 inline double PREDATOR_BRAIN_COST = 0.5;  // the share of that brain cost a predator pays: meat affords a big brain
 // Life history (evolving brains, step 2): a bigger inborn brain buys a longer, more teachable childhood and pays for it
@@ -1386,6 +1387,12 @@ inline double PREDATOR_COOKED_FRUIT = 0.5;
 inline double SKINNING_JOY = 1.0, HIDE_WARMTH = 1.0, HIDE_ARMOUR_SHARE = 0.5;
 inline double WARRIOR_GARB = 0.5, PRESTIGE_GARB = 1.0, GARB_REGARD = 0.05, LIE_DISREGARD = 1.0;
 inline double ENVY_LEVEL = 0.75, ENVY_UNEASE = 0.5, ENVY_JOY = 1.0;
+// The raw gear test (see /probe/gear_compare): 0 envy, as ever, the comparison of its possessions with the best it sees
+// made for it, sensed (SenseEnvy) and felt (ENVY_UNEASE), and one to claim from only with something better; 1 raw, no
+// envy sensed or felt, one beside it with anything to claim from, and the bare facts sensed, its own weapon and armour
+// and the claimed-from's weapon, armour and hide, any comparing left to its brain; 2 neither, no envy and no facts, the
+// control.
+inline int GEAR_SENSE = 0;
 // Foes, victory, cowardice, gifts and theft. A foe is one regarded at or below minus FOE_LEVEL times (0.5 + half its
 // empathy and sociability together), so the kind and sociable are slower to call any a foe; a foe counts as a rival.
 // A victory seen (a kill, or a fight over a possession won) moves regard for the winner by VICTORY_REGARD: up for a
@@ -2736,6 +2743,12 @@ public:
         double x = 0.0, y = 0.0, xx = 0.0, yy = 0.0, xy = 0.0;
         void add(double a, double b) { ++n; x += a; y += b; xx += a * a; yy += b * b; xy += a * b; }
     };
+    // The raw gear test (see GEAR_SENSE): of those with one beside it to claim from, by the claimed-from's weapon against
+    // its own (0 worse, 1 alike, 2 better, on the game's own scale): how many turns it might, and how often it demanded and
+    // stole. Counted since load.
+    struct GearTally {
+        std::array<long long, 3> might{}, demanded{}, stole{};
+    };
     struct SelfTally {
         // Agency: of its own state's foresight, how much nearer what came its foresight of the choice it made was than
         // of another option it pictured (other), and than with nothing pictured (plain). Above 0: it knows what its
@@ -2804,6 +2817,13 @@ public:
     const std::array<SkipsTally, 4>& skips_tally() const { return skips_tally_; }
     const std::array<MindsTally, 4>& minds_tally() const { return minds_tally_; }
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
+    const std::array<GearTally, 4>& gear_tally() const { return gear_tally_; }
+    // Where the claimed-from's weapon stands against its own, on the game's own scale: 0 worse, 1 alike, 2 better.
+    static int weapon_standing(const Bitzkey& agent, const Bitzkey& other) {
+        const int mine = value_of(agent, WeaponPossession), theirs = value_of(other, WeaponPossession);
+        return theirs < mine ? 0 : theirs == mine ? 1 : 2;
+    }
+    void count_gear(const Bitzkey& agent, const Bitzkey& other, int deed);  // deed: -1 might, else Demand or Steal
     const std::array<UnsureTally, 4>& unsure_tally() const { return unsure_tally_; }
     static int held_first_sound(const Bitzkey& caller);  // the first sound (0..4) of its held call, or -1
     // An offer made, accepted or not, for the probe: the last GIFT_LOG of them, oldest first, not saved.
@@ -3448,6 +3468,7 @@ public:
     void settle_fights();  // after the turn: new fights begun, and those won, fled or ended, settled  // takes the better of a fresh body's hide and the one it wore
     static int hide_from(const Bitzkey& corpse) { return std::max(static_cast<int>(corpse.species), corpse.hide); }
     static double garb_of(int hide) { return hide == static_cast<int>(Species::Predator) ? PRESTIGE_GARB : hide == static_cast<int>(Species::Omnivore) ? WARRIOR_GARB : 0.0; }
+    static int best_possession(const Bitzkey& owner);  // its most worth having, on the game's own scale, or -1 none
     static double possessions(const Bitzkey& agent);  // its possessions, for envy: its hide, tool and armour
     static double possessions(const Bitzkey& agent, const Bitzkey& judge);  // as the judge, by its desires, weighs them
     void gear_seen(const Bitzkey& user, int kind);  // those who see gear of that kind pay off desire it the more
@@ -3639,6 +3660,8 @@ private:
     std::array<WishWordTally, 4> wish_word_tally_{};
     std::array<VolumeTally, 4> volume_tally_{};
     std::array<SelfTally, 4> self_tally_{};  // see /probe/self
+    std::array<GearTally, 4> gear_tally_{};  // see /probe/gear_compare
+    std::unique_ptr<std::mutex> gear_writing_ = std::make_unique<std::mutex>();
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
     std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect

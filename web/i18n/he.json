@@ -2535,5 +2535,9 @@
 "Focus": "מיקוד",
 "how much dimmer an animal senses the kinds of thing about it it did not turn its focus to (danger, food, company, things), its focus chosen by its brain as its actions are; 0 sees all alike, and no focus is chosen": "כמה עמום יותר חיה חשה את סוגי הדברים סביבה שלא הפנתה אליהם את מיקודה (סכנה, מזון, חברה, חפצים), מיקודה נבחר על ידי מוחה כמו פעולותיה; 0 רואה הכול באותה מידה, ואין בחירת מיקוד",
 "SHOW": "הצג",
-"Hide or show this species on the graph.": "מסתיר או מציג מין זה בגרף."
+"Hide or show this species on the graph.": "מסתיר או מציג מין זה בגרף.",
+"Gear sense": "חוש הציוד",
+"the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "מבחן הציוד הגולמי: 0 קנאה (רכושו נשקל עבורו מול הטוב ביותר שהוא רואה); 1 גולמי (בלי קנאה; הציוד שלו ושל שכן נחושים כמות שהם, כל השוואה היא של מוחו); 2 אף אחד מהם",
+"Brain layer cost": "עלות שכבת מוח",
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "החלק מהנוירונים שכל שכבה אחרי הראשונה עולה ברעב; רוחב המוח במלואו"
 }

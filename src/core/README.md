@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 675 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 677 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 675 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (344 rules)
+6. [Mind](#6-mind) (346 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -2632,6 +2632,12 @@ The share of the brain cost a predator pays.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
+#### 6.87.4 Brain layer cost (`BRAIN_LAYER_COST`)
+
+The share of its neurons each layer past the first costs in hunger, a brain's width in full.
+
+Default **0.25**; from 0 to 1, in steps of 0.05.
+
 ### 6.88 Brain gene mutation (`BRAIN_GENE_MUTATION`)
 
 The chance a birth steps a brain gene, a layer deeper or shallower or five neurons wider or narrower.
@@ -2680,91 +2686,97 @@ Gladness of the envious at gaining a better possession, by how much better.
 
 Default **1**; from 0 to 3, in steps of 0.05.
 
-### 6.90 Foe level (`FOE_LEVEL`)
+### 6.90 Gear sense (`GEAR_SENSE`)
+
+The raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither.
+
+Default **0**; from 0 to 2, in steps of 1.
+
+### 6.91 Foe level (`FOE_LEVEL`)
 
 Disregard beyond which one is a foe, times 0.5 plus half the beholder's empathy and sociability together.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.90.1 Victory regard (`VICTORY_REGARD`)
+#### 6.91.1 Victory regard (`VICTORY_REGARD`)
 
 How much a victory seen moves regard for the winner: up for a friend, down for a foe.
 
 Default **0.3**; from 0 to 1, in steps of 0.05.
 
-#### 6.90.2 Foe defeat regard (`FOE_DEFEAT_REGARD`)
+#### 6.91.2 Foe defeat regard (`FOE_DEFEAT_REGARD`)
 
 How much more regard a victory over one's foe wins.
 
 Default **0.3**; from 0 to 1, in steps of 0.05.
 
-#### 6.90.3 Coward disregard (`COWARD_DISREGARD`)
+#### 6.91.3 Coward disregard (`COWARD_DISREGARD`)
 
 How much fleeing a fight costs one's regard with those who hold it a friend or foe.
 
 Default **0.3**; from 0 to 1, in steps of 0.05.
 
-### 6.91 Culture regard (`CULTURE_REGARD`)
+### 6.92 Culture regard (`CULTURE_REGARD`)
 
 Esteem for a deed its kind values, seen done by one of its kind (twice from family, or a predator's pack): victories for predators, crafting and building for omnivores, sowing and fruit picked without uprooting for grazers.
 
 Default **0.3**; from 0 to 1, in steps of 0.05.
 
-#### 6.91.1 Give level (`GIVE_LEVEL`)
+#### 6.92.1 Give level (`GIVE_LEVEL`)
 
 Share of its own kind, ranked by empathy or sociability, that never gives a friend a possession: 0.75 leaves the top quarter giving; 1 for none.
 
 Default **0.75**; from 0 to 1, in steps of 0.05.
 
-#### 6.91.2 Give joy (`GIVE_JOY`)
+#### 6.92.2 Give joy (`GIVE_JOY`)
 
 Pleasure of giving a friend a possession, times 0.5 plus empathy or sociability.
 
 Default **0.5**; from 0 to 3, in steps of 0.05.
 
-#### 6.91.3 Take level (`TAKE_LEVEL`)
+#### 6.92.3 Take level (`TAKE_LEVEL`)
 
 Share of its own kind, ranked by aggression or dominance, that never demands or steals a possession: 0.75 leaves the top quarter taking; 1 for none.
 
 Default **0.75**; from 0 to 1, in steps of 0.05.
 
-#### 6.91.4 Theft disregard (`THEFT_DISREGARD`)
+#### 6.92.4 Theft disregard (`THEFT_DISREGARD`)
 
 How much a theft seen costs the thief's regard, twice with its victim; regard instead with those who hold the victim a foe.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-### 6.92 Trade misjudgement (`TRADE_MISJUDGE`)
+### 6.93 Trade misjudgement (`TRADE_MISJUDGE`)
 
 How far an animal may misjudge a good's worth in a deal, either way, times one less its intelligence.
 
 Default **0.2**; from 0 to 2, in steps of 0.05.
 
-#### 6.92.1 Trade regard (`TRADE_REGARD`)
+#### 6.93.1 Trade regard (`TRADE_REGARD`)
 
 How much of a deed's weight an accepted offer has on regard, a kindness both ways.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.92.2 Trade joy (`TRADE_JOY`)
+#### 6.93.2 Trade joy (`TRADE_JOY`)
 
 Pleasure a side takes in a deal it truly gained by; one that truly lost thinks as much the worse of the other.
 
 Default **0.5**; from 0 to 3, in steps of 0.05.
 
-#### 6.92.3 Trade wariness (`TRADE_WARINESS`)
+#### 6.93.3 Trade wariness (`TRADE_WARINESS`)
 
 How much worse an offer seems from one its owner thinks ill of, times that ill regard.
 
 Default **0.5**; from 0 to 2, in steps of 0.05.
 
-### 6.93 Leader followers (`LEADER_FOLLOWERS`)
+### 6.94 Leader followers (`LEADER_FOLLOWERS`)
 
 Members of its colour group who must hold one as their standout for it to be recognised a leader, kept until fewer than half as many do; 0 for no leaders.
 
 Default **5**; from 0 to 100, in steps of 1.
 
-### 6.94 Leader deference (`LEADER_DEFERENCE`)
+### 6.95 Leader deference (`LEADER_DEFERENCE`)
 
 How much kinder a follower judges its leader's offers; it yields to its leader's demands without a fight.
 
@@ -2772,19 +2784,19 @@ Default **0.5**; from 0 to 2, in steps of 0.05.
 
 Connected: 8.8 Leader rally (`LEADER_RALLY`).
 
-#### 6.94.1 Land ambition (`LAND_AMBITION`)
+#### 6.95.1 Land ambition (`LAND_AMBITION`)
 
 Pull to stay in the land of a group it dislikes, and unease in the land of one it likes unless welcome there, times its regard for that group.
 
 Default **0.1**; from 0 to 1, in steps of 0.01.
 
-#### 6.94.2 Welcome level (`WELCOME_LEVEL`)
+#### 6.95.2 Welcome level (`WELCOME_LEVEL`)
 
 How well a group's members must think of a colour group, on average, to welcome it in their land as guests who neither trespass nor contest it; above 1 for none.
 
 Default **0.5**; from 0 to 1.5, in steps of 0.05.
 
-#### 6.94.3 Leader joy (`LEADER_JOY`)
+#### 6.95.3 Leader joy (`LEADER_JOY`)
 
 Pleasure a leader takes in its followers in sight, in full with as many as Leader followers.
 
@@ -2792,7 +2804,7 @@ Default **0.3**; from 0 to 3, in steps of 0.05.
 
 Connected: 8.8 Leader rally (`LEADER_RALLY`).
 
-#### 6.94.4 Leader allure (`LEADER_ALLURE`)
+#### 6.95.4 Leader allure (`LEADER_ALLURE`)
 
 How much more joy breeding with a leader gives its partner; a leader is courted first by any that may breed with it.
 
@@ -2800,61 +2812,61 @@ Default **0.5**; from 0 to 3, in steps of 0.05.
 
 Connected: 8.8 Leader rally (`LEADER_RALLY`).
 
-### 6.95 Call payoff (`CALL_PAYOFF`)
+### 6.96 Call payoff (`CALL_PAYOFF`)
 
 Joy a caller takes in each of its kind that heard its call and then got away from a hunter or, hungry, ate; times a half and its empathy or sociability.
 
 Default **0**; from 0 to 2, in steps of 0.05.
 
-#### 6.95.1 Communication joy (`COMMUNICATION_JOY`)
+#### 6.96.1 Communication joy (`COMMUNICATION_JOY`)
 
 Share of its own gain each takes when one answers a call it heard, within a day, with a deed good for both: the caller glad to be understood, the listener to understand.
 
 Default **0.5**; from 0 to 2, in steps of 0.05.
 
-#### 6.95.2 Heeded regard (`HEEDED_REGARD`)
+#### 6.96.2 Heeded regard (`HEEDED_REGARD`)
 
 How much better one helped so thinks of its caller, of a deed's weight.
 
 Default **0**; from 0 to 1, in steps of 0.01.
 
-### 6.96 Rank bonus (`RANK_BONUS`)
+### 6.97 Rank bonus (`RANK_BONUS`)
 
 Share more of each leader's bonuses (deference, rally, joy in followers, allure) for each rank above chief.
 
 Default **0.25**; from 0 to 2, in steps of 0.05.
 
-#### 6.96.1 Title regard (`TITLE_REGARD`)
+#### 6.97.1 Title regard (`TITLE_REGARD`)
 
 Esteem a titled leader wins each turn from each who sees it and holds it no foe, times its rank.
 
 Default **0.01**; from 0 to 0.2, in steps of 0.005.
 
-### 6.97 Warrior mark (`WARRIOR_MARK`)
+### 6.98 Warrior mark (`WARRIOR_MARK`)
 
 Regard the mark of the warrior, earned by defeating an omnivore, draws those who see it toward.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.97.1 Prestige mark (`PRESTIGE_MARK`)
+#### 6.98.1 Prestige mark (`PRESTIGE_MARK`)
 
 Regard the mark of prestige, earned by defeating a predator, draws those who see it toward.
 
 Default **1**; from 0 to 1, in steps of 0.05.
 
-#### 6.97.2 Mark regard (`MARK_REGARD`)
+#### 6.98.2 Mark regard (`MARK_REGARD`)
 
 How much of a deed's weight each turn's sight of a mark has on regard, or, for a foe, on how dangerous it holds the bearer.
 
 Default **0.05**; from 0 to 1, in steps of 0.01.
 
-#### 6.97.3 Mark dread (`MARK_DREAD`)
+#### 6.98.3 Mark dread (`MARK_DREAD`)
 
 Unease of a foe at the sight of a mark, times its worth and a half plus its fear.
 
 Default **0.3**; from 0 to 3, in steps of 0.05.
 
-### 6.98 Land size (`LAND_SIZE`)
+### 6.99 Land size (`LAND_SIZE`)
 
 Members a colour group needs to claim land; 0 for no lands.
 
@@ -2862,7 +2874,7 @@ Default **12**; from 0 to 500, in steps of 1.
 
 Connected: 8.9.3 War kills (`WAR_KILLS`).
 
-#### 6.98.1 Land square (`LAND_PATCH`)
+#### 6.99.1 Land square (`LAND_PATCH`)
 
 Cells on a side of a square of land; a change begins all claims again.
 
@@ -2870,7 +2882,7 @@ Default **8**; from 2 to 64, in steps of 1.
 
 Connected: 8.9.3 War kills (`WAR_KILLS`).
 
-#### 6.98.2 Land hold (`LAND_HOLD`)
+#### 6.99.2 Land hold (`LAND_HOLD`)
 
 Members of a group standing in a square that claim it.
 
@@ -2878,7 +2890,7 @@ Default **3**; from 1 to 50, in steps of 1.
 
 Connected: 8.9.3 War kills (`WAR_KILLS`).
 
-#### 6.98.3 Land memory (`LAND_MEMORY`)
+#### 6.99.3 Land memory (`LAND_MEMORY`)
 
 Counts a claim lasts with none of its group in the square, or while clearly losing the war for it.
 
@@ -2886,7 +2898,7 @@ Default **5**; from 1 to 100, in steps of 1.
 
 Connected: 8.9.3 War kills (`WAR_KILLS`).
 
-#### 6.98.4 Land count (`LAND_TURNS`)
+#### 6.99.4 Land count (`LAND_TURNS`)
 
 Turns between counts of the groups and their lands.
 
@@ -2894,7 +2906,7 @@ Default **24**; from 1 to 1000, in steps of 1.
 
 Connected: 8.9.3 War kills (`WAR_KILLS`).
 
-#### 6.98.5 Land healing (`LAND_HEALING`)
+#### 6.99.5 Land healing (`LAND_HEALING`)
 
 How much faster an animal heals in its own land: 1 for twice as fast.
 
@@ -2902,7 +2914,7 @@ Default **1**; from 0 to 5, in steps of 0.1.
 
 Connected: 8.9 Land defence (`LAND_DEFENCE`); 8.9.1 Land herd (`LAND_HERD`).
 
-#### 6.98.6 Land comfort (`LAND_COMFORT`)
+#### 6.99.6 Land comfort (`LAND_COMFORT`)
 
 Ease in its own land, and unease as much away from it while its group holds land.
 
@@ -2910,7 +2922,7 @@ Default **0.1**; from 0 to 2, in steps of 0.05.
 
 Connected: 8.9 Land defence (`LAND_DEFENCE`); 8.9.1 Land herd (`LAND_HERD`).
 
-#### 6.98.7 Trespass regard (`TRESPASS_REGARD`)
+#### 6.99.7 Trespass regard (`TRESPASS_REGARD`)
 
 How much of a deed's weight a trespasser's first turn in a land costs it with those of the land who see it.
 
@@ -2918,7 +2930,7 @@ Default **0.02**; from 0 to 1, in steps of 0.01.
 
 Connected: 8.9 Land defence (`LAND_DEFENCE`); 8.9.1 Land herd (`LAND_HERD`).
 
-#### 6.98.8 Trespass growth (`TRESPASS_GROWTH`)
+#### 6.99.8 Trespass growth (`TRESPASS_GROWTH`)
 
 How much that grows, of itself, each turn the trespasser stays, to a whole deed.
 
@@ -2926,7 +2938,7 @@ Default **0.25**; from 0 to 2, in steps of 0.05.
 
 Connected: 8.9.2 Land rally (`LAND_RALLY`); 8.9.4 War nerve (`WAR_NERVE`).
 
-#### 6.98.9 War enmity (`WAR_ENMITY`)
+#### 6.99.9 War enmity (`WAR_ENMITY`)
 
 How much of a deed's weight each count of a war sets each member against its enemy's colour.
 
@@ -2934,7 +2946,7 @@ Default **0.1**; from 0 to 1, in steps of 0.05.
 
 Connected: 8.9.2 Land rally (`LAND_RALLY`); 8.9.4 War nerve (`WAR_NERVE`).
 
-#### 6.98.10 War morale (`WAR_MORALE`)
+#### 6.99.10 War morale (`WAR_MORALE`)
 
 Gladness of a war clearly being won, and unease as much of one clearly being lost, each turn.
 
@@ -2942,13 +2954,13 @@ Default **0.1**; from 0 to 2, in steps of 0.05.
 
 Connected: 8.9.2 Land rally (`LAND_RALLY`); 8.9.4 War nerve (`WAR_NERVE`).
 
-### 6.99 Standing joy (`STANDING_JOY`)
+### 6.100 Standing joy (`STANDING_JOY`)
 
 Pleasure of being held a friend by those about it, in full with three or more, times a half and its dominance.
 
 Default **0.2**; from 0 to 2, in steps of 0.05.
 
-#### 6.99.1 Follow comfort (`FOLLOW_COMFORT`)
+#### 6.100.1 Follow comfort (`FOLLOW_COMFORT`)
 
 Ease near the member of its own colour group in sight it esteems most, times that esteem and closeness, and a half plus its trust and sociability together.
 
@@ -3588,7 +3600,7 @@ Share of the chance to panic or break that a follower in sight of its leader ove
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-Connected: 6.94 Leader deference (`LEADER_DEFERENCE`); 6.94.3 Leader joy (`LEADER_JOY`); 6.94.4 Leader allure (`LEADER_ALLURE`).
+Connected: 6.95 Leader deference (`LEADER_DEFERENCE`); 6.95.3 Leader joy (`LEADER_JOY`); 6.95.4 Leader allure (`LEADER_ALLURE`).
 
 ### 8.9 Land defence (`LAND_DEFENCE`)
 
@@ -3596,7 +3608,7 @@ Share of a blow from an outsider kept off one in its own land.
 
 Default **0.25**; from 0 to 1, in steps of 0.05.
 
-Connected: 6.98.5 Land healing (`LAND_HEALING`); 6.98.6 Land comfort (`LAND_COMFORT`); 6.98.7 Trespass regard (`TRESPASS_REGARD`).
+Connected: 6.99.5 Land healing (`LAND_HEALING`); 6.99.6 Land comfort (`LAND_COMFORT`); 6.99.7 Trespass regard (`TRESPASS_REGARD`).
 
 #### 8.9.1 Land herd (`LAND_HERD`)
 
@@ -3604,7 +3616,7 @@ How much more its herd counts in its own land, for safety and the pack's blows: 
 
 Default **0.5**; from 0 to 3, in steps of 0.05.
 
-Connected: 6.98.5 Land healing (`LAND_HEALING`); 6.98.6 Land comfort (`LAND_COMFORT`); 6.98.7 Trespass regard (`TRESPASS_REGARD`).
+Connected: 6.99.5 Land healing (`LAND_HEALING`); 6.99.6 Land comfort (`LAND_COMFORT`); 6.99.7 Trespass regard (`TRESPASS_REGARD`).
 
 #### 8.9.2 Land rally (`LAND_RALLY`)
 
@@ -3612,7 +3624,7 @@ Share of the chance to panic, break or be overcome by primal fear that defending
 
 Default **0.75**; from 0 to 1, in steps of 0.05.
 
-Connected: 6.98.8 Trespass growth (`TRESPASS_GROWTH`); 6.98.9 War enmity (`WAR_ENMITY`); 6.98.10 War morale (`WAR_MORALE`).
+Connected: 6.99.8 Trespass growth (`TRESPASS_GROWTH`); 6.99.9 War enmity (`WAR_ENMITY`); 6.99.10 War morale (`WAR_MORALE`).
 
 #### 8.9.3 War kills (`WAR_KILLS`)
 
@@ -3620,7 +3632,7 @@ Deaths at each other's hands before a war counts as clearly won (two thirds of t
 
 Default **3**; from 1 to 100, in steps of 1.
 
-Connected: 6.98 Land size (`LAND_SIZE`); 6.98.1 Land square (`LAND_PATCH`); 6.98.2 Land hold (`LAND_HOLD`); 6.98.3 Land memory (`LAND_MEMORY`); 6.98.4 Land count (`LAND_TURNS`).
+Connected: 6.99 Land size (`LAND_SIZE`); 6.99.1 Land square (`LAND_PATCH`); 6.99.2 Land hold (`LAND_HOLD`); 6.99.3 Land memory (`LAND_MEMORY`); 6.99.4 Land count (`LAND_TURNS`).
 
 #### 8.9.4 War nerve (`WAR_NERVE`)
 
@@ -3628,7 +3640,7 @@ How much less likely to panic a war clearly being won leaves its side, and more 
 
 Default **0.25**; from 0 to 1, in steps of 0.05.
 
-Connected: 6.98.8 Trespass growth (`TRESPASS_GROWTH`); 6.98.9 War enmity (`WAR_ENMITY`); 6.98.10 War morale (`WAR_MORALE`).
+Connected: 6.99.8 Trespass growth (`TRESPASS_GROWTH`); 6.99.9 War enmity (`WAR_ENMITY`); 6.99.10 War morale (`WAR_MORALE`).
 
 #### 8.9.5 War fade (`WAR_FADE`)
 

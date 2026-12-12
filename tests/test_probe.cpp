@@ -441,3 +441,18 @@ TEST_CASE("the intellect route reads, by inborn intellect, the living and the de
         for (const Json& row : minds[species]["by_intellect"]) CHECK(row["childhood"]["died_infant"].get<double>() <= 1.0);
     }
 }
+
+TEST_CASE("the gear comparison route asks a sample of brains again with only the gear changed, and counts claims by standing") {
+    Simulation world(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 20; ++turn) world.advance();
+    net::Probe probe = direct(world);
+    const Json gear = probe.gear_compare(world);
+    CHECK(gear["turn"] == world.turn());
+    CHECK(gear["gear_sense"] == GEAR_SENSE);
+    for (const char* species : {"grazer", "omnivore", "predator"}) {
+        REQUIRE(gear.contains(species));
+        CHECK(gear[species]["steal_grid"].size() == 3);
+        CHECK(gear[species]["by_weapon_standing"].size() == 3);
+        CHECK(gear[species].contains("comparison_steal"));
+    }
+}

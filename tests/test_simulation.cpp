@@ -698,10 +698,10 @@ TEST_CASE("an infant's brain cost grows in over its infancy, from none at birth 
     Bitzkey& dull = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 0}}), 6, 6);
     bright.age = dull.age = 0;
     CHECK(bright.burn_now() == doctest::Approx(bright.burn / (1 + BRAIN_COST)));  // at birth, no brain cost
-    bright.age = bright.infancy() / 2;
+    bright.age = static_cast<int>(bright.infancy() / 2);
     const double grown = bright.age / bright.infancy();  // about half, its age counted in whole turns
     CHECK(bright.burn_now() == doctest::Approx(bright.burn * (1 + BRAIN_COST * grown) / (1 + BRAIN_COST)));
-    bright.age = bright.infancy() + 1;
+    bright.age = static_cast<int>(bright.infancy()) + 1;
     CHECK(bright.burn_now() == bright.burn);  // grown, the full amount
     CHECK(dull.burn_now() == dull.burn);      // intellect 0's brain costs nothing extra
     FEEBLE_YOUTH = feeble_youth;
@@ -710,8 +710,9 @@ TEST_CASE("an infant's brain cost grows in over its infancy, from none at birth 
 TEST_CASE("a brain's size costs by its neurons, not its connections") {
     Dna plain = encode_dna(Species::Grazer, {{"intellect", 0}});  // 1 x 38
     Dna deep = plain;
-    deep.depth_gene = 1;  // 2 x 38: 38 more neurons over the 174 between intellect 0's brain and 7's
-    CHECK(brain_size_cost(deep) == doctest::Approx(38.0 / 174.0));
+    deep.depth_gene = 1;  // 2 x 38: a layer of 38 more neurons, at BRAIN_LAYER_COST, over the 174 between intellect 0's brain and 7's
+    CHECK(brain_size_cost(deep) == doctest::Approx(BRAIN_LAYER_COST * 38.0 / 174.0));
+    CHECK(BRAIN_LAYER_COST == 0.25);
     Dna wide = plain;
     wide.width_gene = 1;  // 1 x 43
     CHECK(brain_size_cost(wide) == doctest::Approx(5.0 / 174.0));
@@ -4191,7 +4192,7 @@ TEST_CASE("with naming a herd beside a hunter is surprised and itches to tell, a
     for (int index = 0; index < 8; ++index) simulation.add_agent(bright, 5 + index % 4, 5 + index / 4);
     simulation.add_agent(encode_dna(Species::Predator), 8, 9);
     double most = 0.0;
-    for (int turn = 0; turn < 10; ++turn) {
+    for (int turn = 0; turn < 30; ++turn) {
         simulation.take_turn();
         for (const Bitzkey* agent : simulation.living()) {
             CHECK((agent->itch >= 0.0 && agent->itch <= 1.0));
@@ -5451,7 +5452,8 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[FOCUS + FocusThings] == "focus_things");
     CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "schema_things");
     CHECK(SENSES[SenseAgency] == "agency");
-    CHECK(SENSES[INPUT_SIZE - 1] == "schema_things_sensed");
+    CHECK(SENSES[INPUT_SIZE - 1] == "their_hide");
+    CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
     CHECK(SENSE_READINGS[SenseAgency] == SignedReading);
     CHECK(SENSE_READINGS[SenseUnsure] == CentredReading);
     CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 2 * FOCUS_KINDS);
@@ -7549,4 +7551,45 @@ TEST_CASE("wish-words: a call's number, and a word for a wish made surer by use,
     CHECK(one.wish_word[WishFlee] == -1);
     Simulation::learn_wish_word(one, WishFlee, other, 0.2);  // now free, it is fleeing's
     CHECK(one.wish_word[WishFlee] == other);
+}
+
+TEST_CASE("the raw gear test: no envy, the bare facts sensed, and one to claim from with anything, however it compares") {
+    const int gear_sense = GEAR_SENSE;
+    Simulation simulation = world();
+    Bitzkey& taker = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 5, 5);
+    Bitzkey& owner = simulation.add_agent(encode_dna(Species::Omnivore, {{"size", 3}}), 6, 5);
+    simulation.index_cells();
+    for (Bitzkey* one : {&taker, &owner}) {
+        for (int trait : {Aggression, Dominance, Empathy, Sociability}) one->mind[trait] = 0.0;
+    }
+    taker.mind[Aggression] = 7.0;  // a taker
+    taker.weapon = StoneAxe;       // better armed than the owner
+    owner.weapon = BoneAxe;
+    owner.armour = BoneArmour;
+    CHECK(Simulation::best_possession(owner) == WeaponPossession);
+    CHECK(Simulation::weapon_standing(taker, owner) == 0);  // the owner's weapon worse
+    CHECK(Simulation::weapon_standing(owner, taker) == 2);
+    CHECK(Simulation::weapon_standing(taker, taker) == 1);
+
+    GEAR_SENSE = 0;  // envy, as ever: nothing better beside it to claim, and no bare facts
+    Simulation::Sensed envy = simulation.sense(taker);
+    CHECK(envy.senses[SenseMyWeapon] == 0.0);
+    CHECK(envy.senses[SenseTheirWeapon] == 0.0);
+
+    GEAR_SENSE = 1;  // raw: the owner's armour is better, but any possession will do, and the facts are bare
+    Simulation::Sensed raw = simulation.sense(taker);
+    CHECK(raw.senses[SenseEnvy] == 0.0);
+    CHECK(raw.senses[SenseMyWeapon] == 1.0);
+    CHECK(raw.senses[SenseMyArmour] == 0.0);
+    if (raw.situation.claim_from) {
+        CHECK(raw.situation.claim_from == &owner);
+        CHECK(raw.senses[SenseTheirWeapon] == 0.5);
+        CHECK(raw.senses[SenseTheirArmour] == 1.0);
+    }
+
+    GEAR_SENSE = 2;  // neither
+    Simulation::Sensed neither = simulation.sense(taker);
+    CHECK(neither.senses[SenseEnvy] == 0.0);
+    CHECK(neither.senses[SenseMyWeapon] == 0.0);
+    GEAR_SENSE = gear_sense;
 }

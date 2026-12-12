@@ -120,6 +120,10 @@ public:
     // Minds by their size, /probe/intellect (see Simulation::MindsTally): of each inborn intellect, the living and the dead, and how
     // well each foresees itself.
     Json by_intellect(Simulation& world) const;
+    // The raw gear test, /probe/gear_compare (see GEAR_SENSE): a sample of brains asked again with only the gear senses
+    // changed, whether a claimed-from's weapon passing its own moves its wish to steal or demand more than a step that
+    // passes nothing; and how often each did, by the claimed-from's weapon against its own. Measuring only.
+    Json gear_compare(Simulation& world) const;
     Json language(Simulation& world) const;  // what each call goes with and brings about, and whether neighbours, kin and groups share calls
     Json eavesdrop(Simulation& world) const;  // whether hunters that heard another kind's call went towards it, against those that heard none
     Json tellings(Simulation& world) const;   // every call made as animals last chose: who, its sounds, what most surprised it, what it did

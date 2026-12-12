@@ -74,7 +74,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
 <div class="wrap">
   <header>
     <h1>The Bitzkey brain</h1>
-    <p class="sub">One network per animal: 570 senses in, 242 values out. Inborn intellect gives what lies between (first more hidden layers, then wider ones), and two brain genes carry it further, as deep as 16 layers and from 18 to 64 neurons wide.</p>
+    <p class="sub">One network per animal: 575 senses in, 242 values out. Inborn intellect gives what lies between (first more hidden layers, then wider ones), and two brain genes carry it further, as deep as 16 layers and from 18 to 64 neurons wide.</p>
   </header>
 
   <div class="stage">
@@ -99,7 +99,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
       <button id="reset" type="button">Genes 0</button>
     </div>
     <div class="readout" id="readout"></div>
-    <p class="note">Intellect's shape: one hidden layer per point of thinking intellect, at least one, up to four (MAX_DEPTH); each 38 neurons (BASE_WIDTH), plus 5 for each point beyond 4 (WIDTH_STEP), so 53 at 7. A predator's intellect counts twice (PREDATOR_INTELLIGENCE). The open ceiling: the depth gene adds or takes layers (1 to 16), the width gene 5 neurons a step (18 to 64); a child takes both genes from one parent, and 2% of births step one (BRAIN_GENE_MUTATION). Hunger follows the brain's actual size: its neurons beyond intellect's shape, against the span from intellect 0's brain to 7's, times BRAIN_COST (half for a predator), growing in over infancy from none at birth; a smaller brain saves. Skips (inherited from the mother, 2% of births flip them): each layer after the first adds its work to what it was given, h + tanh(Wh + b), drawn as the arcs beneath. Red marks what grew over the shape before. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
+    <p class="note">Intellect's shape: one hidden layer per point of thinking intellect, at least one, up to four (MAX_DEPTH); each 38 neurons (BASE_WIDTH), plus 5 for each point beyond 4 (WIDTH_STEP), so 53 at 7. A predator's intellect counts twice (PREDATOR_INTELLIGENCE). The open ceiling: the depth gene adds or takes layers (1 to 16), the width gene 5 neurons a step (18 to 64); a child takes both genes from one parent, and 2% of births step one (BRAIN_GENE_MUTATION). Hunger follows the brain's actual size: its neurons beyond intellect's shape (each layer past the first at a quarter, BRAIN_LAYER_COST), against the span from intellect 0's brain to 7's, times BRAIN_COST (half for a predator), growing in over infancy from none at birth; a smaller brain saves. Skips (inherited from the mother, 2% of births flip them): each layer after the first adds its work to what it was given, h + tanh(Wh + b), drawn as the arcs beneath. Red marks what grew over the shape before. Short-term memory is the loop: 16 neurons written each choice and read back as senses on the next. Long-term memory has no neurons of its own: it is the weights themselves, and the mental map of remembered places kept beside the brain and read in as 9 senses.</p>
   </div>
     </div>
     <aside id="legend"></aside>
@@ -125,6 +125,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     { name: "ImaginedAction", range: "472–478", n: 7, color: "--act" },
     { name: "MessageUnits", range: "479–562", n: 84, color: "--see" },
     { name: "SelfModel", range: "563–569", n: 7, color: "--memory" },
+    { name: "RawGear", range: "570–574", n: 5, color: "--sense" },
   ];
   const OUTPUTS = [
     { name: "Actions", range: "0–74", n: 75, color: "--act" },
@@ -141,8 +142,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     { name: "Volume", range: "216–218", n: 3, color: "--see" },
     { name: "SelfModel", range: "219–241", n: 23, color: "--memory" },
   ];
-  const N_IN = 570, N_OUT = 242;
-  const MAX_DEPTH = 16, MIN_WIDTH = 18, MAX_WIDTH = 64, BRAIN_COST = 0.1, PREDATOR_BRAIN_COST = 0.5;
+  const N_IN = 575, N_OUT = 242;
+  const MAX_DEPTH = 16, MIN_WIDTH = 18, MAX_WIDTH = 64, BRAIN_COST = 0.1, BRAIN_LAYER_COST = 0.25, PREDATOR_BRAIN_COST = 0.5;
   const depthOf = i => Math.max(1, Math.min(4, i));
   const widthOf = i => 38 + 5 * Math.max(0, i - 4);
   const weights = (d, w) => N_IN * w + (d - 1) * w * w + w * N_OUT + d * w + N_OUT;
@@ -153,7 +154,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
   };
   const hungerOf = st => {  // as Bitzkey::derive: 1 + cost * (intellect / 7 + the genes' size cost)
     const { d, w, t } = shapeOf(st);
-    const extra = (d * w - depthOf(t) * widthOf(t)) / (4 * 53 - 1 * 38);  // by neurons, not connections
+    const cells = (dd, ww) => ww * (1 + BRAIN_LAYER_COST * (dd - 1));  // by neurons, each layer past the first at BRAIN_LAYER_COST
+    const extra = (cells(d, w) - cells(depthOf(t), widthOf(t))) / (4 * 53 - 1 * 38);
     const cost = BRAIN_COST * (st.species === "predator" ? PREDATOR_BRAIN_COST : 1);
     return Math.max(0, 1 + cost * (st.intellect / 7 + extra));
   };
@@ -167,7 +169,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     el.innerHTML = `<div class="head"><div class="stereo">«${stereo}»</div><div class="name"><i class="swatch" style="background:var(${color})"></i>${name}</div></div><ul>${attrs.map(a => `<li>${a}</li>`).join("")}</ul>`;
     legend.appendChild(el); return el;
   };
-  box("Senses", "layer", "--sense", ["<span>570</span> inputs, 13 groups", ...INPUTS.map(g => `${g.range} ${g.name}`)]);
+  box("Senses", "layer", "--sense", ["<span>575</span> inputs, 14 groups", ...INPUTS.map(g => `${g.range} ${g.name}`)]);
   const hiddenBox = box("HiddenLayer[d]", "layer · grows · genes", "--hidden", []);
   box("Outputs", "layer", "--act", ["<span>242</span> outputs, 13 groups", ...OUTPUTS.map(g => `${g.range} ${g.name}`)]);
   box("Short-term memory", "recurrent loop", "--memory", ["<span>16</span> neurons carried choice to choice", "kept or overwritten by learnt gates", "gates read the top hidden layer"]);
@@ -223,7 +225,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--grow); outl
     const yIn = inSlab.h / 2, yOut = outSlab.h / 2;
     const inPts = placeGrid(built, N_IN, COLS_IO, groupColor(INPUTS), x0, yIn);
     frame(built, x0, inSlab.w, inSlab.h, yIn, "--sense");
-    labelsSpec.push({ p: new THREE.Vector3(x0, yIn + 0.9, 0), html: `«input» Senses<small>570</small>` });
+    labelsSpec.push({ p: new THREE.Vector3(x0, yIn + 0.9, 0), html: `«input» Senses<small>575</small>` });
 
     const hidCols = Math.ceil(Math.sqrt(w * 1.4));
     const hidSlab = slabFor(w, hidCols), yH = hidSlab.h / 2;
