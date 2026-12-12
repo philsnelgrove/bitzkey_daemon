@@ -465,7 +465,7 @@ std::vector<Rule> make_rules() {
          7, 1, true, &PREDATOR_LOOMS},
         {"PREDATOR_INTELLIGENCE", "Mind", "Predator intelligence", "times over a predator's intellect counts, up to the full range", 1.0,
          5.0, 0.1, false, &PREDATOR_INTELLIGENCE},
-        {"BRAIN_COST", "Mind", "Brain cost", "how much faster the brightest animal's hunger burns than the dullest's", 0.0, 1.0, 0.01, false,
+        {"BRAIN_COST", "Mind", "Brain cost", "how much faster the brightest grown animal's hunger burns than the dullest's (an infant's brain cost grows in over its infancy)", 0.0, 1.0, 0.01, false,
          &BRAIN_COST},
         {"PREDATOR_BRAIN_COST", "Mind", "Predator brain cost", "the share of the brain cost a predator pays", 0.0, 1.0, 0.05, false,
          &PREDATOR_BRAIN_COST},

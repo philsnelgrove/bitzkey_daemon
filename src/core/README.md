@@ -2622,9 +2622,9 @@ Default **2**; from 1 to 5, in steps of 0.1.
 
 #### 6.87.2 Brain cost (`BRAIN_COST`)
 
-How much faster the brightest animal's hunger burns than the dullest's.
+How much faster the brightest grown animal's hunger burns than the dullest's (an infant's brain cost grows in over its infancy).
 
-Default **0.15**; from 0 to 1, in steps of 0.01.
+Default **0.1**; from 0 to 1, in steps of 0.01.
 
 #### 6.87.3 Predator brain cost (`PREDATOR_BRAIN_COST`)
 

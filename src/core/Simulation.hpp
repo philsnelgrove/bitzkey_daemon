@@ -1125,7 +1125,7 @@ inline int PREDATOR_SIGHT = 3;  // predators see prey this many cells further th
 inline int HUNT_STEPS = 1;      // and chase it this many more steps a turn
 inline double PRIMAL_FEAR = 1.0;
 inline double PREDATOR_INTELLIGENCE = 2.0;  // a predator's intellect counts this many times over in all it does, up to the full range
-inline double BRAIN_COST = 0.15;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
+inline double BRAIN_COST = 0.1;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
 inline double PREDATOR_BRAIN_COST = 0.5;  // the share of that brain cost a predator pays: meat affords a big brain
 // Life history (evolving brains, step 2): a bigger inborn brain buys a longer, more teachable childhood and pays for it
 // in slower breeding, each in proportion to inborn intellect, the brightest at the full amount, 0 turning it off.
@@ -2198,6 +2198,15 @@ struct Bitzkey {
     Traits inborn;
     Body body;
     double max_health, metabolism, stomach, burn, might, toughness, lifespan, breeding_cost, digestion;
+    double brain_load = 0;  // what its brain adds to its burn once grown, a share (Brain cost); kept up by derive()
+    // A turn's burn as it is now: an infant's brain is still growing, its cost rising from none at birth to the full
+    // amount at the end of its infancy.
+    double burn_now() const {
+        if (brain_load == 0 || !infant()) return burn;
+        const double grown_load = std::max(0.0, 1 + brain_load);
+        if (grown_load == 0) return burn;
+        return burn * std::max(0.0, 1 + brain_load * std::min(1.0, age / infancy())) / grown_load;
+    }
     Climate climate;
     double grazing;   // share of the food in grass it gets
     double browsing;  // share of the food in plants

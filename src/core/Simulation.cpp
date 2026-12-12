@@ -311,7 +311,8 @@ void Bitzkey::derive() {
         const double cost = BRAIN_COST * (species == Species::Predator ? PREDATOR_BRAIN_COST : 1.0);
         double thinking = static_cast<double>(inborn[Intellect]) / TRAIT_MAX;
         if (dna.depth_gene != 0 || dna.width_gene != 0) thinking += brain_size_cost(dna);  // a brain its genes made bigger or smaller
-        burn = burn * std::max(0.0, 1 + cost * thinking);
+        brain_load = cost * thinking;
+        burn = burn * std::max(0.0, 1 + brain_load);
         if (terrain == Terrain::Avian) burn *= 1 + FLIGHT_HUNGER;  // flight is hungry work
     }
     might = (1 - SIZE_IN_MIGHT) * physique(Strength) + SIZE_IN_MIGHT * size;
@@ -372,10 +373,9 @@ int Simulation::inborn_intellect(const Bitzkey& agent) {
 }
 
 double brain_size_cost(Dna dna) {
-    // The weights a brain of this shape holds, measured in the span from intellect 0's brain to intellect 7's.
-    const auto weights = [](int depth, int width) {
-        return static_cast<double>(INPUT_SIZE * width + (depth - 1) * width * width + depth * width + width * OUTPUT_COUNT + OUTPUT_COUNT);
-    };
+    // The neurons a brain of this shape holds (as a real brain's upkeep goes by its neurons, not its connections),
+    // measured in the span from intellect 0's brain to intellect 7's.
+    const auto weights = [](int depth, int width) { return static_cast<double>(depth * width); };
     const auto [depth, width] = brain_shape(dna);
     Dna plain = dna;
     plain.depth_gene = plain.width_gene = 0;
@@ -1027,7 +1027,7 @@ void Simulation::take_turn() {
         const bool hungrier = steps > 0 && (!plant || here < agent->climate.temperature);  // out of its temperature; a plant, too hot
         const double share = agent->exposure_share(here);  // less for the hardy
         // The extra food it needs rises with the weather's turning, to the full amount a step away.
-        const double burn = agent->burn * (hungrier ? 1 + (CLIMATE_HUNGER - 1) * share * std::min(1.0, steps) : 1.0);
+        const double burn = agent->burn_now() * (hungrier ? 1 + (CLIMATE_HUNGER - 1) * share * std::min(1.0, steps) : 1.0);
         agent->hunger = std::min(100.0, agent->hunger + agent->digest(burn));  // meat lasts; hunger stops at full
         if (agent->cooldown) agent->cooldown -= 1;
         // A wagon two had hitched at once, before one alone could: it is the last one's, and the other's no longer.

@@ -687,7 +687,34 @@ TEST_CASE("a cleverer brain burns more food, a predator's half as much more, and
     CHECK(burn(Species::Omnivore, 7) / burn(Species::Omnivore, 0) == doctest::Approx(1 + BRAIN_COST));
     CHECK(burn(Species::Predator, 7) / burn(Species::Predator, 0) == doctest::Approx(1 + BRAIN_COST * PREDATOR_BRAIN_COST));
     CHECK(burn(Species::Plant, 7) == burn(Species::Plant, 0));
-    CHECK((BRAIN_COST == 0.15 && PREDATOR_BRAIN_COST == 0.5));
+    CHECK((BRAIN_COST == 0.1 && PREDATOR_BRAIN_COST == 0.5));
+}
+
+TEST_CASE("an infant's brain cost grows in over its infancy, from none at birth to the full amount") {
+    const double feeble_youth = FEEBLE_YOUTH;
+    FEEBLE_YOUTH = 0.1;  // young are infants for a tenth of their lives, as in a world
+    Simulation simulation = world();
+    Bitzkey& bright = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 7}}), 5, 5);
+    Bitzkey& dull = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 0}}), 6, 6);
+    bright.age = dull.age = 0;
+    CHECK(bright.burn_now() == doctest::Approx(bright.burn / (1 + BRAIN_COST)));  // at birth, no brain cost
+    bright.age = bright.infancy() / 2;
+    const double grown = bright.age / bright.infancy();  // about half, its age counted in whole turns
+    CHECK(bright.burn_now() == doctest::Approx(bright.burn * (1 + BRAIN_COST * grown) / (1 + BRAIN_COST)));
+    bright.age = bright.infancy() + 1;
+    CHECK(bright.burn_now() == bright.burn);  // grown, the full amount
+    CHECK(dull.burn_now() == dull.burn);      // intellect 0's brain costs nothing extra
+    FEEBLE_YOUTH = feeble_youth;
+}
+
+TEST_CASE("a brain's size costs by its neurons, not its connections") {
+    Dna plain = encode_dna(Species::Grazer, {{"intellect", 0}});  // 1 x 38
+    Dna deep = plain;
+    deep.depth_gene = 1;  // 2 x 38: 38 more neurons over the 174 between intellect 0's brain and 7's
+    CHECK(brain_size_cost(deep) == doctest::Approx(38.0 / 174.0));
+    Dna wide = plain;
+    wide.width_gene = 1;  // 1 x 43
+    CHECK(brain_size_cost(wide) == doctest::Approx(5.0 / 174.0));
 }
 
 TEST_CASE("weak grazers cannot strike back") {
