@@ -617,6 +617,24 @@ inline double DIALECT_LEARN = 0.5;
 constexpr int TRUST_SLOTS = 6;
 inline double TRUST_RATE = 0.2;
 inline double TRUST_WEIGHT = 0.5;
+// Kept word (the user's design, where knowing itself pays through others): a wish it says that is its own to do (flee,
+// rest, eat, trade, fight, build, attack that, defend) is a word given. If it does it within PROMISE_TURNS turns its
+// word is kept, else broken; each who heard and held the word, and sees it as it is settled, judges its trust in the
+// speaker by it, as wish-words are judged (see TRUST_WEIGHT). Its own record of keeping its word fades WORD_KEPT_RATE of
+// the way to each outcome, and it senses it (word_kept). 0 turns for none.
+inline int PROMISE_TURNS = 10;
+inline double WORD_KEPT_RATE = 0.1;
+// Misjudged fights (the user's design: knowing its own strength pays): one that began a fight, by demanding, stealing or
+// challenging, and lost it feels FIGHT_DEFEAT, as well as its wounds. Each fight it is in moves its own record of winning,
+// sensed (fights_won), FIGHTS_WON_RATE of the way to the outcome. 0 for none.
+inline double FIGHT_DEFEAT = 1.0;
+inline double FIGHTS_WON_RATE = 0.2;
+// Its own store (the user's design: a past self providing for a future one): one that stores raw meat or fruit
+// remembers the place, as a told place (see TOLD_MEMORY), for STASH_MEMORY turns or until it is gone. 0 for none.
+inline int STASH_MEMORY = 2000;
+// Knowing what it does not know (the user's design): what an animal sees others do teaches it 1 + UNSURE_HEED times its
+// unsure (see SELF_FORESIGHT) as much: the less sure of its own choices, the more it takes in. 0 for none.
+inline double UNSURE_HEED = 1.0;
 inline double CALL_FATIGUE = 0.5;  // stamina for each sound of a call, as listed fatigue (an action is ACTION_FATIGUE)
 // Chatter (the user's design): calls are cheap, but each animal's chatter, a count of its calls that fades by
 // CHATTER_FADE each turn, makes calling dearer and less heeded. A call costs 1 plus HOARSE times its chatter as
@@ -1125,7 +1143,7 @@ inline int PREDATOR_SIGHT = 3;  // predators see prey this many cells further th
 inline int HUNT_STEPS = 1;      // and chase it this many more steps a turn
 inline double PRIMAL_FEAR = 1.0;
 inline double PREDATOR_INTELLIGENCE = 2.0;  // a predator's intellect counts this many times over in all it does, up to the full range
-inline double BRAIN_LAYER_COST = 0.25;  // the share of its neurons a layer its genes add costs, the first layer in full
+inline double BRAIN_LAYER_COST = 0.1;  // the share of its neurons a layer its genes add costs, the first layer in full
 inline double BRAIN_COST = 0.1;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
 inline double PREDATOR_BRAIN_COST = 0.5;  // the share of that brain cost a predator pays: meat affords a big brain
 // Life history (evolving brains, step 2): a bigger inborn brain buys a longer, more teachable childhood and pays for it
@@ -1972,6 +1990,13 @@ struct Bitzkey {
     std::array<int, TRUST_SLOTS> trust_who{-1, -1, -1, -1, -1, -1};
     std::array<double, TRUST_SLOTS> trust{};
     std::array<int, TRUST_SLOTS> trust_seen{};
+    // Kept word (see PROMISE_TURNS): the wish it gave its word to (-1 none), the turn given, 0 pending / 1 kept / 2 broken,
+    // its record of keeping its word (saved); as a hearer, whose word it holds and from which turn. And its record of
+    // winning its fights (see FIGHT_DEFEAT; saved).
+    int promise_wish = -1, promise_turn = -1, promise_state = 0;
+    double word_kept = 0.5;
+    int heard_promise_from = -1, heard_promise_turn = -1;
+    double fights_won = 0.5;
     // Wish and thing (see WISH_THING): the turn it said its wish word, the turn it paired a thing word with it and that
     // word; as hearer, the turn it heard such a pair, the caller's thing word, and whether it knew that word.
     int wish_said_turn = -1, pair_turn = -1, pair_call = -1, pair_thing = -1;
@@ -2749,6 +2774,10 @@ public:
     struct GearTally {
         std::array<long long, 3> might{}, demanded{}, stole{};
     };
+    // Words given (see PROMISE_TURNS), by the speaker's species: kept, broken, and judged by a hearer who saw. Since load.
+    struct PromiseTally {
+        long long kept = 0, broken = 0, judged = 0;
+    };
     struct SelfTally {
         // Agency: of its own state's foresight, how much nearer what came its foresight of the choice it made was than
         // of another option it pictured (other), and than with nothing pictured (plain). Above 0: it knows what its
@@ -2818,6 +2847,8 @@ public:
     const std::array<MindsTally, 4>& minds_tally() const { return minds_tally_; }
     const std::array<SelfTally, 4>& self_tally() const { return self_tally_; }
     const std::array<GearTally, 4>& gear_tally() const { return gear_tally_; }
+    const std::array<PromiseTally, 4>& promise_tally() const { return promise_tally_; }
+    static bool own_to_do(int wish);  // a wish that is the wisher's own to do, so a word given (see PROMISE_TURNS)
     // Where the claimed-from's weapon stands against its own, on the game's own scale: 0 worse, 1 alike, 2 better.
     static int weapon_standing(const Bitzkey& agent, const Bitzkey& other) {
         const int mine = value_of(agent, WeaponPossession), theirs = value_of(other, WeaponPossession);
@@ -3335,6 +3366,7 @@ public:
         long long windfall_ended = 0, windfall_arrived = 0, windfall_came_nearer = 0;
     };
     const FollowTally& follow_tally() const { return follow_tally_; }
+    void settle_promises();  // see PROMISE_TURNS: words given, kept or broken, and judged by those who held them
     void settle_told();  // see FollowTally: each turn, how each told hearer has fared
     const WindfallTally& windfall_tally() const { return windfall_tally_; }
     std::size_t windfalls_lying() const { return windfalls_.size(); }
@@ -3661,6 +3693,7 @@ private:
     std::array<VolumeTally, 4> volume_tally_{};
     std::array<SelfTally, 4> self_tally_{};  // see /probe/self
     std::array<GearTally, 4> gear_tally_{};  // see /probe/gear_compare
+    std::array<PromiseTally, 4> promise_tally_{};  // see /probe/self_knowledge
     std::unique_ptr<std::mutex> gear_writing_ = std::make_unique<std::mutex>();
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect

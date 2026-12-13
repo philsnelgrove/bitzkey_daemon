@@ -116,6 +116,8 @@ TEST_CASE("there is an input for each ring, dot and social trait, and none for w
 }
 
 TEST_CASE("a child takes each hidden neuron whole from one parent") {
+    const double skips = BRAIN_SKIPS;
+    BRAIN_SKIPS = 0.0;  // a skip gained rescales the layers past the first (see SKIP_START), which is not this test
     PyRandom rng(3);
     const Brain mother = Brain::random(rng, 4), father = Brain::random(rng, 4);
     const Brain child = Brain::inherit(mother, father, rng, 4, BASE_WIDTH, 0.0);
@@ -134,6 +136,7 @@ TEST_CASE("a child takes each hidden neuron whole from one parent") {
         CHECK(child.output_weights[action] == donor.output_weights[action]);
         CHECK(child.output_biases[action] == donor.output_biases[action]);
     }
+    BRAIN_SKIPS = skips;
 }
 
 TEST_CASE("a child deeper than a parent keeps the deeper parent's layers, then passes input on") {
@@ -220,7 +223,7 @@ TEST_CASE("an exported brain loads back, matching senses and actions by name") {
 }
 
 TEST_CASE("there are 207 senses, and a narrower saved brain loads as saved, valuing alike") {
-    CHECK(INPUT_SIZE == 575);
+    CHECK(INPUT_SIZE == 577);
     std::mt19937 engine(5);
     std::uniform_real_distribution<double> uniform(-0.5, 0.5);
     constexpr int narrow = 12;
@@ -299,10 +302,10 @@ TEST_CASE("a child's brain is made exactly as the Python version makes it from t
     const std::vector<double> found = {child.layers[0].row(3)[11], child.layers[0].row(44)[89], child.layers[1].biases[20],
                                        child.layers[2].row(5)[7], child.output_weights[23][44], child.output_biases[3]};
     // As the Python version's Brain.inherit makes them, to the last bit (its test pins the same numbers).
-    // Re-pinned for the raw gear test's 575 inputs (3.286.0); the Python version's test pins the same.
-    CHECK(found == std::vector<double>{-0.11775492213334411, 0.055187048166587649, 0.049822760741052366, 0.16509751328891858,
-                                       0.0006483586804763462, 0.0025609466866760343});  // the output layer held in hundredths
-    CHECK(rng.random() == 0.61453353349699891);  // one draw of the world's for the child
+    // Re-pinned for the self records' 577 inputs (3.287.0); the Python version's test pins the same.
+    CHECK(found == std::vector<double>{-0.0011789473721815075, -0.06709915413158067, -0.038267320330020164, -0.12386150954282135,
+                                       9.503564928756425e-05, -0.0006862079280237875});  // the output layer held in hundredths
+    CHECK(rng.random() == 0.5924622116855857);  // one draw of the world's for the child
 }
 
 TEST_CASE("a brain that read its senses uncentred, made to read them centred, values everything just as before") {

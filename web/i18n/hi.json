@@ -2539,5 +2539,17 @@
 "Gear sense": "उपकरण बोध",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "कच्चे उपकरण की परीक्षा: 0 ईर्ष्या (उसकी संपत्ति की तुलना उसके लिए सबसे अच्छी दिखी चीज़ों से की जाती है); 1 कच्चा (कोई ईर्ष्या नहीं; उसका अपना और पड़ोसी का उपकरण जैसा है वैसा महसूस होता है, कोई भी तुलना उसके मस्तिष्क की अपनी); 2 कोई नहीं",
 "Brain layer cost": "मस्तिष्क परत की लागत",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "पहली के बाद हर परत अपने न्यूरॉनों का कितना हिस्सा भूख में खर्च करती है; मस्तिष्क की चौड़ाई पूरी"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "पहली के बाद हर परत अपने न्यूरॉनों का कितना हिस्सा भूख में खर्च करती है; मस्तिष्क की चौड़ाई पूरी",
+"Promise turns": "वादे के मोड़",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "अपनी ही करने वाली इच्छा कहने वाले के पास उसे करने के लिए मोड़; उसका वचन निभाया या तोड़ा गया, सुनने वालों द्वारा आँका गया; 0 यानी कोई नहीं",
+"Word kept rate": "निभाए वचन की दर",
+"how far each word kept or broken moves its own sensed record of keeping its word": "हर निभाया या तोड़ा वचन उसके वचन निभाने के अपने महसूस किए गए रिकॉर्ड को कितना खिसकाता है",
+"Fight defeat": "लड़ाई में हार",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "अपने शुरू किए झगड़े (माँगकर, चुराकर या चुनौती देकर) में हारने का दुख, उसके घावों के अलावा; 0 यानी कोई नहीं",
+"Fights won rate": "जीती लड़ाइयों की दर",
+"how far each fight won or lost moves its own sensed record of winning": "हर जीती या हारी लड़ाई उसके जीतने के अपने महसूस किए गए रिकॉर्ड को कितना खिसकाती है",
+"Stash memory": "भंडार की याद",
+"turns one that stores food remembers where, as a told place; 0 for none": "भोजन जमा करने वाला कितने मोड़ तक जगह याद रखता है, बताई गई जगह की तरह; 0 यानी कोई नहीं",
+"Unsure heed": "अनिश्चित का ध्यान",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "जानवर दूसरों को करते देखकर कितना अधिक सीखता है, गुणा अपने चुनावों को लेकर उसकी अनिश्चितता; 0 यानी कोई नहीं"
 }

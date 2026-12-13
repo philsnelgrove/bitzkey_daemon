@@ -416,6 +416,8 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         {"trust", {std::vector<int>(agent.trust_who.begin(), agent.trust_who.end()), std::vector<double>(agent.trust.begin(), agent.trust.end()),
                    std::vector<int>(agent.trust_seen.begin(), agent.trust_seen.end())}},  // see TRUST_WEIGHT
         {"acted_on", agent.acted_on},  // whom it last acted on, as its deeds are read against wishes
+        {"self_records", {agent.word_kept, agent.fights_won, agent.promise_wish, agent.promise_turn, agent.promise_state,
+                          agent.heard_promise_from, agent.heard_promise_turn}},  // see PROMISE_TURNS and FIGHT_DEFEAT
         {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
                            agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
                            agent.breed_wish_outputs[0], agent.breed_wish_outputs[1], agent.breed_wish_outputs[2]}},  // see WISHED_MATING_JOY
@@ -923,6 +925,15 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
             }
         }
         agent->acted_on = record.value("acted_on", -1);
+        if (record.contains("self_records")) {  // see PROMISE_TURNS and FIGHT_DEFEAT; a half for a world saved before
+            agent->word_kept = record.at("self_records").at(0).get<double>();
+            agent->fights_won = record.at("self_records").at(1).get<double>();
+            agent->promise_wish = record.at("self_records").at(2).get<int>();
+            agent->promise_turn = record.at("self_records").at(3).get<int>();
+            agent->promise_state = record.at("self_records").at(4).get<int>();
+            agent->heard_promise_from = record.at("self_records").at(5).get<int>();
+            agent->heard_promise_turn = record.at("self_records").at(6).get<int>();
+        }
         if (record.contains("wished_mating")) {  // see WISHED_MATING_JOY
             const auto m = record.at("wished_mating").get<std::vector<int>>();
             if (m.size() >= 10) {

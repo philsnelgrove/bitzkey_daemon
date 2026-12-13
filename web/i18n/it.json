@@ -2539,5 +2539,17 @@
 "Gear sense": "Senso dell'equipaggiamento",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "il test dell'equipaggiamento grezzo: 0 invidia (i suoi possedimenti confrontati per lui con i migliori che vede); 1 grezzo (niente invidia; il proprio equipaggiamento e quello di un vicino percepiti così come sono, ogni confronto spetta al suo cervello); 2 nessuno dei due",
 "Brain layer cost": "Costo di uno strato cerebrale",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la quota dei suoi neuroni che ogni strato dopo il primo costa in fame; la larghezza di un cervello, per intero"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la quota dei suoi neuroni che ogni strato dopo il primo costa in fame; la larghezza di un cervello, per intero",
+"Promise turns": "Turni della promessa",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "turni che ha chi esprime un desiderio che spetta a lui per realizzarlo; la sua parola mantenuta o infranta, giudicata da chi l'ha sentita; 0 per nessuno",
+"Word kept rate": "Tasso di parola mantenuta",
+"how far each word kept or broken moves its own sensed record of keeping its word": "quanto ogni parola mantenuta o infranta sposta il proprio bilancio percepito del mantenere la parola",
+"Fight defeat": "Sconfitta in lotta",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "infelicità di perdere una lotta che ha iniziato, pretendendo, rubando o sfidando, oltre alle ferite; 0 per nessuna",
+"Fights won rate": "Tasso di lotte vinte",
+"how far each fight won or lost moves its own sensed record of winning": "quanto ogni lotta vinta o persa sposta il proprio bilancio percepito di vittorie",
+"Stash memory": "Memoria della scorta",
+"turns one that stores food remembers where, as a told place; 0 for none": "turni in cui chi immagazzina cibo ricorda dove, come un luogo indicato; 0 per nessuna",
+"Unsure heed": "Attenzione dell'incerto",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "quanto di più un animale impara da ciò che vede fare agli altri, per quanto è incerto delle proprie scelte; 0 per nessuna"
 }

@@ -1468,6 +1468,57 @@ Json Probe::self_model(Simulation& world) const {
     return result;
 }
 
+Json Probe::self_knowledge(Simulation& world) const {
+    // The four pressures where knowing itself pays (the user's design): words given kept or broken (PROMISE_TURNS), and
+    // whether those who keep their word are trusted the more (word_trust_r: across speakers, its record against the mean
+    // trust its hearers hold in it); its record of winning fights (FIGHT_DEFEAT); its own store remembered (STASH_MEMORY);
+    // and how unsure it is (UNSURE_HEED). Measuring only.
+    std::map<int, std::pair<double, int>> trust_held;  // speaker: summed trust its hearers hold, and how many
+    for (const auto& one : world.agents()) {
+        if (!one->alive()) continue;
+        for (std::size_t slot = 0; slot < one->trust_who.size(); ++slot) {
+            if (one->trust_who[slot] < 0 || one->trust_seen[slot] <= 0) continue;
+            auto& [sum, count] = trust_held[one->trust_who[slot]];
+            sum += one->trust[slot];
+            ++count;
+        }
+    }
+    Json result = {{"turn", world.turn()}};
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        long long alive = 0, stashing = 0;
+        double kept_sum = 0, won_sum = 0, unsure_sum = 0;
+        double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        long long n = 0;
+        for (const auto& one : world.agents()) {
+            if (!one->alive() || one->species != species) continue;
+            ++alive;
+            kept_sum += one->word_kept;
+            won_sum += one->fights_won;
+            unsure_sum += one->unsure;
+            stashing += one->told_from < 0 && one->told_kind >= 0 && one->told_until >= world.turn();
+            if (const auto found = trust_held.find(one->identifier); found != trust_held.end()) {
+                const double x = one->word_kept, y = found->second.first / found->second.second;
+                sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+                ++n;
+            }
+        }
+        const Simulation::PromiseTally& tally = world.promise_tally()[static_cast<std::size_t>(species)];
+        const double denominator = std::sqrt(std::max(0.0, (n * sxx - sx * sx) * (n * syy - sy * sy)));
+        const double share = alive ? 1.0 / static_cast<double>(alive) : 0.0;
+        result[std::string(species_name(species))] = {
+            {"alive", alive},
+            {"words", {{"kept", tally.kept}, {"broken", tally.broken}, {"judged", tally.judged},
+                       {"kept_share", tally.kept + tally.broken ? static_cast<double>(tally.kept) / static_cast<double>(tally.kept + tally.broken) : 0.0}}},
+            {"mean_word_kept", kept_sum * share},
+            {"word_trust_r", denominator > 0 ? (n * sxy - sx * sy) / denominator : 0.0},
+            {"word_trust_n", n},
+            {"mean_fights_won", won_sum * share},
+            {"remembering_a_pile", stashing},
+            {"mean_unsure", unsure_sum * share}};
+    }
+    return result;
+}
+
 Json Probe::gear_compare(Simulation& world) const {
     // Of up to GEAR_SAMPLE living animals of each kind, each with senses of its last choice: its brain asked again with its
     // own weapon and the claimed-from's set to each of none, a weapon and a stone axe (0, a half, 1), all else as it sensed.
@@ -4494,6 +4545,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_model(world); }));
+    }));
+    server.Get(prefix + "/self_knowledge", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return self_knowledge(world); }));
     }));
     server.Get(prefix + "/gear_compare", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return gear_compare(world); }));

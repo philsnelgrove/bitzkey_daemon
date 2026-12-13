@@ -2539,5 +2539,17 @@
 "Gear sense": "Чуття спорядження",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "тест сирого спорядження: 0 заздрість (його майно порівнюється за нього з найкращим, яке він бачить); 1 сире (без заздрості; власне спорядження й сусідове відчуваються як є, будь-яке порівняння — справа його мозку); 2 жодне",
 "Brain layer cost": "Вартість шару мозку",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "частка його нейронів, яку кожен шар після першого коштує в голоді; ширина мозку — повністю"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "частка його нейронів, яку кожен шар після першого коштує в голоді; ширина мозку — повністю",
+"Promise turns": "Ходи обіцянки",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "ходи, які має той, хто висловлює власне бажання, щоб його виконати; його слово дотримане чи порушене й оцінене тими, хто чув; 0 — жодних",
+"Word kept rate": "Темп дотриманого слова",
+"how far each word kept or broken moves its own sensed record of keeping its word": "наскільки кожне дотримане чи порушене слово зсуває його власний відчутний облік дотримання слова",
+"Fight defeat": "Поразка в бійці",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "нещастя програти бійку, яку він почав вимогою, крадіжкою чи викликом, понад його рани; 0 — жодного",
+"Fights won rate": "Темп виграних бійок",
+"how far each fight won or lost moves its own sensed record of winning": "наскільки кожна виграна чи програна бійка зсуває його власний відчутний облік перемог",
+"Stash memory": "Пам'ять схованки",
+"turns one that stores food remembers where, as a told place; 0 for none": "ходи, упродовж яких той, хто складає їжу, пам'ятає місце, як вказане місце; 0 — жодної",
+"Unsure heed": "Увага непевних",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "наскільки більше тварина вчиться з того, що бачить у інших, помножено на її непевність у власних виборах; 0 — жодної"
 }

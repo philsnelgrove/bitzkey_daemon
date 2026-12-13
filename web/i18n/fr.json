@@ -2539,5 +2539,17 @@
 "Gear sense": "Sens de l'équipement",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "le test de l'équipement brut : 0 envie (ses possessions comparées pour lui aux meilleures qu'il voit) ; 1 brut (pas d'envie ; son équipement et celui d'un voisin perçus tels quels, toute comparaison revient à son cerveau) ; 2 aucun",
 "Brain layer cost": "Coût d'une couche du cerveau",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la part de ses neurones que coûte en faim chaque couche après la première ; la largeur d'un cerveau, en entier"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la part de ses neurones que coûte en faim chaque couche après la première ; la largeur d'un cerveau, en entier",
+"Promise turns": "Tours de promesse",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "tours dont dispose celui qui exprime un souhait qui lui revient pour l'accomplir ; sa parole tenue ou rompue, jugée par ceux qui l'ont entendue ; 0 pour aucun",
+"Word kept rate": "Taux de parole tenue",
+"how far each word kept or broken moves its own sensed record of keeping its word": "de combien chaque parole tenue ou rompue déplace son propre bilan ressenti de parole tenue",
+"Fight defeat": "Défaite au combat",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "malheur de perdre un combat qu'il a commencé, en exigeant, volant ou défiant, en plus de ses blessures ; 0 pour aucun",
+"Fights won rate": "Taux de combats gagnés",
+"how far each fight won or lost moves its own sensed record of winning": "de combien chaque combat gagné ou perdu déplace son propre bilan ressenti de victoires",
+"Stash memory": "Mémoire de la réserve",
+"turns one that stores food remembers where, as a told place; 0 for none": "tours pendant lesquels celui qui stocke de la nourriture se souvient de l'endroit, comme d'un lieu indiqué ; 0 pour aucune",
+"Unsure heed": "Attention de l'incertain",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "combien de plus un animal apprend de ce qu'il voit faire aux autres, fois son incertitude sur ses propres choix ; 0 pour aucune"
 }

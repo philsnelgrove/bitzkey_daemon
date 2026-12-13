@@ -2539,5 +2539,17 @@
 "Gear sense": "装備の感覚",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "生の装備テスト：0 嫉妬（自分の持ち物が、見える最良のものと代わりに比べられる）；1 生（嫉妬なし。自分と隣人の装備をそのまま感じ取り、比較は脳に任される）；2 どちらもなし",
 "Brain layer cost": "脳の層のコスト",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "最初の層より後の各層が、そのニューロンのうちどれだけの割合を空腹として払うか。脳の幅は全額"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "最初の層より後の各層が、そのニューロンのうちどれだけの割合を空腹として払うか。脳の幅は全額",
+"Promise turns": "約束のターン数",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "自分ですべき願いを口にした者がそれを果たすまでのターン数。約束は守られるか破られ、聞いた者が判断する。0でなし",
+"Word kept rate": "約束を守った率",
+"how far each word kept or broken moves its own sensed record of keeping its word": "守った、または破った約束ひとつごとに、約束を守る自分の記録の感覚がどれだけ動くか",
+"Fight defeat": "戦いの敗北",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "自分から始めた戦い（要求・盗み・挑戦）に負ける不幸。傷とは別に。0でなし",
+"Fights won rate": "勝った戦いの率",
+"how far each fight won or lost moves its own sensed record of winning": "勝った、または負けた戦いひとつごとに、勝つ自分の記録の感覚がどれだけ動くか",
+"Stash memory": "貯えの記憶",
+"turns one that stores food remembers where, as a told place; 0 for none": "食べ物を貯えた者がその場所を教えられた場所として覚えているターン数。0でなし",
+"Unsure heed": "自信のなさの注意",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "他者の行動を見て学ぶ量が、自分の選択への自信のなさに応じてどれだけ増えるか。0でなし"
 }

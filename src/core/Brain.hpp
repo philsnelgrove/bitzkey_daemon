@@ -482,7 +482,12 @@ constexpr int SenseMyArmour = SenseMyWeapon + 1;
 constexpr int SenseTheirWeapon = SenseMyArmour + 1;
 constexpr int SenseTheirArmour = SenseTheirWeapon + 1;
 constexpr int SenseTheirHide = SenseTheirArmour + 1;
-constexpr int INPUT_SIZE = SenseTheirHide + 1;
+// Then two records of itself (the user's design, a self it can know): how often it has done what it last said it
+// wished (see PROMISE_TURNS), and how often it has won the fights it was in (see FIGHT_DEFEAT), each fading 0 to 1 from
+// a half at birth.
+constexpr int SenseWordKept = SenseTheirHide + 1;
+constexpr int SenseFightsWon = SenseWordKept + 1;
+constexpr int INPUT_SIZE = SenseFightsWon + 1;
 // The senses as a brain reads them: each that runs 0..1 centred, read as -1..1, so that a lesson moves a neuron's weights
 // both ways (senses never below 0 push all its weights the same way, lesson after lesson, until the neuron jams at its
 // limit, the same whatever it senses, and learns no more); those already running -1..1 read as they are.
@@ -537,7 +542,7 @@ constexpr std::array<std::string_view, INPUT_SIZE> SENSES = {
     "heard_fourth_1", "heard_fourth_2", "heard_fourth_3", "heard_fourth_4", "heard_fourth_5", "heard_fifth_1", "heard_fifth_2", "heard_fifth_3", "heard_fifth_4", "heard_fifth_5", "heard_sixth_1", "heard_sixth_2", "heard_sixth_3", "heard_sixth_4", "heard_sixth_5", "imagined_1", "imagined_2", "imagined_3", "imagined_4", "imagined_5", "imagined_6", "imagined_7",
     "said_unit_1_sound_1", "said_unit_1_sound_2", "said_unit_1_sound_3", "said_unit_1_sound_4", "said_unit_1_sound_5", "said_unit_1_thing_word", "said_unit_1_deed_word", "said_unit_1_name", "said_unit_1_concept_word", "said_unit_2_sound_1", "said_unit_2_sound_2", "said_unit_2_sound_3", "said_unit_2_sound_4", "said_unit_2_sound_5", "said_unit_2_thing_word", "said_unit_2_deed_word", "said_unit_2_name", "said_unit_2_concept_word", "said_unit_3_sound_1", "said_unit_3_sound_2", "said_unit_3_sound_3", "said_unit_3_sound_4", "said_unit_3_sound_5", "said_unit_3_thing_word", "said_unit_3_deed_word", "said_unit_3_name", "said_unit_3_concept_word", "said_unit_4_sound_1", "said_unit_4_sound_2", "said_unit_4_sound_3", "said_unit_4_sound_4", "said_unit_4_sound_5", "said_unit_4_thing_word", "said_unit_4_deed_word", "said_unit_4_name", "said_unit_4_concept_word", "heard_unit_1_sound_1", "heard_unit_1_sound_2", "heard_unit_1_sound_3", "heard_unit_1_sound_4", "heard_unit_1_sound_5", "heard_unit_1_thing_word", "heard_unit_1_deed_word", "heard_unit_1_name", "heard_unit_1_concept_word", "heard_unit_2_sound_1", "heard_unit_2_sound_2", "heard_unit_2_sound_3", "heard_unit_2_sound_4", "heard_unit_2_sound_5", "heard_unit_2_thing_word", "heard_unit_2_deed_word", "heard_unit_2_name", "heard_unit_2_concept_word", "heard_unit_3_sound_1", "heard_unit_3_sound_2", "heard_unit_3_sound_3", "heard_unit_3_sound_4", "heard_unit_3_sound_5", "heard_unit_3_thing_word", "heard_unit_3_deed_word", "heard_unit_3_name", "heard_unit_3_concept_word", "heard_unit_4_sound_1", "heard_unit_4_sound_2", "heard_unit_4_sound_3", "heard_unit_4_sound_4", "heard_unit_4_sound_5", "heard_unit_4_thing_word", "heard_unit_4_deed_word", "heard_unit_4_name", "heard_unit_4_concept_word", "heard_wish_near", "heard_wish_away", "heard_wish_flee", "heard_wish_rest", "heard_wish_eat", "heard_wish_trade", "heard_wish_fight", "heard_wish_breed", "heard_wish_attack_that", "heard_wish_feed", "heard_wish_defend", "heard_wish_build",
     "agency", "surprised", "unsure", "schema_danger_sensed", "schema_food_sensed", "schema_company_sensed", "schema_things_sensed",
-    "my_weapon", "my_armour", "their_weapon", "their_armour", "their_hide"};
+    "my_weapon", "my_armour", "their_weapon", "their_armour", "their_hide", "word_kept", "fights_won"};
 // Senses that are mostly nothing, an event or a thing near, carried or worn, read as 0..2: off, they push nothing and
 // teach nothing, where read as -1 each was a steady push that, over dozens of them, jammed neurons; on, they count as
 // the centred senses do. Those off for 70% of the animals of every species, 135,000 turns into a world (2026-11-10).

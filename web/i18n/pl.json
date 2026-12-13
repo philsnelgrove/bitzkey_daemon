@@ -2539,5 +2539,17 @@
 "Gear sense": "Zmysł wyposażenia",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "test surowego wyposażenia: 0 zazdrość (jego dobytek porównany za niego z najlepszym, jaki widzi); 1 surowy (bez zazdrości; własne wyposażenie i sąsiada odczuwane wprost, wszelkie porównanie należy do jego mózgu); 2 żadne",
 "Brain layer cost": "Koszt warstwy mózgu",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "część jego neuronów, jaką każda warstwa po pierwszej kosztuje w głodzie; szerokość mózgu w całości"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "część jego neuronów, jaką każda warstwa po pierwszej kosztuje w głodzie; szerokość mózgu w całości",
+"Promise turns": "Tury obietnicy",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "tury, jakie ma ten, kto wypowiada własne życzenie, by je spełnić; jego słowo dotrzymane lub złamane, oceniane przez słyszących; 0 oznacza brak",
+"Word kept rate": "Tempo dotrzymanego słowa",
+"how far each word kept or broken moves its own sensed record of keeping its word": "jak bardzo każde dotrzymane lub złamane słowo przesuwa jego własny odczuwany bilans dotrzymywania słowa",
+"Fight defeat": "Porażka w walce",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "nieszczęście przegrania walki, którą sam zaczął, żądaniem, kradzieżą lub wyzwaniem, poza ranami; 0 oznacza brak",
+"Fights won rate": "Tempo wygranych walk",
+"how far each fight won or lost moves its own sensed record of winning": "jak bardzo każda wygrana lub przegrana walka przesuwa jego własny odczuwany bilans zwycięstw",
+"Stash memory": "Pamięć zapasu",
+"turns one that stores food remembers where, as a told place; 0 for none": "tury, przez które ten, kto składuje jedzenie, pamięta gdzie, jak wskazane miejsce; 0 oznacza brak",
+"Unsure heed": "Uwaga niepewnych",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "o ile więcej zwierzę uczy się z tego, co widzi u innych, razy jego niepewność co do własnych wyborów; 0 oznacza brak"
 }

@@ -4367,6 +4367,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 agent.intent = 0;
                 const bool ready = agent.can_breed();
                 agent.intent = choose_wish(agent, values[index], situation.panic);
+                if (PROMISE_TURNS > 0 && own_to_do(agent.intent)) {  // a word given (see PROMISE_TURNS)
+                    agent.promise_wish = agent.intent;
+                    agent.promise_turn = turn_;
+                    agent.promise_state = 0;
+                }
                 if (agent.intent == WishBreed && !ready && UNREADY_BREED_CALL > 0) agent.reward -= UNREADY_BREED_CALL;  // see UNREADY_BREED_CALL
             }
             if (POINTING > 0 && agent.call >= FirstCall) {  // and what it points at, by its brain's odds, as it picks a sound
@@ -4674,6 +4679,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
     }
     settle_fights();  // after every turn, however it was acted
     settle_help();
+    settle_promises();
     witness_deeds();
     const double witnessing = lap(clock);
     timings.witnessing += witnessing;
@@ -6058,6 +6064,8 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     senses[SenseAgency] = AGENCY > 0 ? agent.agency : 0.0;
     senses[SenseSurprised] = agent.surprised_u;
     senses[SenseUnsure] = agent.unsure;
+    senses[SenseWordKept] = PROMISE_TURNS > 0 ? agent.word_kept : 0.0;
+    senses[SenseFightsWon] = agent.fights_won;
     if (GEAR_SENSE == 1) {  // the raw gear: the bare facts, its own and the claimed-from's, never weighed against each other
         senses[SenseMyWeapon] = value_of(agent, WeaponPossession) / 2.0;
         senses[SenseMyArmour] = value_of(agent, ArmourPossession);
@@ -6219,6 +6227,10 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             held = true;
         }
         if (TRUST_WEIGHT > 0 && held && caller->intent >= 0) judge_speaker(agent, caller->identifier, agent.wish_recognised);
+        if (held && PROMISE_TURNS > 0 && caller->promise_wish >= 0 && caller->promise_turn == caller->call_turn) {  // its word, held (see PROMISE_TURNS)
+            agent.heard_promise_from = caller->identifier;
+            agent.heard_promise_turn = caller->promise_turn;
+        }
         if (caller->intent >= 0) {  // what it wished, to judge this one's deeds against for a while
             agent.wish_heard_from = caller->identifier;
             agent.wish_heard_turn = turn_;
@@ -7721,6 +7733,9 @@ void Simulation::settle_fights() {
             continue;  // else they've lost each other: it peters out
         }
         Bitzkey& winner = loser == victim ? *thief : *victim;
+        winner.fights_won += FIGHTS_WON_RATE * (1.0 - winner.fights_won);  // its record of winning (see FIGHT_DEFEAT)
+        loser->fights_won -= FIGHTS_WON_RATE * loser->fights_won;
+        if (loser == thief) loser->reward -= FIGHT_DEFEAT;  // it began this, and misjudged it
         if (fight.possession == CHALLENGE_FIGHT) {  // a challenge for leadership: nothing handed over
             challenges.push_back({&winner, loser, thief, victim});
             won.emplace_back(&winner, loser);
@@ -8894,6 +8909,15 @@ void Simulation::provision(Bitzkey& agent, Cell store) {
         }
     };
     if (!later(shared)) shared();
+    if (STASH_MEMORY > 0 && agent.told_from < 0) {  // its own store remembered (see STASH_MEMORY), not over a place it was told and is following
+        const int meat = pile_at(agent.x, agent.y, MeatPile), fruit = pile_at(agent.x, agent.y, FruitPile);
+        if (meat + fruit > 0) {
+            agent.told_kind = meat >= fruit ? MeatPile : FruitPile;
+            agent.told_x = agent.x;
+            agent.told_y = agent.y;
+            agent.told_until = turn_ + STASH_MEMORY;
+        }
+    }
     agent.last_action = "stored food for its herd";
     note_first("stored_food", agent.species, agent.identifier);
 }
@@ -11675,7 +11699,7 @@ void Simulation::set_relief(int x, int y, int kind) {
 }
 
 std::optional<Cell> Simulation::told_pile(const Bitzkey& agent, PileKind kind) const {
-    if (TOLD_MEMORY <= 0 || agent.told_kind != kind || agent.told_until < turn_ || pile_at(agent.told_x, agent.told_y, kind) <= 0) return std::nullopt;
+    if ((TOLD_MEMORY <= 0 && STASH_MEMORY <= 0) || agent.told_kind != kind || agent.told_until < turn_ || pile_at(agent.told_x, agent.told_y, kind) <= 0) return std::nullopt;
     return Cell{agent.told_x, agent.told_y};
 }
 
@@ -11720,6 +11744,43 @@ void Simulation::end_told(Bitzkey& hearer, long long FollowTally::*why) {
         tally.windfall_came_nearer += nearer;
     }
     hearer.told_from = -1;
+}
+
+bool Simulation::own_to_do(int wish) {
+    return wish == WishFlee || wish == WishRest || wish == WishEat || wish == WishTrade || wish == WishFight || wish == WishBuild ||
+           wish == WishAttackThat || wish == WishDefend;
+}
+
+void Simulation::settle_promises() {
+    if (PROMISE_TURNS <= 0) return;
+    // Each word given: kept as it does that wish, broken once PROMISE_TURNS pass without it.
+    for (const auto& held : agents_) {
+        Bitzkey& speaker = *held;
+        if (speaker.promise_wish < 0 || speaker.promise_state != 0 || !speaker.alive()) continue;
+        if ((deeds_of(speaker, speaker) >> speaker.promise_wish) & 1U) speaker.promise_state = 1;
+        else if (turn_ - speaker.promise_turn >= PROMISE_TURNS) speaker.promise_state = 2;
+        else continue;
+        const bool kept = speaker.promise_state == 1;
+        speaker.word_kept += WORD_KEPT_RATE * ((kept ? 1.0 : 0.0) - speaker.word_kept);
+        PromiseTally& tally = promise_tally_[static_cast<std::size_t>(speaker.species)];
+        ++(kept ? tally.kept : tally.broken);
+    }
+    // And each who held a word judges it, once settled, if it sees the speaker; a word it no longer holds is let go.
+    for (const auto& held : agents_) {
+        Bitzkey& hearer = *held;
+        if (hearer.heard_promise_from < 0) continue;
+        const Bitzkey* speaker = hearer.alive() ? find_agent(hearer.heard_promise_from) : nullptr;
+        if (!speaker || !speaker->alive() || speaker->promise_turn != hearer.heard_promise_turn) {
+            hearer.heard_promise_from = -1;
+            continue;
+        }
+        if (speaker->promise_state == 0) continue;
+        if (distance(hearer.x, hearer.y, speaker->x, speaker->y) <= hearer.sight) {
+            judge_speaker(hearer, speaker->identifier, speaker->promise_state == 1);
+            ++promise_tally_[static_cast<std::size_t>(speaker->species)].judged;
+        }
+        hearer.heard_promise_from = -1;
+    }
 }
 
 void Simulation::settle_told() {
@@ -11990,7 +12051,8 @@ std::vector<std::pair<Bitzkey*, double>> Simulation::witnesses_of(const Bitzkey&
                 continue;
             }
             seen.emplace_back(observer, observer->feeling(Empathy) * observer->intelligence() *
-                                            (1 + TRUST_HEED * (2 * observer->feeling(Trust) - 1)));  // the trusting take in more
+                                            (1 + TRUST_HEED * (2 * observer->feeling(Trust) - 1)) *  // the trusting take in more
+                                            (1 + UNSURE_HEED * observer->unsure));  // and the unsure (see UNSURE_HEED)
         }
     }
     return seen;

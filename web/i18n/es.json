@@ -2539,5 +2539,17 @@
 "Gear sense": "Sentido del equipo",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "la prueba del equipo en bruto: 0 envidia (sus posesiones comparadas por él con las mejores que ve); 1 en bruto (sin envidia; su propio equipo y el de un vecino percibidos tal cual, cualquier comparación es cosa de su cerebro); 2 ninguno",
 "Brain layer cost": "Coste de capa cerebral",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la parte de sus neuronas que cada capa tras la primera cuesta en hambre; el ancho de un cerebro, entero"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "la parte de sus neuronas que cada capa tras la primera cuesta en hambre; el ancho de un cerebro, entero",
+"Promise turns": "Turnos de promesa",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "turnos que tiene quien dice un deseo propio para cumplirlo; su palabra cumplida o rota, juzgada por quienes la oyeron; 0 para ninguno",
+"Word kept rate": "Tasa de palabra cumplida",
+"how far each word kept or broken moves its own sensed record of keeping its word": "cuánto mueve cada palabra cumplida o rota su propio registro sentido de cumplir su palabra",
+"Fight defeat": "Derrota en pelea",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "infelicidad de perder una pelea que empezó, exigiendo, robando o desafiando, además de sus heridas; 0 para ninguna",
+"Fights won rate": "Tasa de peleas ganadas",
+"how far each fight won or lost moves its own sensed record of winning": "cuánto mueve cada pelea ganada o perdida su propio registro sentido de victorias",
+"Stash memory": "Memoria del alijo",
+"turns one that stores food remembers where, as a told place; 0 for none": "turnos que quien almacena comida recuerda dónde, como un lugar indicado; 0 para ninguno",
+"Unsure heed": "Atención del inseguro",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "cuánto más aprende un animal de lo que ve hacer a otros, por lo inseguro que está de sus propias decisiones; 0 para ninguna"
 }

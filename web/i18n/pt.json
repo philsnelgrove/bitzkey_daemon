@@ -2539,5 +2539,17 @@
 "Gear sense": "Sentido do equipamento",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "o teste do equipamento bruto: 0 inveja (os seus pertences comparados por ele com os melhores que vê); 1 bruto (sem inveja; o seu equipamento e o de um vizinho sentidos tal como são, qualquer comparação cabe ao seu cérebro); 2 nenhum",
 "Brain layer cost": "Custo de camada cerebral",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "a parte dos seus neurónios que cada camada após a primeira custa em fome; a largura de um cérebro, por inteiro"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "a parte dos seus neurónios que cada camada após a primeira custa em fome; a largura de um cérebro, por inteiro",
+"Promise turns": "Turnos de promessa",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "turnos que tem quem diz um desejo que lhe cabe cumprir; a sua palavra cumprida ou quebrada, julgada por quem ouviu; 0 para nenhum",
+"Word kept rate": "Taxa de palavra cumprida",
+"how far each word kept or broken moves its own sensed record of keeping its word": "quanto cada palavra cumprida ou quebrada move o seu próprio registo sentido de cumprir a palavra",
+"Fight defeat": "Derrota em luta",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "infelicidade de perder uma luta que começou, exigindo, roubando ou desafiando, além das feridas; 0 para nenhuma",
+"Fights won rate": "Taxa de lutas ganhas",
+"how far each fight won or lost moves its own sensed record of winning": "quanto cada luta ganha ou perdida move o seu próprio registo sentido de vitórias",
+"Stash memory": "Memória do esconderijo",
+"turns one that stores food remembers where, as a told place; 0 for none": "turnos em que quem armazena comida se lembra de onde, como um lugar indicado; 0 para nenhuma",
+"Unsure heed": "Atenção do inseguro",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "quanto mais um animal aprende com o que vê os outros fazer, vezes o quão inseguro está das suas próprias escolhas; 0 para nenhuma"
 }

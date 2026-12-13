@@ -2539,5 +2539,17 @@
 "Gear sense": "Ausrüstungssinn",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "der Test der rohen Ausrüstung: 0 Neid (seine Besitztümer werden für es mit den besten, die es sieht, verglichen); 1 roh (kein Neid; seine eigene und die Ausrüstung eines Nachbarn bloß wahrgenommen, jeder Vergleich ist Sache seines Gehirns); 2 keines von beiden",
 "Brain layer cost": "Kosten einer Gehirnschicht",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "der Anteil seiner Neuronen, den jede Schicht nach der ersten an Hunger kostet; die Breite eines Gehirns voll"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "der Anteil seiner Neuronen, den jede Schicht nach der ersten an Hunger kostet; die Breite eines Gehirns voll",
+"Promise turns": "Versprechensdauer",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "Züge, in denen eines, das einen eigenen Wunsch nennt, ihn erfüllen muss; sein Wort gehalten oder gebrochen und von den Hörenden beurteilt; 0 für keine",
+"Word kept rate": "Rate des gehaltenen Worts",
+"how far each word kept or broken moves its own sensed record of keeping its word": "wie weit jedes gehaltene oder gebrochene Wort seine eigene gespürte Bilanz des Worthaltens verschiebt",
+"Fight defeat": "Kampfniederlage",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "Unglück, einen selbst begonnenen Kampf (durch Fordern, Stehlen oder Herausfordern) zu verlieren, über seine Wunden hinaus; 0 für keines",
+"Fights won rate": "Rate gewonnener Kämpfe",
+"how far each fight won or lost moves its own sensed record of winning": "wie weit jeder gewonnene oder verlorene Kampf seine eigene gespürte Siegesbilanz verschiebt",
+"Stash memory": "Vorratsgedächtnis",
+"turns one that stores food remembers where, as a told place; 0 for none": "Züge, die eines, das Nahrung einlagert, sich den Ort merkt, wie einen gezeigten Ort; 0 für keines",
+"Unsure heed": "Achtsamkeit der Unsicheren",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "wie viel mehr ein Tier aus dem lernt, was es andere tun sieht, mal wie unsicher es seiner eigenen Entscheidungen ist; 0 für keine"
 }

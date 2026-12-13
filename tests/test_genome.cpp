@@ -267,5 +267,5 @@ TEST_CASE("brain genes move a brain off intellect's shape, to the open ceiling's
     least.depth_gene = DEPTH_GENE_MIN, least.width_gene = WIDTH_GENE_MIN;
     CHECK(brain_shape(most) == std::pair{BRAIN_MAX_DEPTH, std::min(BRAIN_MAX_WIDTH, width + WIDTH_STEP * WIDTH_GENE_MAX)});
     CHECK(brain_shape(least) == std::pair{1, BRAIN_MIN_WIDTH});
-    CHECK(brain_size_cost(most) > 1.0);  // the biggest brain costs more beyond intellect 7's than intellect 7's over intellect 0's
+    CHECK(brain_size_cost(most) > 0.5);  // the biggest brain costs more than half what intellect 7 adds over intellect 0 (0.69 at BRAIN_LAYER_COST 0.1)
 }

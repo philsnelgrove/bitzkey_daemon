@@ -2539,5 +2539,17 @@
 "Gear sense": "装备感知",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "原始装备测试：0 嫉妒（替它把自己的财物与所见最好的相比）；1 原始（没有嫉妒；只感知自己和邻居的装备本身，任何比较都由它的大脑完成）；2 两者皆无",
 "Brain layer cost": "脑层成本",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "第一层之后每一层按其神经元的多大份额计入饥饿；脑的宽度全额计入"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "第一层之后每一层按其神经元的多大份额计入饥饿；脑的宽度全额计入",
+"Promise turns": "承诺回合数",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "说出自己该做之愿望者完成它的回合数；其承诺守住或违背，由听到的人评判；0为无",
+"Word kept rate": "守信率",
+"how far each word kept or broken moves its own sensed record of keeping its word": "每次守住或违背承诺，使其自身感知到的守信记录移动多少",
+"Fight defeat": "战斗失败",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "输掉自己挑起的战斗（索要、偷窃或挑战）的不快，伤势之外另计；0为无",
+"Fights won rate": "胜战率",
+"how far each fight won or lost moves its own sensed record of winning": "每场胜负使其自身感知到的胜利记录移动多少",
+"Stash memory": "储藏记忆",
+"turns one that stores food remembers where, as a told place; 0 for none": "储存食物者记住地点的回合数，如同被告知的地点；0为无",
+"Unsure heed": "不确定者的关注",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "动物从看到他者行为中多学多少，乘以它对自身选择的不确定程度；0为无"
 }

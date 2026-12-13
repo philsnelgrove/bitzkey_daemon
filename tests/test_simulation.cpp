@@ -295,6 +295,8 @@ TEST_CASE("struck soon after calling, an animal's call is taught the harm") {
     const int output = call_output(FirstCall);
     const double floor = LEARNING_FLOOR;
     LEARNING_FLOOR = 1.0;  // one that learns, whatever the tests' rules
+    const double call_harm = CALL_HARM;
+    CALL_HARM = 3.0;  // a harm well below what any fresh brain values a call at, so the lesson can only lower it
     const double before = grazer.brain->values(senses)[output];
     grazer.voiced_turn = simulation.turn();
     grazer.struck_turn = simulation.turn() + 2;  // soon after
@@ -307,6 +309,7 @@ TEST_CASE("struck soon after calling, an animal's call is taught the harm") {
     simulation.teach_call_harm(grazer);
     CHECK(grazer.brain->values(senses)[output] == after);
     LEARNING_FLOOR = floor;
+    CALL_HARM = call_harm;
 }
 TEST_CASE("a parent that has come to prefer quiet hushes its calling young, one that has not leaves it be") {
     GrazersAsOthers infancy;  // grazers with a childhood
@@ -712,7 +715,7 @@ TEST_CASE("a brain's size costs by its neurons, not its connections") {
     Dna deep = plain;
     deep.depth_gene = 1;  // 2 x 38: a layer of 38 more neurons, at BRAIN_LAYER_COST, over the 174 between intellect 0's brain and 7's
     CHECK(brain_size_cost(deep) == doctest::Approx(BRAIN_LAYER_COST * 38.0 / 174.0));
-    CHECK(BRAIN_LAYER_COST == 0.25);
+    CHECK(BRAIN_LAYER_COST == 0.1);
     Dna wide = plain;
     wide.width_gene = 1;  // 1 x 43
     CHECK(brain_size_cost(wide) == doctest::Approx(5.0 / 174.0));
@@ -5452,7 +5455,8 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[FOCUS + FocusThings] == "focus_things");
     CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "schema_things");
     CHECK(SENSES[SenseAgency] == "agency");
-    CHECK(SENSES[INPUT_SIZE - 1] == "their_hide");
+    CHECK(SENSES[INPUT_SIZE - 1] == "fights_won");
+    CHECK(SENSES[SenseTheirHide] == "their_hide");
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
     CHECK(SENSE_READINGS[SenseAgency] == SignedReading);
     CHECK(SENSE_READINGS[SenseUnsure] == CentredReading);
@@ -7592,4 +7596,41 @@ TEST_CASE("the raw gear test: no envy, the bare facts sensed, and one to claim f
     CHECK(neither.senses[SenseEnvy] == 0.0);
     CHECK(neither.senses[SenseMyWeapon] == 0.0);
     GEAR_SENSE = gear_sense;
+}
+
+TEST_CASE("kept word: a wish its own to do is a word given, and one who held it judges the speaker by whether it was kept") {
+    CHECK(Simulation::own_to_do(WishRest));
+    CHECK(Simulation::own_to_do(WishBuild));
+    CHECK(!Simulation::own_to_do(WishNear));  // asking another to come is no word of its own
+    CHECK(!Simulation::own_to_do(WishFeed));
+    const double intent = INTENT;
+    INTENT = 0.0;  // no new words given as the turn is taken
+    Simulation simulation = world();
+    Bitzkey& speaker = simulation.add_agent(encode_dna(Species::Grazer), 5, 5);
+    Bitzkey& hearer = simulation.add_agent(encode_dna(Species::Grazer), 6, 5);
+    simulation.index_cells();
+    speaker.promise_wish = WishBuild;  // a grazer builds nothing: its word will be broken
+    speaker.promise_turn = simulation.turn() - PROMISE_TURNS;
+    hearer.heard_promise_from = speaker.identifier;
+    hearer.heard_promise_turn = speaker.promise_turn;
+    simulation.take_turn();
+    CHECK(speaker.promise_state == 2);
+    CHECK(speaker.word_kept < 0.5);
+    CHECK(hearer.heard_promise_from == -1);
+    CHECK(Simulation::trust_in(hearer, speaker.identifier) < 0.5);
+    CHECK(simulation.promise_tally()[static_cast<std::size_t>(Species::Grazer)].broken == 1);
+    CHECK(simulation.promise_tally()[static_cast<std::size_t>(Species::Grazer)].judged == 1);
+    INTENT = intent;
+}
+
+TEST_CASE("its records of itself are sensed: its word kept and its fights won") {
+    Simulation simulation = world();
+    Bitzkey& one = simulation.add_agent(encode_dna(Species::Grazer), 5, 5);
+    simulation.index_cells();
+    one.word_kept = 0.8;
+    one.fights_won = 0.3;
+    const Simulation::Sensed sensed = simulation.sense(one);
+    CHECK(sensed.senses[SenseWordKept] == 0.8);
+    CHECK(sensed.senses[SenseFightsWon] == 0.3);
+    CHECK(SENSES[SenseWordKept] == "word_kept");
 }

@@ -2539,5 +2539,17 @@
 "Gear sense": "חוש הציוד",
 "the raw gear test: 0 envy (its possessions weighed against the best it sees, for it); 1 raw (no envy; its own and a neighbour's gear sensed bare, any comparing its brain's own); 2 neither": "מבחן הציוד הגולמי: 0 קנאה (רכושו נשקל עבורו מול הטוב ביותר שהוא רואה); 1 גולמי (בלי קנאה; הציוד שלו ושל שכן נחושים כמות שהם, כל השוואה היא של מוחו); 2 אף אחד מהם",
 "Brain layer cost": "עלות שכבת מוח",
-"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "החלק מהנוירונים שכל שכבה אחרי הראשונה עולה ברעב; רוחב המוח במלואו"
+"the share of its neurons each layer past the first costs in hunger, a brain's width in full": "החלק מהנוירונים שכל שכבה אחרי הראשונה עולה ברעב; רוחב המוח במלואו",
+"Promise turns": "תורות הבטחה",
+"turns one that says a wish its own to do has to do it, its word kept or broken and judged by those who heard; 0 for none": "תורות שיש למי שאומר משאלה שעליו לבצע כדי לבצעה; מילתו נשמרת או מופרת ונשפטת בידי השומעים; 0 לאף אחד",
+"Word kept rate": "קצב שמירת מילה",
+"how far each word kept or broken moves its own sensed record of keeping its word": "כמה כל מילה שנשמרה או הופרה מזיזה את הרשומה המורגשת שלו של שמירת מילה",
+"Fight defeat": "תבוסה בקרב",
+"unhappiness of losing a fight it began, by demanding, stealing or challenging, beyond its wounds; 0 for none": "אומללות על הפסד בקרב שהוא פתח בו, בדרישה, בגניבה או באתגר, מעבר לפצעיו; 0 לאף אחת",
+"Fights won rate": "קצב קרבות שנוצחו",
+"how far each fight won or lost moves its own sensed record of winning": "כמה כל קרב שנוצח או הופסד מזיז את הרשומה המורגשת שלו של ניצחונות",
+"Stash memory": "זיכרון מחבוא",
+"turns one that stores food remembers where, as a told place; 0 for none": "תורות שבהם מי שאוגר מזון זוכר היכן, כמקום שסופר עליו; 0 לאף אחד",
+"Unsure heed": "קשב הלא בטוח",
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "כמה יותר בעל חיים לומד ממה שהוא רואה אחרים עושים, כפול מידת חוסר הביטחון שלו בבחירותיו; 0 לאף אחד"
 }
