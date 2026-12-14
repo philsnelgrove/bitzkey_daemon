@@ -4578,9 +4578,16 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             if (FOCUS_DIM > 0) {
                 std::array<int, FOCUS_KINDS> outputs{};
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) outputs[static_cast<std::size_t>(kind)] = FOCUS + kind;
-                double roll = whim(agent.identifier ^ 0x464F4355, turn_);
+                auto odds = choice_odds(values[index], outputs);
+                const bool held = agent.focus_turn == turn_ - 1 && agent.focus >= 0;
+                double total = 0;
+                for (auto& [output, chance] : odds) {  // bored of its focus, it is likelier to move it (see FOCUS_BOREDOM)
+                    if (held && output - FOCUS == agent.focus) chance *= 1 - std::clamp(FOCUS_BOREDOM * agent.boredom, 0.0, 1.0);
+                    total += chance;
+                }
+                double roll = whim(agent.identifier ^ 0x464F4355, turn_) * total;
                 int picked = outputs.back();
-                for (const auto& [output, chance] : choice_odds(values[index], outputs)) {
+                for (const auto& [output, chance] : odds) {
                     roll -= chance;
                     picked = output;
                     if (roll < 0) break;

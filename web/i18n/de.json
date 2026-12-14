@@ -2553,5 +2553,7 @@
 "Unsure heed": "Achtsamkeit der Unsicheren",
 "how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "wie viel mehr ein Tier aus dem lernt, was es andere tun sieht, mal wie unsicher es seiner eigenen Entscheidungen ist; 0 für keine",
 "Focus fatigue": "Ermüdung des Fokus",
-"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "wie viel dunkler die Art von Dingen, auf die ein Tier seinen Fokus richtet, mit jedem Zug nach dem ersten wird, bis sie nicht klarer ist als der Rest; ein Wechsel des Fokus frischt ihn auf; 0 für keine"
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "wie viel dunkler die Art von Dingen, auf die ein Tier seinen Fokus richtet, mit jedem Zug nach dem ersten wird, bis sie nicht klarer ist als der Rest; ein Wechsel des Fokus frischt ihn auf; 0 für keine",
+"Focus boredom": "Langeweile des Fokus",
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "wie viel unwahrscheinlicher ein Tier seinen Fokus je Einheit seiner Langeweile dort behält, wo er war, sodass ein gelangweiltes woanders hinschaut; 0 für keine"
 }

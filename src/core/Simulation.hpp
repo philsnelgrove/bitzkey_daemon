@@ -404,6 +404,10 @@ inline double FOCUS_DIM = 0.25;
 // held that focus past the first, until no clearer than the kinds it did not turn to (FOCUS_DIM); turning its focus
 // elsewhere freshens it. It has no sense of how long it has held it: only its schema. 0, attention never tires.
 inline double FOCUS_FATIGUE = 0.05;
+// Boredom moves attention: the focus it held last turn is this much less likely to be picked again for each unit of its
+// boredom (0 to 1), the rest of its odds shared out as before. Boredom it senses, so its schema can learn where its focus
+// will go. 0, boredom leaves its focus alone.
+inline double FOCUS_BOREDOM = 0.5;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
