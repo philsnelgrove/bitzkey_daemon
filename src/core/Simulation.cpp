@@ -3676,6 +3676,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
     std::vector<Foresight> changes(agents.size());
     std::array<double, 4> last_surprised;  // of each species, the last judged's surprise, for the control (see SelfTally)
     last_surprised.fill(-1.0);
+    std::array<int, 4> last_schema_top;  // of each species, the last judged's schema's likeliest focus, for the control (see FocusShiftTally)
+    last_schema_top.fill(-1);
     for (std::size_t index = 0; index < agents.size(); ++index) {
         Bitzkey& agent = *agents[index];
         if (!agent.has_last_senses) continue;
@@ -3772,7 +3774,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         const bool moved = agent.prior_focus != agent.focus, foresaw = top != agent.prior_focus;
                         shift.shifts += moved, shift.shift_foreseen += moved && top == agent.focus;
                         shift.predicted += foresaw, shift.predicted_right += foresaw && top == agent.focus;
+                        const int other_top = last_schema_top[static_cast<std::size_t>(agent.species)];
+                        if (moved && other_top >= 0) ++shift.control_shifts, shift.control_foreseen += other_top == agent.focus;
                     }
+                    last_schema_top[static_cast<std::size_t>(agent.species)] = static_cast<int>(top);
                 }
             }
         }

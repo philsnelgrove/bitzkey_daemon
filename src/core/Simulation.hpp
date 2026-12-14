@@ -2841,10 +2841,13 @@ public:
     // Its schema on the turns its focus moved (see FOCUS_FATIGUE), by inborn intellect: the turns it moved, and of those how
     // often its schema's likeliest was where it moved to; and the turns its schema's likeliest was elsewhere than its focus
     // before (it foresaw a move), and of those how often its focus did move there. Repeating its focus can never score
-    // here, so a schema that only repeats reads 0. A count of its own, so the counts saved with a world still fit.
+    // here, so a schema that only repeats reads 0. The control: on the turns its focus moved, the likeliest of the schema
+    // of the last of its kind judged before it, a pairing by chance, foreseeing where it moved to; a schema that knows only
+    // where its kind's focus mostly goes scores as well as that. A count of its own, so the counts saved still fit.
     struct FocusShiftTally {
         struct ByIntellect {
             long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
+            long long control_shifts = 0, control_foreseen = 0;
         };
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };

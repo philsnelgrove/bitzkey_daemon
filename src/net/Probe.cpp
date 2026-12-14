@@ -1363,12 +1363,13 @@ Json Probe::terrain(Simulation& world) const {
 namespace {
 // A mean against nothing: how many, the mean, and how many standard errors from 0 it lies (z).
 // Its schema where its focus moved (see FocusShiftTally): the moves, the share its schema foresaw, the moves it foresaw,
-// and the share of those that came. Repeating can't score; a schema guessing at random among the other three kinds would
-// foresee about a third of the moves.
+// and the share of those that came. Repeating can't score. The control: the share of moves the schema of another of its
+// kind, paired by chance, foresaw; above it, the schema knows its own focus, not only where its kind's goes.
 Json shift_json(const Simulation::FocusShiftTally::ByIntellect& s) {
     const auto share = [](long long part, long long whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
     return Json{{"shifts", s.shifts}, {"shift_foreseen", share(s.shift_foreseen, s.shifts)},
-                {"predicted", s.predicted}, {"predicted_right", share(s.predicted_right, s.predicted)}};
+                {"predicted", s.predicted}, {"predicted_right", share(s.predicted_right, s.predicted)},
+                {"control_foreseen", share(s.control_foreseen, s.control_shifts)}};
 }
 Json moments_json(const Simulation::Moments& m) {
     const double n = static_cast<double>(m.n);
@@ -1474,7 +1475,8 @@ Json Probe::self_model(Simulation& world) const {
                                              Simulation::FocusShiftTally::ByIntellect all;
                                              for (const auto& s : world.focus_shift_tally()[static_cast<std::size_t>(species)].by)
                                                  all.shifts += s.shifts, all.shift_foreseen += s.shift_foreseen, all.predicted += s.predicted,
-                                                     all.predicted_right += s.predicted_right;
+                                                     all.predicted_right += s.predicted_right, all.control_shifts += s.control_shifts,
+                                                     all.control_foreseen += s.control_foreseen;
                                              return shift_json(all);
                                          }()}}}};
         }

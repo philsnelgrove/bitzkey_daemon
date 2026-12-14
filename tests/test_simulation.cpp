@@ -7689,6 +7689,8 @@ TEST_CASE("focus moves: a world counts its schema on the turns its focus moved, 
         for (const auto& s : simulation.focus_shift_tally()[species].by) {
             CHECK(s.shift_foreseen <= s.shifts);
             CHECK(s.predicted_right <= s.predicted);
+            CHECK(s.control_foreseen <= s.control_shifts);
+            CHECK(s.control_shifts <= s.shifts);
             moved += s.shifts, predicted += s.predicted;
         }
         for (const auto& mind : simulation.self_by_mind_tally()[species].by) judged += mind.schema_judged, repeated += mind.schema_repeated;
