@@ -2820,6 +2820,19 @@ public:
         };
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
+    // The self-model's other measures by mind size (see /probe/intellect): of each inborn intellect, its agency against
+    // nothing pictured (see SelfTally), its schema's foresight of its focus (judged, right, the same focus as before, the
+    // control), and how unsure it foresaw it would be against resting and fleeing, in all its choices and only when calm.
+    // A count of its own, apart from MindsTally, so the minds counts saved with a world still fit at a load. Measuring only.
+    struct SelfByMindTally {
+        struct ByIntellect {
+            Moments agency;
+            long long schema_judged = 0, schema_right = 0, schema_repeated = 0;
+            Paired unsure_rested, unsure_fled, calm_rested, calm_fled;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<SelfByMindTally, 4>& self_by_mind_tally() const { return self_by_mind_tally_; }
     static int inborn_intellect(const Bitzkey& agent);
     // Childhood by mind size (see /probe/intellect, BRAIN_CHILDHOOD): of each inborn intellect, its own choice foreseen
     // while an infant and once grown (judged, exact, same as before), and the dead that died still infants. Measuring
@@ -2891,6 +2904,7 @@ public:
         visit("self", self.self_tally_);
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
+        visit("self_by_mind", self.self_by_mind_tally_);
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
@@ -3697,6 +3711,7 @@ private:
     std::unique_ptr<std::mutex> gear_writing_ = std::make_unique<std::mutex>();
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
+    std::array<SelfByMindTally, 4> self_by_mind_tally_{};  // see /probe/intellect
     std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect
     std::array<SkipsTally, 4> skips_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};

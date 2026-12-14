@@ -7634,3 +7634,24 @@ TEST_CASE("its records of itself are sensed: its word kept and its fights won") 
     CHECK(sensed.senses[SenseFightsWon] == 0.3);
     CHECK(SENSES[SenseWordKept] == "word_kept");
 }
+
+TEST_CASE("self-model measures by intellect: each mind size's agency, schema and unsure counts add up to the species'") {
+    Simulation simulation(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 40; ++turn) simulation.advance();
+    long long agency = 0, schema = 0, unsure = 0;
+    for (std::size_t species = 0; species < 4; ++species) {
+        long long by_agency = 0, by_schema = 0, by_unsure = 0;
+        for (const auto& mind : simulation.self_by_mind_tally()[species].by) {
+            by_agency += mind.agency.n, by_schema += mind.schema_judged, by_unsure += mind.unsure_rested.n;
+            CHECK(mind.unsure_fled.n == mind.unsure_rested.n);
+            CHECK(mind.calm_rested.n <= mind.unsure_rested.n);
+        }
+        CHECK(by_agency == simulation.self_tally()[species].agency_plain.n);
+        CHECK(by_schema == simulation.self_tally()[species].schema.judged);
+        CHECK(by_unsure == simulation.unsure_tally()[species].acts[0].n);
+        agency += by_agency, schema += by_schema, unsure += by_unsure;
+    }
+    CHECK(agency > 0);
+    CHECK(schema > 0);
+    CHECK(unsure > 0);
+}

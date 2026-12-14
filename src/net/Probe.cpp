@@ -1662,6 +1662,7 @@ Json Probe::by_intellect(Simulation& world) const {
         const auto& got = world.minds_tally()[static_cast<std::size_t>(species)];
         const auto& grew = world.childhood_tally()[static_cast<std::size_t>(species)];
         const auto& skipped = world.skips_tally()[static_cast<std::size_t>(species)];
+        const auto& selves = world.self_by_mind_tally()[static_cast<std::size_t>(species)];
         Json rows = Json::array();
         long long alive = 0, weighted = 0;
         for (int intellect = 0; intellect <= TRAIT_MAX; ++intellect) {
@@ -1675,6 +1676,17 @@ Json Probe::by_intellect(Simulation& world) const {
                             {"died", by.died}, {"died_mean_days", d > 0 ? by.days / d : 0.0}, {"died_mean_young", d > 0 ? by.young / d : 0.0},
                             {"own_choice", {{"judged", by.judged}, {"exact", j > 0 ? by.exact / j : 0.0}, {"same_as_before", j > 0 ? by.repeated / j : 0.0}}},
                             {"certainty", paired_json(by.certainty)},
+                            {"agency", moments_json(selves.by[static_cast<std::size_t>(intellect)].agency)},
+                            {"schema", [&] {
+                                 const auto& mind = selves.by[static_cast<std::size_t>(intellect)];
+                                 const double n = static_cast<double>(mind.schema_judged);
+                                 return Json{{"judged", mind.schema_judged}, {"right", n > 0 ? mind.schema_right / n : 0.0},
+                                             {"same_as_before", n > 0 ? mind.schema_repeated / n : 0.0}};
+                             }()},
+                            {"unsure_and", {{"rested", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_rested)},
+                                            {"fled", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_fled)},
+                                            {"rested_when_calm", paired_json(selves.by[static_cast<std::size_t>(intellect)].calm_rested)},
+                                            {"fled_when_calm", paired_json(selves.by[static_cast<std::size_t>(intellect)].calm_fled)}}},
                             {"childhood", childhood(now.alive, now.infants, now.infancy, grew.by[static_cast<std::size_t>(intellect)])},
                             {"skips", skips(now, by, skipped.by[static_cast<std::size_t>(intellect)])}});
         }

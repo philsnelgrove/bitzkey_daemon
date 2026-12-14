@@ -3717,6 +3717,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             const double plain = off(agent.expected_plain);
             if (agent.expects_other) tally.agency_other.add(off(agent.expected_other) - agent.surprise);
             tally.agency_plain.add(plain - agent.surprise);
+            self_by_mind_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))].agency.add(plain - agent.surprise);
             // Its agency, felt (see AGENCY): how much better its own deed pictured foresaw what came than nothing pictured;
             // and its surprise as a share, 0 foreseen exactly, a half as good as foreseeing no change.
             if (AGENCY > 0 && plain + agent.surprise > 1e-9) agent.agency = (plain - agent.surprise) / (plain + agent.surprise);
@@ -3764,6 +3765,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     ++tally.schema.judged;
                     tally.schema.exact += top == agent.focus;
                     tally.schema.repeated += agent.prior_focus == agent.focus;
+                    auto& mind = self_by_mind_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                    ++mind.schema_judged, mind.schema_right += top == agent.focus, mind.schema_repeated += agent.prior_focus == agent.focus;
                 }
             }
         }
@@ -4623,6 +4626,9 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 if (offered > 1) (*acts)[3].add(agent.unsure, spread / std::log(static_cast<double>(offered)));
                 (*acts)[4].add(agent.unsure, choices[index] == Flee);
             }
+            auto& mind = self_by_mind_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+            mind.unsure_rested.add(agent.unsure, choices[index] == Rest), mind.unsure_fled.add(agent.unsure, choices[index] == Flee);
+            if (calm) mind.calm_rested.add(agent.unsure, choices[index] == Rest), mind.calm_fled.add(agent.unsure, choices[index] == Flee);
         }
         if (agent.surprised_turn != turn_) continue;
         SelfTally& tally = self_tally_[static_cast<std::size_t>(agent.species)];
