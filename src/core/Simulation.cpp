@@ -3767,6 +3767,12 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     tally.schema.repeated += agent.prior_focus == agent.focus;
                     auto& mind = self_by_mind_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
                     ++mind.schema_judged, mind.schema_right += top == agent.focus, mind.schema_repeated += agent.prior_focus == agent.focus;
+                    if (agent.prior_focus >= 0) {  // its schema where its focus moved, or where it foresaw a move (see FocusShiftTally)
+                        auto& shift = focus_shift_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                        const bool moved = agent.prior_focus != agent.focus, foresaw = top != agent.prior_focus;
+                        shift.shifts += moved, shift.shift_foreseen += moved && top == agent.focus;
+                        shift.predicted += foresaw, shift.predicted_right += foresaw && top == agent.focus;
+                    }
                 }
             }
         }
@@ -4574,6 +4580,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     picked = output;
                     if (roll < 0) break;
                 }
+                agent.focus_held = agent.focus_turn == turn_ - 1 && picked - FOCUS == agent.focus ? agent.focus_held + 1 : 1;
                 agent.prior_focus = agent.focus;
                 agent.focus = picked - FOCUS;
                 agent.focus_turn = turn_;
@@ -6087,6 +6094,8 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     if (FOCUS_DIM > 0 && agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
         for (int thing = 0; thing < OUTSIDE_SEEN; ++thing) {
             if (FOCUS_OF[static_cast<std::size_t>(thing)] != agent.focus) senses[OUTSIDE_SENSES[static_cast<std::size_t>(thing)]] *= 1 - std::min(1.0, FOCUS_DIM);
+            else if (FOCUS_FATIGUE > 0 && agent.focus_held > 1)  // its focus, tired by holding it (see FOCUS_FATIGUE)
+                senses[OUTSIDE_SENSES[static_cast<std::size_t>(thing)]] *= 1 - std::min(std::min(1.0, FOCUS_DIM), FOCUS_FATIGUE * (agent.focus_held - 1));
         }
     }
     heed_words(agent, s, senses);  // what it has learnt of each thing, and of words heard, before habit dulls what it sees

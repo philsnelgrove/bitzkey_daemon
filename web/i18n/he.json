@@ -2551,5 +2551,7 @@
 "Stash memory": "זיכרון מחבוא",
 "turns one that stores food remembers where, as a told place; 0 for none": "תורות שבהם מי שאוגר מזון זוכר היכן, כמקום שסופר עליו; 0 לאף אחד",
 "Unsure heed": "קשב הלא בטוח",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "כמה יותר בעל חיים לומד ממה שהוא רואה אחרים עושים, כפול מידת חוסר הביטחון שלו בבחירותיו; 0 לאף אחד"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "כמה יותר בעל חיים לומד ממה שהוא רואה אחרים עושים, כפול מידת חוסר הביטחון שלו בבחירותיו; 0 לאף אחד",
+"Focus fatigue": "עייפות הקשב",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "בכמה מתעמעם סוג הדבר שבעל חיים מחזיק בו את הקשב שלו בכל תור אחרי הראשון, עד שאינו ברור יותר משאר הדברים; העברת הקשב מרעננת אותו; 0 לאף אחת"
 }

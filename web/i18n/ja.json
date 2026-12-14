@@ -2551,5 +2551,7 @@
 "Stash memory": "貯えの記憶",
 "turns one that stores food remembers where, as a told place; 0 for none": "食べ物を貯えた者がその場所を教えられた場所として覚えているターン数。0でなし",
 "Unsure heed": "自信のなさの注意",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "他者の行動を見て学ぶ量が、自分の選択への自信のなさに応じてどれだけ増えるか。0でなし"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "他者の行動を見て学ぶ量が、自分の選択への自信のなさに応じてどれだけ増えるか。0でなし",
+"Focus fatigue": "注意の疲れ",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "動物が注意を向け続ける種類のものが、最初のターンの後1ターンごとにどれだけ薄れるか。他より鮮明でなくなるまで続き、注意を移すと元に戻る。0でなし"
 }

@@ -2551,5 +2551,7 @@
 "Stash memory": "Pamięć zapasu",
 "turns one that stores food remembers where, as a told place; 0 for none": "tury, przez które ten, kto składuje jedzenie, pamięta gdzie, jak wskazane miejsce; 0 oznacza brak",
 "Unsure heed": "Uwaga niepewnych",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "o ile więcej zwierzę uczy się z tego, co widzi u innych, razy jego niepewność co do własnych wyborów; 0 oznacza brak"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "o ile więcej zwierzę uczy się z tego, co widzi u innych, razy jego niepewność co do własnych wyborów; 0 oznacza brak",
+"Focus fatigue": "Zmęczenie uwagi",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "o ile słabiej, z każdą turą po pierwszej, zwierzę odbiera rodzaj rzeczy, na którym trzyma uwagę, aż nie będzie wyraźniejszy od reszty; przeniesienie uwagi ją odświeża; 0 oznacza brak"
 }

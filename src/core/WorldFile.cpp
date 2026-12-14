@@ -497,7 +497,7 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         agent.surprised_u != 0 || agent.unsure != 0) {
         record["self"] = {agent.agency, agent.surprised_u, agent.unsure, agent.own_guess, agent.other_target, agent.other_guess,
                           agent.focus, agent.focus_turn, agent.prior_focus, agent.schema_turn,
-                          agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3]};
+                          agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3], agent.focus_held};
     }
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
@@ -1310,6 +1310,7 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->prior_focus = kept.at(8).get<int>();
         agent->schema_turn = kept.at(9).get<int>();
         for (std::size_t kind = 0; kind < 4; ++kind) agent->schema[kind] = kept.at(10 + kind).get<double>();
+        agent->focus_held = kept.size() > 14 ? kept.at(14).get<int>() : agent->focus_turn >= 0 ? 1 : 0;  // kept since FOCUS_FATIGUE
     }
     if (record.contains("volume")) {  // how loud its last call was, and the choice to be taught (see VOLUME)
         agent->volume = record["volume"].at(0).get<int>();

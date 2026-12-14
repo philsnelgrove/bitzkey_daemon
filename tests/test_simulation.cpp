@@ -7655,3 +7655,46 @@ TEST_CASE("self-model measures by intellect: each mind size's agency, schema and
     CHECK(schema > 0);
     CHECK(unsure > 0);
 }
+
+TEST_CASE("focus fatigue: a focus held grows dimmer each turn past the first, never below the unfocused, and a move freshens it") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    simulation.add_agent(encode_dna(Species::Predator), 12, 10);
+    simulation.index_cells();
+    const double habituation = HABITUATION, fatigue = FOCUS_FATIGUE;
+    HABITUATION = 0;
+    FOCUS_FATIGUE = 0.05;
+    const double seen = simulation.sense(grazer).senses[SenseThreatCloseness];
+    REQUIRE(seen > 0);
+    grazer.focus = FocusDanger;
+    grazer.focus_turn = simulation.turn() - 1;
+    grazer.focus_held = 1;  // just turned to it: clear
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));
+    grazer.focus_held = 3;  // held two turns past the first
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen * (1 - 2 * FOCUS_FATIGUE)));
+    grazer.focus_held = 50;  // long held: no clearer than the rest, never dimmer
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen * (1 - FOCUS_DIM)));
+    FOCUS_FATIGUE = 0;  // attention never tires
+    CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));
+    FOCUS_FATIGUE = fatigue;
+    HABITUATION = habituation;
+}
+
+TEST_CASE("focus moves: a world counts its schema on the turns its focus moved, apart from repeating") {
+    Simulation simulation(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 60; ++turn) simulation.advance();
+    long long shifts = 0, predicted = 0;
+    for (std::size_t species = 0; species < 4; ++species) {
+        long long moved = 0, judged = 0, repeated = 0;
+        for (const auto& s : simulation.focus_shift_tally()[species].by) {
+            CHECK(s.shift_foreseen <= s.shifts);
+            CHECK(s.predicted_right <= s.predicted);
+            moved += s.shifts, predicted += s.predicted;
+        }
+        for (const auto& mind : simulation.self_by_mind_tally()[species].by) judged += mind.schema_judged, repeated += mind.schema_repeated;
+        CHECK(moved <= judged - repeated);  // a move is a turn its focus was not repeated
+        shifts += moved;
+    }
+    CHECK(shifts > 0);
+    CHECK(predicted > 0);
+}

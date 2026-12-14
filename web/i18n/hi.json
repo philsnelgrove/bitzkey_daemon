@@ -2551,5 +2551,7 @@
 "Stash memory": "भंडार की याद",
 "turns one that stores food remembers where, as a told place; 0 for none": "भोजन जमा करने वाला कितने मोड़ तक जगह याद रखता है, बताई गई जगह की तरह; 0 यानी कोई नहीं",
 "Unsure heed": "अनिश्चित का ध्यान",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "जानवर दूसरों को करते देखकर कितना अधिक सीखता है, गुणा अपने चुनावों को लेकर उसकी अनिश्चितता; 0 यानी कोई नहीं"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "जानवर दूसरों को करते देखकर कितना अधिक सीखता है, गुणा अपने चुनावों को लेकर उसकी अनिश्चितता; 0 यानी कोई नहीं",
+"Focus fatigue": "ध्यान की थकान",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "कोई जानवर जिस तरह की चीज़ पर ध्यान टिकाए रखता है, वह पहले के बाद हर मोड़ पर कितनी धुँधली होती जाती है, जब तक बाक़ी से ज़्यादा साफ़ न रहे; ध्यान बदलने से वह ताज़ा हो जाता है; 0 यानी कोई नहीं"
 }

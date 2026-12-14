@@ -400,6 +400,10 @@ inline double INNER_VOICE = 0.5;
 inline double CERTAINTY_TRUST = 0.5;
 inline double OTHER_FORESIGHT = 1.0;
 inline double FOCUS_DIM = 0.25;
+// Attention tires: the kind of thing it keeps its focus on loses its edge, sensed this much dimmer for each turn it has
+// held that focus past the first, until no clearer than the kinds it did not turn to (FOCUS_DIM); turning its focus
+// elsewhere freshens it. It has no sense of how long it has held it: only its schema. 0, attention never tires.
+inline double FOCUS_FATIGUE = 0.05;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1756,6 +1760,7 @@ struct Bitzkey {
     double agency = 0.0, surprised_u = 0.0, unsure = 0.0;
     int own_guess = -1, other_target = -1, other_guess = -1;
     int focus = -1, focus_turn = -1, prior_focus = -1;
+    int focus_held = 0;  // the turns in a row it has held its focus, 1 just turned (see FOCUS_FATIGUE)
     std::array<double, 4> schema{};  // FOCUS_KINDS
     int schema_turn = -1;
     double surprise = 0.0;  // how far its last turn differed from what it foresaw, about 0..1
@@ -2833,6 +2838,17 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<SelfByMindTally, 4>& self_by_mind_tally() const { return self_by_mind_tally_; }
+    // Its schema on the turns its focus moved (see FOCUS_FATIGUE), by inborn intellect: the turns it moved, and of those how
+    // often its schema's likeliest was where it moved to; and the turns its schema's likeliest was elsewhere than its focus
+    // before (it foresaw a move), and of those how often its focus did move there. Repeating its focus can never score
+    // here, so a schema that only repeats reads 0. A count of its own, so the counts saved with a world still fit.
+    struct FocusShiftTally {
+        struct ByIntellect {
+            long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<FocusShiftTally, 4>& focus_shift_tally() const { return focus_shift_tally_; }
     static int inborn_intellect(const Bitzkey& agent);
     // Childhood by mind size (see /probe/intellect, BRAIN_CHILDHOOD): of each inborn intellect, its own choice foreseen
     // while an infant and once grown (judged, exact, same as before), and the dead that died still infants. Measuring
@@ -2905,6 +2921,7 @@ public:
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
         visit("self_by_mind", self.self_by_mind_tally_);
+        visit("focus_shift", self.focus_shift_tally_);
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
@@ -3712,6 +3729,7 @@ private:
     std::array<UnsureTally, 4> unsure_tally_{};  // see /probe/self
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
     std::array<SelfByMindTally, 4> self_by_mind_tally_{};  // see /probe/intellect
+    std::array<FocusShiftTally, 4> focus_shift_tally_{};  // see /probe/self and /probe/intellect
     std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect
     std::array<SkipsTally, 4> skips_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};

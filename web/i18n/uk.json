@@ -2551,5 +2551,7 @@
 "Stash memory": "Пам'ять схованки",
 "turns one that stores food remembers where, as a told place; 0 for none": "ходи, упродовж яких той, хто складає їжу, пам'ятає місце, як вказане місце; 0 — жодної",
 "Unsure heed": "Увага непевних",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "наскільки більше тварина вчиться з того, що бачить у інших, помножено на її непевність у власних виборах; 0 — жодної"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "наскільки більше тварина вчиться з того, що бачить у інших, помножено на її непевність у власних виборах; 0 — жодної",
+"Focus fatigue": "Втома уваги",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "наскільки тьмянішим з кожним ходом після першого стає те, на чому тварина тримає увагу, доки не стане не чіткішим за решту; перенесення уваги її освіжає; 0 — жодної"
 }

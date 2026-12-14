@@ -2551,5 +2551,7 @@
 "Stash memory": "Memoria del alijo",
 "turns one that stores food remembers where, as a told place; 0 for none": "turnos que quien almacena comida recuerda dónde, como un lugar indicado; 0 para ninguno",
 "Unsure heed": "Atención del inseguro",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "cuánto más aprende un animal de lo que ve hacer a otros, por lo inseguro que está de sus propias decisiones; 0 para ninguna"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "cuánto más aprende un animal de lo que ve hacer a otros, por lo inseguro que está de sus propias decisiones; 0 para ninguna",
+"Focus fatigue": "Fatiga del foco",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "cuánto más tenue se vuelve el tipo de cosa en que un animal mantiene su foco cada turno tras el primero, hasta no ser más clara que las demás; cambiar el foco lo refresca; 0 para ninguna"
 }

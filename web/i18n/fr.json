@@ -2551,5 +2551,7 @@
 "Stash memory": "Mémoire de la réserve",
 "turns one that stores food remembers where, as a told place; 0 for none": "tours pendant lesquels celui qui stocke de la nourriture se souvient de l'endroit, comme d'un lieu indiqué ; 0 pour aucune",
 "Unsure heed": "Attention de l'incertain",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "combien de plus un animal apprend de ce qu'il voit faire aux autres, fois son incertitude sur ses propres choix ; 0 pour aucune"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "combien de plus un animal apprend de ce qu'il voit faire aux autres, fois son incertitude sur ses propres choix ; 0 pour aucune",
+"Focus fatigue": "Fatigue de l'attention",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "de combien s'assombrit, à chaque tour après le premier, le genre de chose sur lequel un animal garde son attention, jusqu'à n'être pas plus net que le reste ; déplacer son attention la ravive ; 0 pour aucune"
 }

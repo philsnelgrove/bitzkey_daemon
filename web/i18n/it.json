@@ -2551,5 +2551,7 @@
 "Stash memory": "Memoria della scorta",
 "turns one that stores food remembers where, as a told place; 0 for none": "turni in cui chi immagazzina cibo ricorda dove, come un luogo indicato; 0 per nessuna",
 "Unsure heed": "Attenzione dell'incerto",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "quanto di più un animale impara da ciò che vede fare agli altri, per quanto è incerto delle proprie scelte; 0 per nessuna"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "quanto di più un animale impara da ciò che vede fare agli altri, per quanto è incerto delle proprie scelte; 0 per nessuna",
+"Focus fatigue": "Stanchezza dell'attenzione",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "quanto si attenua, a ogni turno dopo il primo, il genere di cosa su cui un animale tiene l'attenzione, finché non è più nitido del resto; spostare l'attenzione la rinfresca; 0 per nessuna"
 }

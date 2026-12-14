@@ -1362,6 +1362,14 @@ Json Probe::terrain(Simulation& world) const {
 
 namespace {
 // A mean against nothing: how many, the mean, and how many standard errors from 0 it lies (z).
+// Its schema where its focus moved (see FocusShiftTally): the moves, the share its schema foresaw, the moves it foresaw,
+// and the share of those that came. Repeating can't score; a schema guessing at random among the other three kinds would
+// foresee about a third of the moves.
+Json shift_json(const Simulation::FocusShiftTally::ByIntellect& s) {
+    const auto share = [](long long part, long long whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
+    return Json{{"shifts", s.shifts}, {"shift_foreseen", share(s.shift_foreseen, s.shifts)},
+                {"predicted", s.predicted}, {"predicted_right", share(s.predicted_right, s.predicted)}};
+}
 Json moments_json(const Simulation::Moments& m) {
     const double n = static_cast<double>(m.n);
     const double mean = n > 0 ? m.sum / n : 0.0;
@@ -1461,7 +1469,14 @@ Json Probe::self_model(Simulation& world) const {
             const double n = static_cast<double>(got.schema.judged);
             out["focus"] = {{"turns", focused}, {"share", share},
                             {"schema", {{"judged", got.schema.judged}, {"right", n > 0 ? got.schema.exact / n : 0.0},
-                                        {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0}}}};
+                                        {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0},
+                                        {"on_moves", [&] {
+                                             Simulation::FocusShiftTally::ByIntellect all;
+                                             for (const auto& s : world.focus_shift_tally()[static_cast<std::size_t>(species)].by)
+                                                 all.shifts += s.shifts, all.shift_foreseen += s.shift_foreseen, all.predicted += s.predicted,
+                                                     all.predicted_right += s.predicted_right;
+                                             return shift_json(all);
+                                         }()}}}};
         }
         result[std::string(species_name(species))] = std::move(out);
     }
@@ -1683,6 +1698,7 @@ Json Probe::by_intellect(Simulation& world) const {
                                  return Json{{"judged", mind.schema_judged}, {"right", n > 0 ? mind.schema_right / n : 0.0},
                                              {"same_as_before", n > 0 ? mind.schema_repeated / n : 0.0}};
                              }()},
+                            {"schema_on_moves", shift_json(world.focus_shift_tally()[static_cast<std::size_t>(species)].by[static_cast<std::size_t>(intellect)])},
                             {"unsure_and", {{"rested", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_rested)},
                                             {"fled", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_fled)},
                                             {"rested_when_calm", paired_json(selves.by[static_cast<std::size_t>(intellect)].calm_rested)},

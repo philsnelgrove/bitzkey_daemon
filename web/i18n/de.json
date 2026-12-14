@@ -2551,5 +2551,7 @@
 "Stash memory": "Vorratsgedächtnis",
 "turns one that stores food remembers where, as a told place; 0 for none": "Züge, die eines, das Nahrung einlagert, sich den Ort merkt, wie einen gezeigten Ort; 0 für keines",
 "Unsure heed": "Achtsamkeit der Unsicheren",
-"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "wie viel mehr ein Tier aus dem lernt, was es andere tun sieht, mal wie unsicher es seiner eigenen Entscheidungen ist; 0 für keine"
+"how much more an animal learns from what it sees others do, times how unsure of its own choices it is; 0 for none": "wie viel mehr ein Tier aus dem lernt, was es andere tun sieht, mal wie unsicher es seiner eigenen Entscheidungen ist; 0 für keine",
+"Focus fatigue": "Ermüdung des Fokus",
+"how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "wie viel dunkler die Art von Dingen, auf die ein Tier seinen Fokus richtet, mit jedem Zug nach dem ersten wird, bis sie nicht klarer ist als der Rest; ein Wechsel des Fokus frischt ihn auf; 0 für keine"
 }
