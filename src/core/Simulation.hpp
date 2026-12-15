@@ -1151,15 +1151,15 @@ inline int PREDATOR_SIGHT = 3;  // predators see prey this many cells further th
 inline int HUNT_STEPS = 1;      // and chase it this many more steps a turn
 inline double PRIMAL_FEAR = 1.0;
 inline double PREDATOR_INTELLIGENCE = 2.0;  // a predator's intellect counts this many times over in all it does, up to the full range
-inline double BRAIN_LAYER_COST = 0.1;  // the share of its neurons a layer its genes add costs, the first layer in full
-inline double BRAIN_COST = 0.1;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
+inline double BRAIN_LAYER_COST = 0.05;  // the share of its neurons a layer its genes add costs, the first layer in full
+inline double BRAIN_COST = 0.05;  // an animal's hunger burns this much faster at the highest inborn intellect, in proportion below
 inline double PREDATOR_BRAIN_COST = 0.5;  // the share of that brain cost a predator pays: meat affords a big brain
 // Life history (evolving brains, step 2): a bigger inborn brain buys a longer, more teachable childhood and pays for it
 // in slower breeding, each in proportion to inborn intellect, the brightest at the full amount, 0 turning it off.
 inline double BRAIN_CHILDHOOD = 2.0;   // the brightest's infancy (nursed, herding, feeble, not yet breeding) lasts this much longer again
 inline double CHILD_PLASTICITY = 2.0;  // an infant learns this much faster again at the brightest, a share of it at less
-inline double BRAIN_GESTATION = 0.5;   // the brightest mother carries her young this much longer again
-inline double BRAIN_LITTER = 0.5;      // and the brightest parents' litters are this share smaller
+inline double BRAIN_GESTATION = 0.25;   // the brightest mother carries her young this much longer again
+inline double BRAIN_LITTER = 0.25;      // and the brightest parents' litters are this share smaller
 inline double PREDATOR_FEAR = 0.5;  // a predator feels this share of its fear's effects: dread, panic, keeping close to its herd
 inline int PREDATOR_LOOMS = 2;      // sizing up a fight for primal fear, a predator counts as this many steps larger and stronger
 inline double PRIMAL_FEAR_PREDATORS = 0.0;  // predators are never overcome
@@ -2847,11 +2847,13 @@ public:
     // before (it foresaw a move), and of those how often its focus did move there. Repeating its focus can never score
     // here, so a schema that only repeats reads 0. The control: on the turns its focus moved, the likeliest of the schema
     // of the last of its kind judged before it, a pairing by chance, foreseeing where it moved to; a schema that knows only
-    // where its kind's focus mostly goes scores as well as that. A count of its own, so the counts saved still fit.
+    // where its kind's focus mostly goes scores as well as that. The fair score: each schema's move calls scored both ways, hits on
+    // real moves and calls that came true, joined (f1) for its own schema and the paired one, so calling a move every turn cannot win. A count of its own, so the counts saved still fit.
     struct FocusShiftTally {
         struct ByIntellect {
             long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
             long long control_shifts = 0, control_foreseen = 0;
+            long long control_predicted = 0, control_predicted_right = 0;  // the paired schema's move calls, scored as its own (the fair score)
         };
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };

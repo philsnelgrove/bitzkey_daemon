@@ -690,7 +690,7 @@ TEST_CASE("a cleverer brain burns more food, a predator's half as much more, and
     CHECK(burn(Species::Omnivore, 7) / burn(Species::Omnivore, 0) == doctest::Approx(1 + BRAIN_COST));
     CHECK(burn(Species::Predator, 7) / burn(Species::Predator, 0) == doctest::Approx(1 + BRAIN_COST * PREDATOR_BRAIN_COST));
     CHECK(burn(Species::Plant, 7) == burn(Species::Plant, 0));
-    CHECK((BRAIN_COST == 0.1 && PREDATOR_BRAIN_COST == 0.5));
+    CHECK((BRAIN_COST == 0.05 && PREDATOR_BRAIN_COST == 0.5));
 }
 
 TEST_CASE("an infant's brain cost grows in over its infancy, from none at birth to the full amount") {
@@ -715,7 +715,7 @@ TEST_CASE("a brain's size costs by its neurons, not its connections") {
     Dna deep = plain;
     deep.depth_gene = 1;  // 2 x 38: a layer of 38 more neurons, at BRAIN_LAYER_COST, over the 174 between intellect 0's brain and 7's
     CHECK(brain_size_cost(deep) == doctest::Approx(BRAIN_LAYER_COST * 38.0 / 174.0));
-    CHECK(BRAIN_LAYER_COST == 0.1);
+    CHECK(BRAIN_LAYER_COST == 0.05);
     Dna wide = plain;
     wide.width_gene = 1;  // 1 x 43
     CHECK(brain_size_cost(wide) == doctest::Approx(5.0 / 174.0));
@@ -7690,6 +7690,7 @@ TEST_CASE("focus moves: a world counts its schema on the turns its focus moved, 
             CHECK(s.shift_foreseen <= s.shifts);
             CHECK(s.predicted_right <= s.predicted);
             CHECK(s.control_foreseen <= s.control_shifts);
+            CHECK(s.control_predicted_right <= s.control_predicted);
             CHECK(s.control_shifts <= s.shifts);
             moved += s.shifts, predicted += s.predicted;
         }

@@ -1365,11 +1365,20 @@ namespace {
 // Its schema where its focus moved (see FocusShiftTally): the moves, the share its schema foresaw, the moves it foresaw,
 // and the share of those that came. Repeating can't score. The control: the share of moves the schema of another of its
 // kind, paired by chance, foresaw; above it, the schema knows its own focus, not only where its kind's goes.
+// Hits on real moves and calls that came true, joined: 2PR/(P+R), null with nothing to judge.
+Json f1(long long hit, long long moves, long long right, long long calls) {
+    if (moves == 0 || calls == 0) return nullptr;
+    const double recall = static_cast<double>(hit) / moves, precision = static_cast<double>(right) / calls;
+    return recall + precision > 0 ? 2 * recall * precision / (recall + precision) : 0.0;
+}
 Json shift_json(const Simulation::FocusShiftTally::ByIntellect& s) {
     const auto share = [](long long part, long long whole) { return whole > 0 ? static_cast<double>(part) / static_cast<double>(whole) : 0.0; };
     return Json{{"shifts", s.shifts}, {"shift_foreseen", share(s.shift_foreseen, s.shifts)},
                 {"predicted", s.predicted}, {"predicted_right", share(s.predicted_right, s.predicted)},
-                {"control_foreseen", share(s.control_foreseen, s.control_shifts)}};
+                {"control_foreseen", share(s.control_foreseen, s.control_shifts)},
+                {"control_predicted_right", share(s.control_predicted_right, s.control_predicted)},
+                {"fair", f1(s.shift_foreseen, s.shifts, s.predicted_right, s.predicted)},
+                {"control_fair", f1(s.control_foreseen, s.control_shifts, s.control_predicted_right, s.control_predicted)}};
 }
 Json moments_json(const Simulation::Moments& m) {
     const double n = static_cast<double>(m.n);
@@ -1476,7 +1485,8 @@ Json Probe::self_model(Simulation& world) const {
                                              for (const auto& s : world.focus_shift_tally()[static_cast<std::size_t>(species)].by)
                                                  all.shifts += s.shifts, all.shift_foreseen += s.shift_foreseen, all.predicted += s.predicted,
                                                      all.predicted_right += s.predicted_right, all.control_shifts += s.control_shifts,
-                                                     all.control_foreseen += s.control_foreseen;
+                                                     all.control_foreseen += s.control_foreseen, all.control_predicted += s.control_predicted,
+                                                     all.control_predicted_right += s.control_predicted_right;
                                              return shift_json(all);
                                          }()}}}};
         }

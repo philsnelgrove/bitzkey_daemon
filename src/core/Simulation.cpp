@@ -3776,6 +3776,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         shift.predicted += foresaw, shift.predicted_right += foresaw && top == agent.focus;
                         const int other_top = last_schema_top[static_cast<std::size_t>(agent.species)];
                         if (moved && other_top >= 0) ++shift.control_shifts, shift.control_foreseen += other_top == agent.focus;
+                        if (other_top >= 0 && other_top != agent.prior_focus)  // the paired schema calls a move for it
+                            ++shift.control_predicted, shift.control_predicted_right += other_top == agent.focus;
                     }
                     last_schema_top[static_cast<std::size_t>(agent.species)] = static_cast<int>(top);
                 }

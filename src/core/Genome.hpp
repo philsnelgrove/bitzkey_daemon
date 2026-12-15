@@ -71,7 +71,7 @@ constexpr double TERRAIN_MUTATION_SHARE = 1.0 / 32;
 constexpr double VOICE_MUTATION_SHARE = 0.5;
 // Brain genes (see Dna): a child takes both from one parent, at random; BRAIN_GENE_MUTATION of births step one of
 // them up or down, within these bounds (past them a step would change nothing).
-inline double BRAIN_GENE_MUTATION = 0.02;
+inline double BRAIN_GENE_MUTATION = 0.04;
 constexpr int DEPTH_GENE_MIN = -3, DEPTH_GENE_MAX = 15;
 constexpr int WIDTH_GENE_MIN = -7, WIDTH_GENE_MAX = 5;
 constexpr std::uint64_t NOCTURNAL = std::uint64_t{1} << 34;  // the species trait's third bit: active by night

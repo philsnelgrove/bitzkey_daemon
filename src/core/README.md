@@ -1136,13 +1136,13 @@ Default **2**; from 0 to 5, in steps of 0.1.
 
 How much longer again the brightest mother carries her young.
 
-Default **0.5**; from 0 to 2, in steps of 0.05.
+Default **0.25**; from 0 to 2, in steps of 0.05.
 
 #### 6.18.7 Brain litter (`BRAIN_LITTER`)
 
 The share smaller the brightest parents' litters are.
 
-Default **0.5**; from 0 to 0.9, in steps of 0.05.
+Default **0.25**; from 0 to 0.9, in steps of 0.05.
 
 #### 6.18.8 Predator fear (`PREDATOR_FEAR`)
 
@@ -2636,7 +2636,7 @@ Default **2**; from 1 to 5, in steps of 0.1.
 
 How much faster the brightest grown animal's hunger burns than the dullest's (an infant's brain cost grows in over its infancy).
 
-Default **0.1**; from 0 to 1, in steps of 0.01.
+Default **0.05**; from 0 to 1, in steps of 0.01.
 
 #### 6.87.3 Predator brain cost (`PREDATOR_BRAIN_COST`)
 
@@ -2648,13 +2648,13 @@ Default **0.5**; from 0 to 1, in steps of 0.05.
 
 The share of its neurons each layer past the first costs in hunger, a brain's width in full.
 
-Default **0.1**; from 0 to 1, in steps of 0.05.
+Default **0.05**; from 0 to 1, in steps of 0.05.
 
 ### 6.88 Brain gene mutation (`BRAIN_GENE_MUTATION`)
 
 The chance a birth steps a brain gene, a layer deeper or shallower or five neurons wider or narrower.
 
-Default **0.02**; from 0 to 0.5, in steps of 0.01.
+Default **0.04**; from 0 to 0.5, in steps of 0.01.
 
 ### 6.89 Warrior garb (`WARRIOR_GARB`)
 
