@@ -3678,6 +3678,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
     last_surprised.fill(-1.0);
     std::array<int, 4> last_schema_top;  // of each species, the last judged's schema's likeliest focus, for the control (see FocusShiftTally)
     last_schema_top.fill(-1);
+    std::array<bool, 4> last_schema_called{};  // and whether that schema called a move for its own animal (the fair score's control)
     for (std::size_t index = 0; index < agents.size(); ++index) {
         Bitzkey& agent = *agents[index];
         if (!agent.has_last_senses) continue;
@@ -3776,10 +3777,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         shift.predicted += foresaw, shift.predicted_right += foresaw && top == agent.focus;
                         const int other_top = last_schema_top[static_cast<std::size_t>(agent.species)];
                         if (moved && other_top >= 0) ++shift.control_shifts, shift.control_foreseen += other_top == agent.focus;
-                        if (other_top >= 0 && other_top != agent.prior_focus)  // the paired schema calls a move for it
+                        if (other_top >= 0 && last_schema_called[static_cast<std::size_t>(agent.species)] && other_top != agent.prior_focus)  // the paired schema called a move, as often as it does for its own
                             ++shift.control_predicted, shift.control_predicted_right += other_top == agent.focus;
                     }
                     last_schema_top[static_cast<std::size_t>(agent.species)] = static_cast<int>(top);
+                    last_schema_called[static_cast<std::size_t>(agent.species)] = agent.prior_focus >= 0 && top != agent.prior_focus;
                 }
             }
         }

@@ -2848,7 +2848,8 @@ public:
     // here, so a schema that only repeats reads 0. The control: on the turns its focus moved, the likeliest of the schema
     // of the last of its kind judged before it, a pairing by chance, foreseeing where it moved to; a schema that knows only
     // where its kind's focus mostly goes scores as well as that. The fair score: each schema's move calls scored both ways, hits on
-    // real moves and calls that came true, joined (f1) for its own schema and the paired one, so calling a move every turn cannot win. A count of its own, so the counts saved still fit.
+    // real moves and calls that came true, joined (f1) for its own schema and the paired one, so calling a move every turn cannot win. The paired schema's call counts only on the turns
+    // it called a move for its own animal, so it calls as often as it does for itself. A count of its own, so the counts saved still fit.
     struct FocusShiftTally {
         struct ByIntellect {
             long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
@@ -2930,7 +2931,7 @@ public:
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
         visit("self_by_mind", self.self_by_mind_tally_);
-        visit("focus_shift", self.focus_shift_tally_);
+        visit("focus_shift_2", self.focus_shift_tally_);  // renamed in 3.290.1: the control counted afresh
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
