@@ -3210,13 +3210,12 @@ void Simulation::know_itself(Bitzkey& agent, double target, const Foresight& cha
         const int kind = py_mod(turn_, FOCUS_KINDS);
         lesson(SCHEMA + kind, kind == agent.focus ? 1.0 : 0.0, rate * SELF_FORESIGHT);
     }
-    // The one whose gaze it saw: the focus that one turned to as it chose, one kind in turn (see OTHER_FOCUS_FORESIGHT).
+    // The one whose gaze it saw: the focus that one turned to as it chose, all four kinds each turn (see OTHER_FOCUS_FORESIGHT).
     if (OTHER_FOCUS_FORESIGHT > 0 && agent.other_focus_turn == turn_ - 1 && agent.gazer >= 0) {
         const Bitzkey* other = find_agent(agent.gazer);
         if (other && other->alive()) {
-            if (const int focus = focus_last_turn(*other); focus >= 0) {
-                const int kind = py_mod(turn_, FOCUS_KINDS);
-                lesson(OTHER_FOCUS + kind, kind == focus ? 1.0 : 0.0, rate * OTHER_FOCUS_FORESIGHT);
+            if (const int focus = focus_last_turn(*other); focus >= 0) {  // every kind each turn, so it learns in time
+                for (int kind = 0; kind < FOCUS_KINDS; ++kind) lesson(OTHER_FOCUS + kind, kind == focus ? 1.0 : 0.0, rate * OTHER_FOCUS_FORESIGHT);
             }
         }
     }
