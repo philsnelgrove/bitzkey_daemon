@@ -2555,5 +2555,13 @@
 "Focus fatigue": "注意力疲劳",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "动物持续关注的那类事物，在第一回合之后每回合变暗多少，直到不比其余的更清晰；转移注意力会使其恢复；0为无",
 "Focus boredom": "注意力的厌倦",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "动物每有一单位厌倦，把注意力保持在原处的可能性降低多少，于是厌倦的动物会看向别处；0为无"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "动物每有一单位厌倦，把注意力保持在原处的可能性降低多少，于是厌倦的动物会看向别处；0为无",
+"Gaze seen": "看见的目光",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "动物是否能看到视野内最近的动物正在看哪类事物，以及它是否在看自己；0为无",
+"Gaze range": "目光范围",
+"how many steps away an animal can read another's gaze": "动物能在多少步之外读懂别的动物的目光",
+"Gaze warning": "目光警示",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "若被打者在上一回合看到攻击者盯着自己，一击落空的可能性增加多少；0为无",
+"Other-focus foresight": "他者注意力预见",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "作为其预见学习的一部分，大脑以多快的速度学会预见它所看见目光的那个动物会把注意力转向何处；0则停止"
 }

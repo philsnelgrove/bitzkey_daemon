@@ -2555,5 +2555,13 @@
 "Focus fatigue": "Fatigue de l'attention",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "de combien s'assombrit, à chaque tour après le premier, le genre de chose sur lequel un animal garde son attention, jusqu'à n'être pas plus net que le reste ; déplacer son attention la ravive ; 0 pour aucune",
 "Focus boredom": "Ennui de l'attention",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "de combien un animal est moins enclin à garder son attention là où elle était, pour chaque unité de son ennui, si bien qu'un animal qui s'ennuie regarde ailleurs ; 0 pour aucun"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "de combien un animal est moins enclin à garder son attention là où elle était, pour chaque unité de son ennui, si bien qu'un animal qui s'ennuie regarde ailleurs ; 0 pour aucun",
+"Gaze seen": "Regard vu",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "si un animal voit le genre de chose que regarde l'animal le plus proche en vue, et s'il le regarde lui ; 0 pour rien",
+"Gaze range": "Portée du regard",
+"how many steps away an animal can read another's gaze": "à combien de pas un animal peut lire le regard d'un autre",
+"Gaze warning": "Alerte du regard",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "de combien un coup a plus de chances de manquer quand le frappé a vu l'attaquant le regarder au tour précédent ; 0 pour aucune",
+"Other-focus foresight": "Prévision de l'attention d'autrui",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "à quelle vitesse, en part de son apprentissage de prévision, un cerveau apprend à prévoir vers quoi celui dont il voit le regard tournera son attention ; 0 l'arrête"
 }

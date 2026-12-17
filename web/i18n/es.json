@@ -2555,5 +2555,13 @@
 "Focus fatigue": "Fatiga del foco",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "cuánto más tenue se vuelve el tipo de cosa en que un animal mantiene su foco cada turno tras el primero, hasta no ser más clara que las demás; cambiar el foco lo refresca; 0 para ninguna",
 "Focus boredom": "Aburrimiento del foco",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "cuánto menos probable es que un animal mantenga su foco donde estaba por cada unidad de su aburrimiento, así uno aburrido mira a otra parte; 0 para ninguno"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "cuánto menos probable es que un animal mantenga su foco donde estaba por cada unidad de su aburrimiento, así uno aburrido mira a otra parte; 0 para ninguno",
+"Gaze seen": "Mirada vista",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "si un animal ve qué tipo de cosa mira el animal más cercano a la vista, y si lo mira a él; 0 para nada",
+"Gaze range": "Alcance de la mirada",
+"how many steps away an animal can read another's gaze": "a cuántos pasos puede un animal leer la mirada de otro",
+"Gaze warning": "Aviso de la mirada",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "cuánto más probable es que un golpe falle si el golpeado vio al atacante mirándolo el turno anterior; 0 para ninguno",
+"Other-focus foresight": "Previsión del foco ajeno",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "con qué rapidez, como parte de su aprendizaje de previsión, un cerebro aprende a prever a qué dirigirá su foco aquel cuya mirada ve; 0 lo detiene"
 }

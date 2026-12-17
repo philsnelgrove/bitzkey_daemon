@@ -1495,6 +1495,47 @@ Json Probe::self_model(Simulation& world) const {
     return result;
 }
 
+namespace {
+// Gaze (see GAZE_SENSE, GazeTally): as the striker, blows, the share the struck saw coming, and the share that missed for
+// it; as the watched, a hunter's gaze on it or elsewhere and the share it fled of each; and its foresight of the gazer's
+// focus, right against the control (the focus it saw that one on, said again).
+Json gaze_json(const Simulation::GazeTally::ByIntellect& g) {
+    const auto share = [](long long part, long long whole) -> Json { return whole > 0 ? Json(static_cast<double>(part) / whole) : Json(nullptr); };
+    return {{"strikes", g.strikes}, {"seen_coming", share(g.strikes_seen, g.strikes)}, {"missed_when_seen", share(g.warned_misses, g.strikes_seen)},
+            {"hunter_gazing", g.hunter_gazing}, {"fled_when_gazed", share(g.fled_gazing, g.hunter_gazing)},
+            {"hunter_not_gazing", g.hunter_not_gazing}, {"fled_when_not_gazed", share(g.fled_not_gazing, g.hunter_not_gazing)},
+            {"other_focus", {{"judged", g.other_judged}, {"right", share(g.other_right, g.other_judged)},
+                             {"same_as_seen", share(g.other_same_as_seen, g.other_judged)}}}};
+}
+}  // namespace
+
+Json Probe::gaze(Simulation& world) const {
+    // Gaze, body language (the user's design; see GAZE_SENSE): by species, all and by inborn intellect. A falling
+    // seen_coming means strikers learn to hide their gaze; fled_when_gazed above fled_when_not_gazed means the watched read
+    // it; other_focus right above same_as_seen means it foresees another's attention, not only repeats what it saw.
+    Json out = {{"turn", world.turn()}, {"gaze_sense", GAZE_SENSE}, {"gaze_range", GAZE_RANGE}, {"gaze_warning", GAZE_WARNING},
+                {"other_focus_foresight", OTHER_FOCUS_FORESIGHT}};
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        const auto& tally = world.gaze_tally()[static_cast<std::size_t>(species)];
+        Simulation::GazeTally::ByIntellect all;
+        Json rows = Json::array();
+        for (std::size_t intellect = 0; intellect < tally.by.size(); ++intellect) {
+            const auto& g = tally.by[intellect];
+            all.strikes += g.strikes, all.strikes_seen += g.strikes_seen, all.warned_misses += g.warned_misses;
+            all.hunter_gazing += g.hunter_gazing, all.fled_gazing += g.fled_gazing;
+            all.hunter_not_gazing += g.hunter_not_gazing, all.fled_not_gazing += g.fled_not_gazing;
+            all.other_judged += g.other_judged, all.other_right += g.other_right, all.other_same_as_seen += g.other_same_as_seen;
+            Json row = gaze_json(g);
+            row["intellect"] = static_cast<int>(intellect);
+            rows.push_back(std::move(row));
+        }
+        Json entry = gaze_json(all);
+        entry["by_intellect"] = std::move(rows);
+        out[std::string(species_name(species))] = std::move(entry);
+    }
+    return out;
+}
+
 Json Probe::self_knowledge(Simulation& world) const {
     // The four pressures where knowing itself pays (the user's design): words given kept or broken (PROMISE_TURNS), and
     // whether those who keep their word are trusted the more (word_trust_r: across speakers, its record against the mean
@@ -1711,6 +1752,7 @@ Json Probe::by_intellect(Simulation& world) const {
                                              {"same_as_before", n > 0 ? mind.schema_repeated / n : 0.0}};
                              }()},
                             {"schema_on_moves", shift_json(world.focus_shift_tally()[static_cast<std::size_t>(species)].by[static_cast<std::size_t>(intellect)])},
+                            {"gaze", gaze_json(world.gaze_tally()[static_cast<std::size_t>(species)].by[static_cast<std::size_t>(intellect)])},
                             {"unsure_and", {{"rested", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_rested)},
                                             {"fled", paired_json(selves.by[static_cast<std::size_t>(intellect)].unsure_fled)},
                                             {"rested_when_calm", paired_json(selves.by[static_cast<std::size_t>(intellect)].calm_rested)},
@@ -4585,6 +4627,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_model(world); }));
+    }));
+    server.Get(prefix + "/gaze", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return gaze(world); }));
     }));
     server.Get(prefix + "/self_knowledge", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_knowledge(world); }));

@@ -2555,5 +2555,13 @@
 "Focus fatigue": "עייפות הקשב",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "בכמה מתעמעם סוג הדבר שבעל חיים מחזיק בו את הקשב שלו בכל תור אחרי הראשון, עד שאינו ברור יותר משאר הדברים; העברת הקשב מרעננת אותו; 0 לאף אחת",
 "Focus boredom": "שעמום הקשב",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "בכמה פוחת הסיכוי שבעל חיים ישאיר את הקשב שלו במקומו לכל יחידה של שעמום, כך שבעל חיים משועמם מסתכל למקום אחר; 0 לאף אחד"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "בכמה פוחת הסיכוי שבעל חיים ישאיר את הקשב שלו במקומו לכל יחידה של שעמום, כך שבעל חיים משועמם מסתכל למקום אחר; 0 לאף אחד",
+"Gaze seen": "מבט נראה",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "האם בעל חיים רואה במה מתבונן בעל החיים הקרוב ביותר בטווח ראייתו, והאם הוא מתבונן בו; 0 לכלום",
+"Gaze range": "טווח המבט",
+"how many steps away an animal can read another's gaze": "מכמה צעדים בעל חיים יכול לקרוא מבט של אחר",
+"Gaze warning": "אזהרת המבט",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "בכמה גדל הסיכוי שמכה תחטיא כשהמוכה ראה את התוקף מביט בו בתור הקודם; 0 לאף אחת",
+"Other-focus foresight": "צפיית הקשב של אחר",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות למה יפנה את הקשב מי שאת מבטו הוא רואה; 0 עוצר זאת"
 }

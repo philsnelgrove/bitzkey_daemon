@@ -3210,6 +3210,16 @@ void Simulation::know_itself(Bitzkey& agent, double target, const Foresight& cha
         const int kind = py_mod(turn_, FOCUS_KINDS);
         lesson(SCHEMA + kind, kind == agent.focus ? 1.0 : 0.0, rate * SELF_FORESIGHT);
     }
+    // The one whose gaze it saw: the focus that one turned to as it chose, one kind in turn (see OTHER_FOCUS_FORESIGHT).
+    if (OTHER_FOCUS_FORESIGHT > 0 && agent.other_focus_turn == turn_ - 1 && agent.gazer >= 0) {
+        const Bitzkey* other = find_agent(agent.gazer);
+        if (other && other->alive()) {
+            if (const int focus = focus_last_turn(*other); focus >= 0) {
+                const int kind = py_mod(turn_, FOCUS_KINDS);
+                lesson(OTHER_FOCUS + kind, kind == focus ? 1.0 : 0.0, rate * OTHER_FOCUS_FORESIGHT);
+            }
+        }
+    }
 }
 
 void Simulation::queue_lesson(const Bitzkey& agent, const Senses& senses, int action, double target, double rate, bool traced,
@@ -3760,6 +3770,23 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 const Bitzkey* other = find_agent(agent.other_target);
                 if (other && other->alive() && other->chosen_turn == turn_ - 1)
                     count(tally.other, agent.other_guess, other->last_choice, other->prior_choice == other->last_choice);
+            }
+            if (agent.gazer_turn == turn_ - 1 && agent.gazer >= 0) {  // gaze (see GAZE_SENSE, GazeTally)
+                auto& gaze = gaze_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+                const Bitzkey* other = find_agent(agent.gazer);
+                if (other && other->alive()) {
+                    if (preys_on(*other, agent)) {
+                        const bool fled = agent.last_choice == Flee;
+                        if (agent.gazed_at) ++gaze.hunter_gazing, gaze.fled_gazing += fled;
+                        else ++gaze.hunter_not_gazing, gaze.fled_not_gazing += fled;
+                    }
+                    if (agent.other_focus_turn == turn_ - 1) {
+                        if (const int focus = focus_last_turn(*other); focus >= 0) {
+                            const auto top = std::max_element(agent.other_focus.begin(), agent.other_focus.end()) - agent.other_focus.begin();
+                            ++gaze.other_judged, gaze.other_right += top == focus, gaze.other_same_as_seen += agent.gazer_focus == focus;
+                        }
+                    }
+                }
             }
             if (agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
                 ++tally.focus[static_cast<std::size_t>(agent.focus)];
@@ -4578,6 +4605,12 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             if (OTHER_FORESIGHT > 0 && situation.known_one >= 0) {
                 agent.other_target = situation.known_one;
                 agent.other_guess = guessed(OTHER_CHOICE);
+            }
+            agent.gazer = situation.gazer, agent.gazer_focus = situation.gazer_focus, agent.gazed_at = situation.gazed_at;
+            agent.gazer_turn = situation.gazer >= 0 ? turn_ : -1;
+            if (OTHER_FOCUS_FORESIGHT > 0 && situation.gazer >= 0) {  // the focus it foresees that one turn to this turn
+                for (int kind = 0; kind < FOCUS_KINDS; ++kind) agent.other_focus[static_cast<std::size_t>(kind)] = values[index][OTHER_FOCUS + kind];
+                agent.other_focus_turn = turn_;
             }
             if (FOCUS_DIM > 0) {
                 std::array<int, FOCUS_KINDS> outputs{};
@@ -6042,6 +6075,25 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             senses[SenseKnownSouth] = std::clamp(static_cast<double>(nearest->y - agent.y) / sight, -1.0, 1.0);
         }
     }
+    if (GAZE_SENSE > 0 && GAZE_RANGE > 0) {
+        // Gaze: the nearest other animal in sight within GAZE_RANGE, the kind its focus was on last turn, and whether on it.
+        const Bitzkey* gazer = nullptr;
+        int gazer_focus = -1, nearest = 0;
+        for (const Bitzkey* other : around(agent, std::min(sight, GAZE_RANGE))) {
+            if (other == &agent || !other->alive() || other->species == Species::Plant) continue;
+            const int focus = focus_last_turn(*other);
+            if (focus < 0) continue;
+            const int steps = distance(other->x, other->y, agent.x, agent.y);
+            if (!gazer || steps < nearest) gazer = other, gazer_focus = focus, nearest = steps;
+        }
+        if (gazer) {
+            senses[SenseGaze + gazer_focus] = 1.0;
+            s.gazer = gazer->identifier;
+            s.gazer_focus = gazer_focus;
+            s.gazed_at = looks_at(*gazer, agent);
+            senses[SenseGazedAt] = s.gazed_at ? 1.0 : 0.0;
+        }
+    }
     if (POINTING > 0) {
         // Seen pointing, heard or not: the nearest in sight whose finger is up, as it called last turn.
         const Bitzkey* pointer = nullptr;
@@ -6458,6 +6510,32 @@ double Simulation::harm_felt(const Bitzkey& agent, double regard) const {
 
 double Simulation::help_felt(const Bitzkey& agent, double regard) const {
     return regard >= REGARD_STRONG ? FRIEND_JOY * regard * (0.5 + agent.feeling(Empathy)) : 0.0;
+}
+
+int Simulation::focus_last_turn(const Bitzkey& other) const {
+    if (other.focus_turn == turn_ - 1) return other.focus;
+    if (other.focus_turn == turn_) return other.prior_focus;  // it has chosen already this turn
+    return -1;
+}
+
+int Simulation::kind_to(const Bitzkey& watcher, const Bitzkey& seen) const {
+    if (seen.species == Species::Plant) return -1;
+    if (preys_on(watcher, seen)) return FocusFood;
+    if (preys_on(seen, watcher) || is_foe(watcher, seen)) return FocusDanger;
+    if (seen.species == watcher.species) return FocusCompany;
+    return -1;
+}
+
+bool Simulation::looks_at(const Bitzkey& watcher, const Bitzkey& seen) const {
+    const int focus = focus_last_turn(watcher);
+    if (focus < 0 || kind_to(watcher, seen) != focus) return false;
+    // and it is the nearest of that kind to the watcher, within its sight
+    const int steps = distance(seen.x, seen.y, watcher.x, watcher.y);
+    for (const Bitzkey* other : around(watcher, std::min(steps, watcher.sight))) {
+        if (other == &watcher || other == &seen || !other->alive()) continue;
+        if (distance(other->x, other->y, watcher.x, watcher.y) < steps && kind_to(watcher, *other) == focus) return false;
+    }
+    return true;
 }
 
 void Simulation::tally_attack(const Bitzkey& agent, const Bitzkey& victim) {
@@ -11080,6 +11158,19 @@ void Simulation::attack(Bitzkey& agent, Bitzkey& victim, std::string_view activi
             agent.last_action = "missed";
             exhausted(agent);
             return;
+        }
+    }
+    if (victim.species != Species::Plant) {  // gaze (see GAZE_SENSE): the struck saw it look at it, and is forewarned
+        auto& gaze = gaze_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+        ++gaze.strikes;
+        if (victim.gazer == agent.identifier && victim.gazed_at && victim.gazer_turn >= turn_ - 1) {
+            ++gaze.strikes_seen;
+            if (GAZE_WARNING > 0 && rng().random() < GAZE_WARNING) {
+                ++gaze.warned_misses;
+                agent.last_action = "missed";
+                exhausted(agent);
+                return;
+            }
         }
     }
     const double empathy = agent.feeling(Empathy);

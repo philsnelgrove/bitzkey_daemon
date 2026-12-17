@@ -408,6 +408,16 @@ inline double FOCUS_FATIGUE = 0.05;
 // boredom (0 to 1), the rest of its odds shared out as before. Boredom it senses, so its schema can learn where its focus
 // will go. 0, boredom leaves its focus alone.
 inline double FOCUS_BOREDOM = 0.5;
+// Gaze, body language (the user's design): an animal sees, of the nearest other animal in its sight within GAZE_RANGE
+// steps, the kind of thing its focus was on last turn, and whether that focus was on it: a hunter's on food with it the
+// hunter's nearest prey, a hunter's or foe's on danger with it the nearest danger, a herd-mate's on company with it the
+// nearest of its kind (SenseGaze, SenseGazedAt). 0, nothing seen. Gaze warning: a blow from one it saw looking at it last
+// turn is this much likelier to miss, the struck forewarned; nothing else. Other-focus foresight: it learns, at this share
+// of its foresight learning, the focus the one whose gaze it sees turns to (OTHER_FOCUS); 0 stops it.
+inline double GAZE_SENSE = 1.0;
+inline int GAZE_RANGE = 4;
+inline double GAZE_WARNING = 0.3;
+inline double OTHER_FOCUS_FORESIGHT = 1.0;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1765,6 +1775,12 @@ struct Bitzkey {
     int own_guess = -1, other_target = -1, other_guess = -1;
     int focus = -1, focus_turn = -1, prior_focus = -1;
     int focus_held = 0;  // the turns in a row it has held its focus, 1 just turned (see FOCUS_FATIGUE)
+    // The one whose gaze it last saw, when, the kind its focus was on, and whether on it (see GAZE_SENSE); and that one's
+    // focus as it foresaw it, and when (see OTHER_FOCUS_FORESIGHT). Not saved: a turn's worth.
+    int gazer = -1, gazer_turn = -1, gazer_focus = -1;
+    bool gazed_at = false;
+    std::array<double, 4> other_focus{};
+    int other_focus_turn = -1;
     std::array<double, 4> schema{};  // FOCUS_KINDS
     int schema_turn = -1;
     double surprise = 0.0;  // how far its last turn differed from what it foresaw, about 0..1
@@ -2859,6 +2875,19 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<FocusShiftTally, 4>& focus_shift_tally() const { return focus_shift_tally_; }
+    // Gaze (see GAZE_SENSE), by species and inborn intellect. As the striker: its blows on animals, those struck seeing it
+    // look at them the turn before, and the blows that missed for it. As the watched: its turns with a hunter of it the
+    // nearest gaze it saw, looking at it or not, and of each how many it fled. Its foresight of that one's focus (see
+    // OTHER_FOCUS_FORESIGHT): judged, right, and right had it said the focus it saw (same as seen, the control).
+    struct GazeTally {
+        struct ByIntellect {
+            long long strikes = 0, strikes_seen = 0, warned_misses = 0;
+            long long hunter_gazing = 0, fled_gazing = 0, hunter_not_gazing = 0, fled_not_gazing = 0;
+            long long other_judged = 0, other_right = 0, other_same_as_seen = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<GazeTally, 4>& gaze_tally() const { return gaze_tally_; }
     static int inborn_intellect(const Bitzkey& agent);
     // Childhood by mind size (see /probe/intellect, BRAIN_CHILDHOOD): of each inborn intellect, its own choice foreseen
     // while an infant and once grown (judged, exact, same as before), and the dead that died still infants. Measuring
@@ -2932,6 +2961,7 @@ public:
         visit("minds", self.minds_tally_);
         visit("self_by_mind", self.self_by_mind_tally_);
         visit("focus_shift_2", self.focus_shift_tally_);  // renamed in 3.290.1: the control counted afresh
+        visit("gaze", self.gaze_tally_);
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
@@ -3092,6 +3122,8 @@ public:
         int heard_from = -1, heard_call = -1;  // the loudest caller of its kind it heard, and its call
         bool inner_voice = false;  // it heard its own whisper, hearing no other (see INNER_VOICE)
         int known_one = -1;  // the one its known senses tell of, whose choice it may foresee (see OTHER_FORESIGHT)
+        int gazer = -1, gazer_focus = -1;  // the nearest in sight whose gaze it sees, and the kind it looked to (see GAZE_SENSE)
+        bool gazed_at = false;             // and that it looked at it
         int loudest_from = -1, loudest_call = -1;  // the loudest caller of any kind it heard, and its call
         std::array<int, MAX_SOUNDS> loudest_sounds{-1, -1, -1};  // that call's sounds, 0..4, -1 none (as heard)
         int pointed = -1, pointed_from = -1;  // the thing the one it attends to pointed at, and who, -1 none (see POINTING)
@@ -3740,6 +3772,10 @@ private:
     std::array<MindsTally, 4> minds_tally_{};  // see /probe/intellect
     std::array<SelfByMindTally, 4> self_by_mind_tally_{};  // see /probe/intellect
     std::array<FocusShiftTally, 4> focus_shift_tally_{};  // see /probe/self and /probe/intellect
+    std::array<GazeTally, 4> gaze_tally_{};  // see /probe/gaze
+    int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
+    int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
+    bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`
     std::array<ChildhoodTally, 4> childhood_tally_{};  // see /probe/intellect
     std::array<SkipsTally, 4> skips_tally_{};  // see /probe/intellect
     std::array<MessageTally, 4> message_tally_{};

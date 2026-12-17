@@ -124,6 +124,7 @@ public:
     // changed, whether a claimed-from's weapon passing its own moves its wish to steal or demand more than a step that
     // passes nothing; and how often each did, by the claimed-from's weapon against its own. Measuring only.
     Json gear_compare(Simulation& world) const;
+    Json gaze(Simulation& world) const;  // see GAZE_SENSE, GAZE_WARNING, OTHER_FOCUS_FORESIGHT
     Json self_knowledge(Simulation& world) const;  // see PROMISE_TURNS, FIGHT_DEFEAT, STASH_MEMORY, UNSURE_HEED
     Json language(Simulation& world) const;  // what each call goes with and brings about, and whether neighbours, kin and groups share calls
     Json eavesdrop(Simulation& world) const;  // whether hunters that heard another kind's call went towards it, against those that heard none

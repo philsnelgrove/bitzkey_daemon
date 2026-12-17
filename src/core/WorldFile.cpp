@@ -418,6 +418,8 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         {"acted_on", agent.acted_on},  // whom it last acted on, as its deeds are read against wishes
         {"self_records", {agent.word_kept, agent.fights_won, agent.promise_wish, agent.promise_turn, agent.promise_state,
                           agent.heard_promise_from, agent.heard_promise_turn}},  // see PROMISE_TURNS and FIGHT_DEFEAT
+        {"gaze", {agent.gazer, agent.gazer_turn, agent.gazer_focus, agent.gazed_at ? 1 : 0, agent.other_focus_turn}},  // see GAZE_SENSE
+        {"other_focus", std::vector<double>(agent.other_focus.begin(), agent.other_focus.end())},  // see OTHER_FOCUS_FORESIGHT
         {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
                            agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
                            agent.breed_wish_outputs[0], agent.breed_wish_outputs[1], agent.breed_wish_outputs[2]}},  // see WISHED_MATING_JOY
@@ -933,6 +935,14 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
             agent->promise_state = record.at("self_records").at(4).get<int>();
             agent->heard_promise_from = record.at("self_records").at(5).get<int>();
             agent->heard_promise_turn = record.at("self_records").at(6).get<int>();
+        }
+        if (record.contains("gaze")) {  // see GAZE_SENSE; none for a world saved before
+            const auto g = record.at("gaze").get<std::vector<int>>();
+            if (g.size() >= 5) agent->gazer = g[0], agent->gazer_turn = g[1], agent->gazer_focus = g[2], agent->gazed_at = g[3] != 0, agent->other_focus_turn = g[4];
+        }
+        if (record.contains("other_focus")) {  // see OTHER_FOCUS_FORESIGHT
+            const auto o = record.at("other_focus").get<std::vector<double>>();
+            for (std::size_t kind = 0; kind < o.size() && kind < agent->other_focus.size(); ++kind) agent->other_focus[kind] = o[kind];
         }
         if (record.contains("wished_mating")) {  // see WISHED_MATING_JOY
             const auto m = record.at("wished_mating").get<std::vector<int>>();

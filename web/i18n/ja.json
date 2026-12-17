@@ -2555,5 +2555,13 @@
 "Focus fatigue": "注意の疲れ",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "動物が注意を向け続ける種類のものが、最初のターンの後1ターンごとにどれだけ薄れるか。他より鮮明でなくなるまで続き、注意を移すと元に戻る。0でなし",
 "Focus boredom": "注意の退屈",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "退屈1単位ごとに、動物が注意を元の場所に保ち続ける可能性がどれだけ下がるか。退屈した動物は別の所を見る。0でなし"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "退屈1単位ごとに、動物が注意を元の場所に保ち続ける可能性がどれだけ下がるか。退屈した動物は別の所を見る。0でなし",
+"Gaze seen": "見えた視線",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "視界で一番近い動物が何の種類のものを見ているか、そして自分を見ているかが見えるかどうか。0でなし",
+"Gaze range": "視線の範囲",
+"how many steps away an animal can read another's gaze": "何歩先まで他の動物の視線を読めるか",
+"Gaze warning": "視線の警告",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "打たれる側が前のターンに相手が自分を見ているのを見ていた場合、一撃が外れる可能性がどれだけ上がるか。0でなし",
+"Other-focus foresight": "他者の注意の予測",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "予測学習のうちどれだけの割合で、視線の見える相手が次に注意を向ける先を脳が予測するよう学ぶか。0で止まる"
 }

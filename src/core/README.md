@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 685 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 689 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 685 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (354 rules)
+6. [Mind](#6-mind) (358 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -1389,6 +1389,30 @@ Default **0.05**; from 0 to 0.25, in steps of 0.01.
 How much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
+
+#### 6.26.10 Gaze seen (`GAZE_SENSE`)
+
+Whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none.
+
+Default **1**; from 0 to 1, in steps of 1.
+
+#### 6.26.11 Gaze range (`GAZE_RANGE`)
+
+How many steps away an animal can read another's gaze.
+
+Default **4**; from 0 to 12, in steps of 1.
+
+#### 6.26.12 Gaze warning (`GAZE_WARNING`)
+
+How much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none.
+
+Default **0.3**; from 0 to 1, in steps of 0.05.
+
+#### 6.26.13 Other-focus foresight (`OTHER_FOCUS_FORESIGHT`)
+
+How fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it.
+
+Default **1**; from 0 to 2, in steps of 0.05.
 
 ### 6.27 Learn gain (`LEARN_GAIN`)
 

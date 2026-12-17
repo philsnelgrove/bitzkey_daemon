@@ -2555,5 +2555,13 @@
 "Focus fatigue": "ध्यान की थकान",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "कोई जानवर जिस तरह की चीज़ पर ध्यान टिकाए रखता है, वह पहले के बाद हर मोड़ पर कितनी धुँधली होती जाती है, जब तक बाक़ी से ज़्यादा साफ़ न रहे; ध्यान बदलने से वह ताज़ा हो जाता है; 0 यानी कोई नहीं",
 "Focus boredom": "ध्यान की ऊब",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "अपनी ऊब की हर इकाई पर कोई जानवर अपना ध्यान वहीं टिकाए रखने की कितनी कम संभावना रखता है, ताकि ऊबा हुआ जानवर कहीं और देखे; 0 यानी कोई नहीं"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "अपनी ऊब की हर इकाई पर कोई जानवर अपना ध्यान वहीं टिकाए रखने की कितनी कम संभावना रखता है, ताकि ऊबा हुआ जानवर कहीं और देखे; 0 यानी कोई नहीं",
+"Gaze seen": "दिखी नज़र",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "क्या कोई जानवर देखता है कि उसकी नज़र में सबसे पास का जानवर किस तरह की चीज़ को देख रहा है, और क्या वह उसी को देख रहा है; 0 यानी कुछ नहीं",
+"Gaze range": "नज़र की दूरी",
+"how many steps away an animal can read another's gaze": "कोई जानवर कितने कदम दूर से दूसरे की नज़र पढ़ सकता है",
+"Gaze warning": "नज़र की चेतावनी",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "अगर मार खाने वाले ने पिछली बारी में हमलावर को अपनी ओर देखते देखा हो, तो वार के चूकने की संभावना कितनी बढ़ जाती है; 0 यानी कोई नहीं",
+"Other-focus foresight": "दूसरे के ध्यान का पूर्वानुमान",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "अपने पूर्वानुमान-सीखने के हिस्से के रूप में, दिमाग कितनी तेज़ी से सीखता है कि जिसकी नज़र वह देखता है, वह अपना ध्यान किस ओर करेगा; 0 इसे रोकता है"
 }

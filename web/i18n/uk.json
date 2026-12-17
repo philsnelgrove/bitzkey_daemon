@@ -2555,5 +2555,13 @@
 "Focus fatigue": "Втома уваги",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "наскільки тьмянішим з кожним ходом після першого стає те, на чому тварина тримає увагу, доки не стане не чіткішим за решту; перенесення уваги її освіжає; 0 — жодної",
 "Focus boredom": "Нудьга уваги",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "наскільки менш імовірно, що тварина втримає увагу там, де вона була, на кожну одиницю своєї нудьги, тож знуджена дивиться деінде; 0 означає жодної"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "наскільки менш імовірно, що тварина втримає увагу там, де вона була, на кожну одиницю своєї нудьги, тож знуджена дивиться деінде; 0 означає жодної",
+"Gaze seen": "Помічений погляд",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "чи бачить тварина, на який рід речей дивиться найближча тварина в полі зору, і чи дивиться вона на неї; 0 означає нічого",
+"Gaze range": "Дальність погляду",
+"how many steps away an animal can read another's gaze": "за скільки кроків тварина може прочитати погляд іншої",
+"Gaze warning": "Попередження погляду",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "наскільки ймовірніше удар промахнеться, якщо вражений бачив, як нападник дивився на нього попереднього ходу; 0 означає жодного",
+"Other-focus foresight": "Передбачення чужої уваги",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "як швидко, як частка навчання передбаченню, мозок вчиться передбачати, куди зверне увагу той, чий погляд він бачить; 0 зупиняє це"
 }

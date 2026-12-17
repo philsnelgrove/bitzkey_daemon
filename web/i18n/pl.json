@@ -2555,5 +2555,13 @@
 "Focus fatigue": "Zmęczenie uwagi",
 "how much dimmer the kind of thing an animal keeps its focus on grows each turn it holds it past the first, until no clearer than the rest; turning its focus freshens it; 0 for none": "o ile słabiej, z każdą turą po pierwszej, zwierzę odbiera rodzaj rzeczy, na którym trzyma uwagę, aż nie będzie wyraźniejszy od reszty; przeniesienie uwagi ją odświeża; 0 oznacza brak",
 "Focus boredom": "Znudzenie uwagi",
-"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "o ile mniej prawdopodobne jest, że zwierzę utrzyma uwagę tam, gdzie była, na każdą jednostkę jego znudzenia, więc znudzone patrzy gdzie indziej; 0 oznacza brak"
+"how much less likely an animal is to keep its focus where it was for each unit of its boredom, so a bored one looks elsewhere; 0 for none": "o ile mniej prawdopodobne jest, że zwierzę utrzyma uwagę tam, gdzie była, na każdą jednostkę jego znudzenia, więc znudzone patrzy gdzie indziej; 0 oznacza brak",
+"Gaze seen": "Widziane spojrzenie",
+"whether an animal sees the kind of thing the nearest animal in its sight is looking at, and whether it is looking at it; 0 for none": "czy zwierzę widzi, na jaki rodzaj rzeczy patrzy najbliższe zwierzę w zasięgu wzroku, i czy patrzy na nie; 0 oznacza nic",
+"Gaze range": "Zasięg spojrzenia",
+"how many steps away an animal can read another's gaze": "z ilu kroków zwierzę może odczytać spojrzenie innego",
+"Gaze warning": "Ostrzeżenie spojrzenia",
+"how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "o ile bardziej prawdopodobne jest, że cios chybi, gdy uderzony widział w poprzedniej turze, jak napastnik na niego patrzy; 0 oznacza brak",
+"Other-focus foresight": "Przewidywanie cudzej uwagi",
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać, na co zwróci uwagę ten, czyje spojrzenie widzi; 0 to zatrzymuje"
 }

@@ -5453,14 +5453,17 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[UNSURE_OUTPUT] == "foresee_surprise");
     CHECK(OUTPUTS[OTHER_CHOICE + 6] == "other_choice_7");
     CHECK(OUTPUTS[FOCUS + FocusThings] == "focus_things");
-    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "schema_things");
+    CHECK(OUTPUTS[OTHER_FOCUS - 1] == "schema_things");
+    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "other_focus_things");  // then another's focus foreseen (see OTHER_FOCUS_FORESIGHT)
     CHECK(SENSES[SenseAgency] == "agency");
-    CHECK(SENSES[INPUT_SIZE - 1] == "fights_won");
+    CHECK(SENSES[SenseGaze - 1] == "fights_won");
+    CHECK(SENSES[INPUT_SIZE - 1] == "gazed_at");
+    CHECK(SENSE_READINGS[SenseGazedAt] == SparseReading);
     CHECK(SENSES[SenseTheirHide] == "their_hide");
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
     CHECK(SENSE_READINGS[SenseAgency] == SignedReading);
     CHECK(SENSE_READINGS[SenseUnsure] == CentredReading);
-    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 2 * FOCUS_KINDS);
+    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 3 * FOCUS_KINDS);
     CHECK(SENSES[SensePointed + PointedAny] == "pointed");
     CHECK(SENSES[SensePointed + PointedCloseness] == "pointed_closeness");
     CHECK(SENSES[SensePointed + Attending] == "attending");
@@ -7459,6 +7462,7 @@ TEST_CASE("initiative: the young babble what their brain likes best but silence,
     // Called back: the one it called to feels it, at most three a turn.
     Simulation::Situation answering;
     answering.answers = {-1, young.identifier};
+    young.replied_to = -1;  // no answer of its own lately: not an exchange (see CONVERSE_JOY), only the answer
     const double before = young.reward;
     const long long back = tally.answered_back;
     simulation.act(elder, Rest, answering);
@@ -7700,4 +7704,63 @@ TEST_CASE("focus moves: a world counts its schema on the turns its focus moved, 
     }
     CHECK(shifts > 0);
     CHECK(predicted > 0);
+}
+
+TEST_CASE("gaze: an animal sees the kind the nearest one looked at last turn, and whether at it; a seen blow may miss") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    Bitzkey& predator = simulation.add_agent(encode_dna(Species::Predator), 12, 10);
+    simulation.index_cells();
+    const double sense = GAZE_SENSE, warning = GAZE_WARNING, hiding = SMALL_HIDING;
+    GAZE_SENSE = 1.0;
+    SMALL_HIDING = 0;  // a small animal slipping away is not this test
+    predator.focus_turn = simulation.turn() - 1;
+    predator.focus = FocusCompany;  // looking elsewhere
+    auto sensed = simulation.sense(grazer);
+    CHECK(sensed.senses[SenseGaze + FocusCompany] == 1.0);
+    CHECK(sensed.senses[SenseGazedAt] == 0.0);
+    CHECK(sensed.situation.gazer == predator.identifier);
+    predator.focus = FocusFood;  // on its nearest prey: the grazer
+    sensed = simulation.sense(grazer);
+    CHECK(sensed.senses[SenseGaze + FocusFood] == 1.0);
+    CHECK(sensed.senses[SenseGazedAt] == 1.0);
+    CHECK(sensed.situation.gazed_at);
+    GAZE_SENSE = 0.0;  // none seen
+    sensed = simulation.sense(grazer);
+    CHECK(sensed.senses[SenseGazedAt] == 0.0);
+    for (int kind = 0; kind < FOCUS_KINDS; ++kind) CHECK(sensed.senses[SenseGaze + kind] == 0.0);
+    // Forewarned: with the warning certain, a blow from the one it saw looking at it misses.
+    GAZE_WARNING = 1.0;
+    grazer.gazer = predator.identifier, grazer.gazed_at = true, grazer.gazer_turn = simulation.turn();
+    const double health = grazer.health;
+    simulation.attack(predator, grazer, "hunting");
+    CHECK(grazer.health == health);
+    CHECK(predator.last_action == "missed");
+    const auto& g = simulation.gaze_tally()[static_cast<std::size_t>(Species::Predator)];
+    long long strikes = 0, seen = 0, missed = 0;
+    for (const auto& by : g.by) strikes += by.strikes, seen += by.strikes_seen, missed += by.warned_misses;
+    CHECK(strikes == 1);
+    CHECK(seen == 1);
+    CHECK(missed == 1);
+    GAZE_SENSE = sense;
+    GAZE_WARNING = warning;
+    SMALL_HIDING = hiding;
+}
+
+TEST_CASE("gaze counts: a world counts the watched, the struck and its foresight of another's focus, each within bounds") {
+    Simulation simulation(Simulation::Settings{30, 30, 150, 5});
+    for (int turn = 0; turn < 60; ++turn) simulation.advance();
+    long long judged = 0;
+    for (std::size_t species = 0; species < 4; ++species) {
+        for (const auto& g : simulation.gaze_tally()[species].by) {
+            CHECK(g.strikes_seen <= g.strikes);
+            CHECK(g.warned_misses <= g.strikes_seen);
+            CHECK(g.fled_gazing <= g.hunter_gazing);
+            CHECK(g.fled_not_gazing <= g.hunter_not_gazing);
+            CHECK(g.other_right <= g.other_judged);
+            CHECK(g.other_same_as_seen <= g.other_judged);
+            judged += g.other_judged;
+        }
+    }
+    CHECK(judged > 0);  // another's focus foreseen and judged
 }
