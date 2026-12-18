@@ -1574,6 +1574,41 @@ Json Probe::caches(Simulation& world) const {
     return out;
 }
 
+Json Probe::drive(Simulation& world) const {
+    // Initiative over habit (see REWARD_ADAPTATION, PROGRESS_JOY, SURGE_THRESHOLD), by species, all and by inborn
+    // intellect, per turn judged: choices new (not made in BOREDOM_HORIZON) and the same as the last, surges and
+    // choices a surge kept, pleasure worn off by habit, joy in errors falling, and reward in the 10 turns after a surge
+    // against all turns.
+    const auto per = [](double part, long long whole) -> Json { return whole > 0 ? Json(part / static_cast<double>(whole)) : Json(nullptr); };
+    const auto row_json = [&](const Simulation::DriveTally::ByIntellect& c) -> Json {
+        return {{"turns", c.turns}, {"new_choice", per(static_cast<double>(c.new_actions), c.turns)},
+                {"same_choice", per(static_cast<double>(c.repeated), c.turns)}, {"surges", per(static_cast<double>(c.surges), c.turns)},
+                {"surge_mean", per(c.surge_sum, c.turns)}, {"kept_by_surge", per(static_cast<double>(c.kept), c.turns)},
+                {"worn_off", per(c.adapted, c.turns)}, {"progress", per(c.progress, c.turns)}, {"habit_top", per(c.habit_top, c.turns)},
+                {"reward", per(c.reward, c.turns)}, {"reward_after_surge", per(c.after_reward, c.after_turns)}, {"after_turns", c.after_turns}};
+    };
+    Json out = {{"turn", world.turn()}, {"reward_adaptation", REWARD_ADAPTATION}, {"progress_joy", PROGRESS_JOY}, {"surge_threshold", SURGE_THRESHOLD}};
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        const auto& tally = world.drive_tally()[static_cast<std::size_t>(species)];
+        Simulation::DriveTally::ByIntellect all;
+        Json rows = Json::array();
+        for (std::size_t intellect = 0; intellect < tally.by.size(); ++intellect) {
+            const auto& c = tally.by[intellect];
+            all.turns += c.turns, all.new_actions += c.new_actions, all.repeated += c.repeated, all.surges += c.surges, all.kept += c.kept;
+            all.after_turns += c.after_turns, all.adapted += c.adapted, all.progress += c.progress, all.surge_sum += c.surge_sum;
+            all.reward += c.reward, all.after_reward += c.after_reward, all.habit_top += c.habit_top;
+            if (c.turns == 0) continue;
+            Json row = row_json(c);
+            row["intellect"] = static_cast<int>(intellect);
+            rows.push_back(std::move(row));
+        }
+        Json entry = row_json(all);
+        entry["by_intellect"] = std::move(rows);
+        out[std::string(species_name(species))] = std::move(entry);
+    }
+    return out;
+}
+
 Json Probe::self_knowledge(Simulation& world) const {
     // The four pressures where knowing itself pays (the user's design): words given kept or broken (PROMISE_TURNS), and
     // whether those who keep their word are trusted the more (word_trust_r: across speakers, its record against the mean
@@ -4668,6 +4703,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/caches", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return caches(world); }));
+    }));
+    server.Get(prefix + "/drive", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return drive(world); }));
     }));
     server.Get(prefix + "/gaze", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return gaze(world); }));

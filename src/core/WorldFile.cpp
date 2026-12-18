@@ -423,6 +423,10 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         {"self_aware", {agent.forecast_turn, agent.forecast_senses_turn, agent.last_senses_turn, agent.cache_watched ? 1 : 0,
                         agent.dug_watched_turn, agent.startle_turn, agent.reflected ? 1 : 0}},  // see SCHEMA_FORECAST, CACHE_SPOIL
         {"self_aware_values", {agent.forecast[0], agent.forecast[1], agent.forecast[2], agent.forecast[3], agent.startle_east, agent.startle_south}},
+        {"initiative", {agent.surge, static_cast<double>(agent.surge_turn), static_cast<double>(agent.choice_kind), agent.progress,
+                        agent.error_fast[0], agent.error_fast[1], agent.error_fast[2], agent.error_fast[3],
+                        agent.error_slow[0], agent.error_slow[1], agent.error_slow[2], agent.error_slow[3]}},  // see SURGE_THRESHOLD, PROGRESS_JOY
+        {"habit", std::vector<double>(agent.habit.begin(), agent.habit.end())},  // see REWARD_ADAPTATION
         {"forecast_senses", agent.forecast_senses_turn >= 0 ? numbers.senses(agent.forecast_senses) : json(nullptr)},
         {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
                            agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
@@ -954,6 +958,15 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
                 agent->startle_east = v[4], agent->startle_south = v[5];
             }
             if (const json& senses = record.value("forecast_senses", json(nullptr)); !senses.is_null()) agent->forecast_senses = numbers.senses(senses);
+        }
+        if (record.contains("initiative")) {  // see SURGE_THRESHOLD, PROGRESS_JOY, REWARD_ADAPTATION; none in a world saved before
+            const auto v = record.at("initiative").get<std::vector<double>>();
+            if (v.size() >= 12) {
+                agent->surge = v[0], agent->surge_turn = static_cast<int>(v[1]), agent->choice_kind = static_cast<int>(v[2]), agent->progress = v[3];
+                for (std::size_t thing = 0; thing < 4; ++thing) agent->error_fast[thing] = v[4 + thing], agent->error_slow[thing] = v[8 + thing];
+            }
+            const auto h = record.value("habit", std::vector<double>{});
+            for (std::size_t action = 0; action < h.size() && action < agent->habit.size(); ++action) agent->habit[action] = h[action];
         }
         if (record.contains("other_focus")) {  // see OTHER_FOCUS_FORESIGHT
             const auto o = record.at("other_focus").get<std::vector<double>>();

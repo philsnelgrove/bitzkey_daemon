@@ -5460,7 +5460,7 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(SENSES[SenseAgency] == "agency");
     CHECK(SENSES[SenseGaze - 1] == "fights_won");
     CHECK(SENSES[SenseGazedAt] == "gazed_at");
-    CHECK(SENSES[INPUT_SIZE - 1] == "startle_south");
+    CHECK(SENSES[INPUT_SIZE - 1] == "surge");
     CHECK(SENSE_READINGS[SenseGazedAt] == SparseReading);
     CHECK(SENSES[SenseTheirHide] == "their_hide");
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
@@ -7620,6 +7620,7 @@ TEST_CASE("kept word: a wish its own to do is a word given, and one who held it 
     speaker.promise_turn = simulation.turn() - PROMISE_TURNS;
     hearer.heard_promise_from = speaker.identifier;
     hearer.heard_promise_turn = speaker.promise_turn;
+    hearer.sight = MAX_SIGHT;  // it sees the speaker wherever either wanders in a turn
     simulation.take_turn();
     CHECK(speaker.promise_state == 2);
     CHECK(speaker.word_kept < 0.5);

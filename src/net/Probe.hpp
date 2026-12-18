@@ -126,6 +126,7 @@ public:
     Json gear_compare(Simulation& world) const;
     Json gaze(Simulation& world) const;  // see GAZE_SENSE, GAZE_WARNING, OTHER_FOCUS_FORESIGHT
     Json caches(Simulation& world) const;  // see CACHE_SPOIL
+    Json drive(Simulation& world) const;  // see REWARD_ADAPTATION, PROGRESS_JOY, SURGE_THRESHOLD
     Json self_knowledge(Simulation& world) const;  // see PROMISE_TURNS, FIGHT_DEFEAT, STASH_MEMORY, UNSURE_HEED
     Json language(Simulation& world) const;  // what each call goes with and brings about, and whether neighbours, kin and groups share calls
     Json eavesdrop(Simulation& world) const;  // whether hunters that heard another kind's call went towards it, against those that heard none

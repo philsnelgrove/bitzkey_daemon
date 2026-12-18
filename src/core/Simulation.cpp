@@ -1977,7 +1977,8 @@ static double learning_rate(const Bitzkey& agent) {
                                                                : 1.0;
     // An infant learns faster still, CHILD_PLASTICITY more again at the highest inborn intellect, in proportion below.
     const double plastic = agent.infant() ? 1 + CHILD_PLASTICITY * agent.inborn[Intellect] / TRAIT_MAX : 1.0;
-    return LEARNING_RATE * (LEARNING_FLOOR + sharpness * (1 + LEARNING_BOOST * sharpness)) * hunter * plastic;
+    const double surging = 1 + std::max(0.0, SURGE_LEARN) * agent.surge;  // a surge quickens it (see SURGE_LEARN)
+    return LEARNING_RATE * (LEARNING_FLOOR + sharpness * (1 + LEARNING_BOOST * sharpness)) * hunter * plastic * surging;
 }
 
 double choice_learning(int choice) {
@@ -3737,6 +3738,17 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             }
             agent.surprised_turn = turn_;
             rewards[index] += SURPRISE_JOY * (0.5 + agent.feeling(Curiosity)) * agent.surprise;
+            if (PROGRESS_JOY > 0) {  // its errors falling: joy in getting better (see PROGRESS_JOY)
+                agent.progress = 0.0;
+                const double fast = std::clamp(PROGRESS_FAST, 0.0, 1.0), slow = std::clamp(PROGRESS_SLOW, 0.0, 1.0);
+                for (int thing = 0; thing < FORESEEN; ++thing) {
+                    const double error = std::abs(changes[index][thing] - std::clamp(agent.expected[thing], -1.0, 1.0));
+                    agent.error_fast[thing] += fast * (error - agent.error_fast[thing]);
+                    agent.error_slow[thing] += slow * (error - agent.error_slow[thing]);
+                    agent.progress += std::max(0.0, agent.error_slow[thing] - agent.error_fast[thing]);
+                }
+                rewards[index] += PROGRESS_JOY * (0.5 + agent.feeling(Curiosity)) * agent.progress;
+            }
             // Agency (measuring only): what came, against what it foresaw of another option it pictured, and of none.
             const auto off = [&](const Foresight& sight) {
                 double sum = 0.0;
@@ -3834,10 +3846,37 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 }
             }
         }
+        auto& initiative = drive_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+        if (agent.last_choice >= 0 && agent.last_choice < ACTION_COUNT && !agent.last_forced) {  // getting used to it (see REWARD_ADAPTATION)
+            double& habit = agent.habit[static_cast<std::size_t>(agent.last_choice)];
+            const double felt = rewards[index];
+            if (REWARD_ADAPTATION > 0) {
+                const double used = REWARD_ADAPTATION * (1.5 - agent.feeling(Patience)) * std::max(0.0, habit);
+                rewards[index] -= used;
+                initiative.adapted += used;
+            }
+            habit += std::clamp(ADAPT_RATE, 0.0, 1.0) * (felt - habit);
+        }
+        ++initiative.turns;
+        initiative.progress += agent.progress;
+        initiative.reward += rewards[index];
+        initiative.habit_top += *std::max_element(agent.habit.begin(), agent.habit.end());
+        initiative.repeated += agent.choice_kind == 1, initiative.new_actions += agent.choice_kind == 2, initiative.kept += agent.choice_kind == 3;
+        if (agent.surge_turn >= turn_ - 10) ++initiative.after_turns, initiative.after_reward += rewards[index];
         const std::vector<int>& options = plans[index].options;
         double best = values[index][options[0]];
         for (const int option : options) best = std::max(best, values[index][option]);
         targets[index] = limited_value(rewards[index] + discount(agent) * best);  // held within the Value limit
+        agent.surge *= std::clamp(SURGE_DECAY, 0.0, 1.0);  // the surge fades, and a turn far better than foreseen lifts it (see SURGE_THRESHOLD)
+        if (SURGE_THRESHOLD > 0 && agent.chosen_turn == turn_ - 1) {
+            const double excess = (targets[index] - agent.chosen_value) * (0.5 + agent.feeling(Moodiness));
+            if (excess > SURGE_THRESHOLD && excess > agent.surge) {
+                agent.surge = std::min(1.0, excess);
+                agent.surge_turn = turn_;
+                ++initiative.surges;
+            }
+        }
+        initiative.surge_sum += agent.surge;
         double best_call = values[index][call_output(Silent)];
         for (const int call : plans[index].calls) best_call = std::max(best_call, values[index][call_output(call)]);
         // What its call (or silence) is taught: the whole turn, as any choice, or by the Call baseline only the call's own
@@ -4117,6 +4156,16 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 }
             }
         }
+        // Surging, it keeps to what it did (see SURGE_PERSIST); and how this choice stands to its last, counted later.
+        agent.choice_kind = 0;
+        if (!peril && agent.surge > 0 && agent.last_choice >= 0 && choice != agent.last_choice &&
+            std::find(options.begin(), options.end(), agent.last_choice) != options.end() &&
+            whim(agent.identifier ^ 0x53555247, turn_) < SURGE_PERSIST * agent.surge) {
+            choice = agent.last_choice;
+            agent.choice_kind = 3;
+        }
+        else if (choice == agent.last_choice) agent.choice_kind = 1;
+        else if (choice >= 0 && choice < ACTION_COUNT && agent.last_tried[static_cast<std::size_t>(choice)] + BOREDOM_HORIZON < turn_ + 1) agent.choice_kind = 2;
         if (!peril && options.size() > 1) {  // the same few things weary it; something long undone, or a needed meal, refreshes it
             const double fresh = hungry_meal(agent, choice) ? 1.0 : novelty(agent, choice);
             agent.boredom = std::clamp(agent.boredom + BOREDOM_RISE * (1.0 - fresh) - BOREDOM_RELIEF * fresh, 0.0, 1.0);
@@ -6131,6 +6180,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
         }
     }
     senses[SenseCacheWatched] = agent.cache_watched ? 1.0 : 0.0;  // see CACHE_SPOIL
+    senses[SenseSurge] = agent.surge;  // see SURGE_THRESHOLD
     if (agent.startle_turn == turn_ - 1) {  // see STARTLE_RATE
         senses[SenseStartle] = 1.0;
         senses[SenseStartle + 1] = agent.startle_east;

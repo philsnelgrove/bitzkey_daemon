@@ -430,6 +430,25 @@ inline double SCHEMA_FORECAST = 1.0;
 inline double REFLECTION = 0.5;
 // Startles: each turn, at this chance, a sudden snap near an animal, sensed that turn with where it came from. 0, none.
 inline double STARTLE_RATE = 0.05;
+// Initiative (2026-12-18). Getting used to pleasures: each animal keeps, for each action, a running mean of the reward
+// that followed it (moving ADAPT_RATE of the way each time), and feels its reward less REWARD_ADAPTATION times
+// (1.5 - patience) of that mean's pleasure (pain stays felt): routine pays little, the new or better stands out.
+inline double REWARD_ADAPTATION = 0.5;
+inline double ADAPT_RATE = 0.05;
+// Joy in getting better: fast and slow running means of its foresight's error on each thing foreseen (PROGRESS_FAST,
+// PROGRESS_SLOW of the way a turn); where the fast is below the slow its errors are falling, and it feels PROGRESS_JOY
+// times (0.5 + curiosity) times how far. Noise and the known give nothing.
+inline double PROGRESS_JOY = 0.2;
+inline double PROGRESS_FAST = 0.1;
+inline double PROGRESS_SLOW = 0.01;
+// The surge: a turn that beats its brain's value of the choice by more than SURGE_THRESHOLD, scaled by (0.5 + moodiness),
+// lifts its surge (0..1) to that excess; it fades by SURGE_DECAY a turn. Surging, it learns (1 + SURGE_LEARN * surge)
+// times as fast, feels fear (1 - SURGE_BOLD * surge) as much, and keeps to what it did at chance SURGE_PERSIST * surge.
+inline double SURGE_THRESHOLD = 0.5;
+inline double SURGE_DECAY = 0.8;
+inline double SURGE_LEARN = 1.0;
+inline double SURGE_BOLD = 0.5;
+inline double SURGE_PERSIST = 0.3;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1745,6 +1764,12 @@ struct Bitzkey {
     int cooked_meat = 0, cooked_fruit = 0;  // the cooked portions, which never spoil
     int carried_stone = 0, carried_bone = 0, carried_wood = 0;  // and the materials
     double boredom = 0.0;  // see BOREDOM_RISE
+    std::array<double, ACTION_COUNT> habit{};  // the reward each action has lately brought (see REWARD_ADAPTATION). Saved.
+    std::array<double, 4> error_fast{}, error_slow{};  // its foresight's error, lately and long since (see PROGRESS_JOY). Saved.
+    double progress = 0.0;  // how far its errors fell last turn, summed (see PROGRESS_JOY)
+    double surge = 0.0;  // see SURGE_THRESHOLD. Saved.
+    int choice_kind = 0;  // its last choice: 1 the same as before, 2 new (not in BOREDOM_HORIZON), 3 kept by a surge
+    int surge_turn = -1000;  // when it last surged (see /probe/initiative). Saved.
     double shelter_known = 0.0;  // its memory of resting in a shelter, 0 to 1 after a day of it (see SHELTER_LONGING)
     double road_known = 0.0;  // its memory of going by road, 0 to 1 after a day of it (see ROAD_LONGING)
     int hide = 0;  // the hide it wears, by the species it came from: 0 none, else Grazer, Omnivore or Predator; a body keeps it
@@ -2339,6 +2364,7 @@ struct Bitzkey {
     // curious and infants twice as curious, each of a half plus the trait, so that none is left at nothing, and up to 1.
     double feeling(int trait) const {
         const double value = share(mind[trait]);
+        if (trait == Fear && surge > 0) return value * (1.0 - std::clamp(SURGE_BOLD * surge, 0.0, 1.0));  // emboldened (see SURGE_BOLD)
         if (trait == Curiosity && feeble_at_age()) return std::min(1.0, 2.0 * (0.5 + value));
         if (trait == Patience && feeble_at_age() && !infant()) return std::min(1.0, 3.0 * (0.5 + value));
         return value;
@@ -2921,6 +2947,15 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<CacheTally, 4>& cache_tally() const { return cache_tally_; }
+    // Drive (see REWARD_ADAPTATION, PROGRESS_JOY, SURGE_THRESHOLD; /probe/drive), by inborn intellect.
+    struct DriveTally {
+        struct ByIntellect {
+            long long turns = 0, new_actions = 0, repeated = 0, surges = 0, kept = 0, after_turns = 0;
+            double adapted = 0, progress = 0, surge_sum = 0, reward = 0, after_reward = 0, habit_top = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<DriveTally, 4>& drive_tally() const { return drive_tally_; }
     int cache_at(int x, int y, PileKind kind) const;
     void dig_caches();  // any standing on a hidden store finds it, a pile now; and those left too long are gone
     std::size_t hidden_caches() const { return caches_.size(); }
@@ -2999,10 +3034,11 @@ public:
         visit("focus_shift_3", self.focus_shift_tally_);  // renamed in 3.293.0: the schema judged as a forecast
         visit("gaze_2", self.gaze_tally_);  // 3.293.0: reflections counted
         visit("caches", self.cache_tally_);
+        visit("initiative", self.initiative_tally_);
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
-        visit("initiative", self.initiative_tally_);
+        visit("drive", self.drive_tally_);
         visit("followers_lost", self.followers_lost_);
         visit("call_payoffs", self.call_payoffs_);
         visit("windfall", self.windfall_tally_);
@@ -3812,6 +3848,7 @@ private:
     std::array<FocusShiftTally, 4> focus_shift_tally_{};  // see /probe/self and /probe/intellect
     std::array<GazeTally, 4> gaze_tally_{};  // see /probe/gaze
     std::array<CacheTally, 4> cache_tally_{};  // see /probe/caches
+    std::array<DriveTally, 4> drive_tally_{};  // see /probe/drive
     int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
     int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
     bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`
