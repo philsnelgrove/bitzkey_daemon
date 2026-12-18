@@ -444,7 +444,7 @@ inline double PROGRESS_SLOW = 0.01;
 // The surge: a turn that beats its brain's value of the choice by more than SURGE_THRESHOLD, scaled by (0.5 + moodiness),
 // lifts its surge (0..1) to that excess; it fades by SURGE_DECAY a turn. Surging, it learns (1 + SURGE_LEARN * surge)
 // times as fast, feels fear (1 - SURGE_BOLD * surge) as much, and keeps to what it did at chance SURGE_PERSIST * surge.
-inline double SURGE_THRESHOLD = 0.5;
+inline double SURGE_THRESHOLD = 1.5;
 inline double SURGE_DECAY = 0.8;
 inline double SURGE_LEARN = 1.0;
 inline double SURGE_BOLD = 0.5;
