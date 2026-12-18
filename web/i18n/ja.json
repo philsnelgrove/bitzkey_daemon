@@ -2563,5 +2563,19 @@
 "Gaze warning": "視線の警告",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "打たれる側が前のターンに相手が自分を見ているのを見ていた場合、一撃が外れる可能性がどれだけ上がるか。0でなし",
 "Other-focus foresight": "他者の注意の予測",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "予測学習のうちどれだけの割合で、視線の見える相手が次に注意を向ける先を脳が予測するよう学ぶか。0で止まる"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "予測学習のうちどれだけの割合で、視線の見える相手が次に注意を向ける先を脳が予測するよう学ぶか。0で止まる",
+"CACHE": "隠す",
+"cache": "隠す",
+"had nothing to bury": "埋めるものがなかった",
+"buried food": "食べ物を埋めた",
+"buried food, watched": "食べ物を埋めた（見られた）",
+"Cache spoil": "隠し場所の腐敗",
+"Schema forecast": "スキーマ予測",
+"Reflection": "映り込み",
+"Startle rate": "驚きの頻度",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "埋めた食べ物が腐る速さ（山の何割か）。動物は運んでいる物を埋められ、自分と見ていた者だけが場所を知る。0でなし",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "自分の注意についてのスキーマを、次のターンに注意が向く先（1）で教え評価するか、同じターン（0）か",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "静かな水辺の動物が、自分の視線を他者のものとして見るターンごとの確率。0でなし",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "動物の近くで突然パキッと音がするターンごとの確率（方向も感じる）。0でなし",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "運んでいる食べ物をその場に埋め、自分と、埋める時に視線を向けていた者以外から隠す。埋めると腐りにくい（CACHE_SPOIL参照）。"
 }

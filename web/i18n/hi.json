@@ -2563,5 +2563,19 @@
 "Gaze warning": "नज़र की चेतावनी",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "अगर मार खाने वाले ने पिछली बारी में हमलावर को अपनी ओर देखते देखा हो, तो वार के चूकने की संभावना कितनी बढ़ जाती है; 0 यानी कोई नहीं",
 "Other-focus foresight": "दूसरे के ध्यान का पूर्वानुमान",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "अपने पूर्वानुमान-सीखने के हिस्से के रूप में, दिमाग कितनी तेज़ी से सीखता है कि जिसकी नज़र वह देखता है, वह अपना ध्यान किस ओर करेगा; 0 इसे रोकता है"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "अपने पूर्वानुमान-सीखने के हिस्से के रूप में, दिमाग कितनी तेज़ी से सीखता है कि जिसकी नज़र वह देखता है, वह अपना ध्यान किस ओर करेगा; 0 इसे रोकता है",
+"CACHE": "छिपाना",
+"cache": "छिपाना",
+"had nothing to bury": "दफ़नाने को कुछ नहीं था",
+"buried food": "भोजन दफ़नाया",
+"buried food, watched": "भोजन दफ़नाया, देखा गया",
+"Cache spoil": "छिपा सड़न",
+"Schema forecast": "स्कीमा पूर्वानुमान",
+"Reflection": "प्रतिबिंब",
+"Startle rate": "चौंकने की दर",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "दफ़नाया भोजन कितनी जल्दी सड़ता है, ढेर के हिस्से के रूप में; जानवर जो ले जा रहा है उसे दफ़ना सकता है, केवल उसे और देखने वालों को पता; 0 कोई नहीं",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "क्या जानवर का अपने ध्यान का स्कीमा इस से सिखाया और आँका जाता है कि अगले मोड़ पर उसका ध्यान कहाँ जाता है (1) या उसी मोड़ पर (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "हर मोड़ पर संभावना कि शांत पानी के पास जानवर अपनी ही दृष्टि को दूसरे की समझे; 0 कोई नहीं",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "हर मोड़ पर जानवर के पास अचानक चटकने की संभावना, दिशा के साथ महसूस; 0 कोई नहीं",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "जो भोजन वह ले जा रहा है उसे वहीं दफ़नाता है, सबसे छिपा, सिवाय खुद के और जिसकी नज़र उस पर थी; दफ़नाया भोजन धीरे सड़ता है (देखें CACHE_SPOIL)।"
 }

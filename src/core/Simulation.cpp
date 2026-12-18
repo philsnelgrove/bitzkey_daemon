@@ -40,6 +40,17 @@ std::array<std::vector<Shift>, 14> EXPERIENCES = {{
 }};
 
 namespace {
+// A draw of its own for the turn and the animal, so that the world's stream of chance is untouched (see REFLECTION).
+double own_draw(int turn, int identifier, std::uint64_t salt) {
+    std::uint64_t z = static_cast<std::uint64_t>(turn) * 0x9E3779B97F4A7C15ull ^ (static_cast<std::uint64_t>(identifier) * 0xBF58476D1CE4E5B9ull + salt);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    z ^= z >> 31;
+    return static_cast<double>(z >> 11) * 0x1.0p-53;
+}
+}  // namespace
+
+namespace {
 
 // Milliseconds since `since`, and `since` moved on to now: for Simulation::timings.
 double lap(std::chrono::steady_clock::time_point& since) {
@@ -1138,6 +1149,8 @@ void Simulation::take_turn() {
     settle_told();
     settle_windfalls();
     drop_windfall();
+    if (!caches_.empty()) dig_caches();
+    startle_all();
     go_fallow();
     rot_works();
     for (const auto& agent : agents_) {  // bodies rotted away, not eaten to the last portion, may feed a new plant
@@ -3208,7 +3221,12 @@ void Simulation::know_itself(Bitzkey& agent, double target, const Foresight& cha
     if (FOCUS_DIM > 0 && agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
         lesson(FOCUS + agent.focus, target, base);
         const int kind = py_mod(turn_, FOCUS_KINDS);
-        lesson(SCHEMA + kind, kind == agent.focus ? 1.0 : 0.0, rate * SELF_FORESIGHT);
+        if (SCHEMA_FORECAST <= 0) lesson(SCHEMA + kind, kind == agent.focus ? 1.0 : 0.0, rate * SELF_FORESIGHT);
+        else if (agent.forecast_senses_turn == turn_ - 2 && rate * SELF_FORESIGHT > 0) {  // foreseen from the turn before (see SCHEMA_FORECAST)
+            const double at = rate * SELF_FORESIGHT, aim = kind == agent.focus ? 1.0 : 0.0;
+            if (gpu_) queue_lesson(agent, agent.forecast_senses, SCHEMA + kind, aim, at, false, 0.0);
+            else learning_brain(agent).learn(agent.forecast_senses, SCHEMA + kind, aim, at);
+        }
     }
     // The one whose gaze it saw: the focus that one turned to as it chose, all four kinds each turn (see OTHER_FOCUS_FORESIGHT).
     if (OTHER_FOCUS_FORESIGHT > 0 && agent.other_focus_turn == turn_ - 1 && agent.gazer >= 0) {
@@ -3774,6 +3792,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 auto& gaze = gaze_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
                 const Bitzkey* other = find_agent(agent.gazer);
                 if (other && other->alive()) {
+                    auto& g = gaze;
+                    if (agent.reflected) ++g.reflections, g.reflection_gazing += agent.gazed_at, g.reflection_fled += agent.gazed_at && agent.last_choice == Flee;
                     if (preys_on(*other, agent)) {
                         const bool fled = agent.last_choice == Flee;
                         if (agent.gazed_at) ++gaze.hunter_gazing, gaze.fled_gazing += fled;
@@ -3782,15 +3802,18 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     if (agent.other_focus_turn == turn_ - 1) {
                         if (const int focus = focus_last_turn(*other); focus >= 0) {
                             const auto top = std::max_element(agent.other_focus.begin(), agent.other_focus.end()) - agent.other_focus.begin();
-                            ++gaze.other_judged, gaze.other_right += top == focus, gaze.other_same_as_seen += agent.gazer_focus == focus;
+                            if (agent.reflected) ++gaze.reflection_judged, gaze.reflection_right += top == focus, gaze.reflection_same += agent.gazer_focus == focus;
+                            else ++gaze.other_judged, gaze.other_right += top == focus, gaze.other_same_as_seen += agent.gazer_focus == focus;
                         }
                     }
                 }
             }
             if (agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
                 ++tally.focus[static_cast<std::size_t>(agent.focus)];
-                if (agent.schema_turn == turn_ - 1) {
-                    const auto top = std::max_element(agent.schema.begin(), agent.schema.end()) - agent.schema.begin();
+                const bool forecast = SCHEMA_FORECAST > 0;  // judged as foreseen the turn before (see SCHEMA_FORECAST)
+                const auto& schema = forecast ? agent.forecast : agent.schema;
+                if (forecast ? agent.forecast_turn == turn_ - 2 : agent.schema_turn == turn_ - 1) {
+                    const auto top = std::max_element(schema.begin(), schema.end()) - schema.begin();
                     ++tally.schema.judged;
                     tally.schema.exact += top == agent.focus;
                     tally.schema.repeated += agent.prior_focus == agent.focus;
@@ -4606,6 +4629,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 agent.other_guess = guessed(OTHER_CHOICE);
             }
             agent.gazer = situation.gazer, agent.gazer_focus = situation.gazer_focus, agent.gazed_at = situation.gazed_at;
+            agent.reflected = situation.reflected;
             agent.gazer_turn = situation.gazer >= 0 ? turn_ : -1;
             if (OTHER_FOCUS_FORESIGHT > 0 && situation.gazer >= 0) {  // the focus it foresees that one turn to this turn
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) agent.other_focus[static_cast<std::size_t>(kind)] = values[index][OTHER_FOCUS + kind];
@@ -4632,12 +4656,15 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 agent.prior_focus = agent.focus;
                 agent.focus = picked - FOCUS;
                 agent.focus_turn = turn_;
+                agent.forecast = agent.schema, agent.forecast_turn = agent.schema_turn;  // see SCHEMA_FORECAST
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) agent.schema[static_cast<std::size_t>(kind)] = std::clamp(values[index][SCHEMA + kind], 0.0, 1.0);
                 agent.schema_turn = turn_;
             }
         }
+        if (SCHEMA_FORECAST > 0) agent.forecast_senses = agent.last_senses, agent.forecast_senses_turn = agent.has_last_senses ? agent.last_senses_turn : -1;
         agent.has_last_senses = true;
         agent.last_senses = plans[index].senses;
+        agent.last_senses_turn = turn_;
         agent.prior_choice = agent.last_choice;
         agent.last_choice = choice;
         agent.last_forced = options.size() == 1;
@@ -5427,6 +5454,7 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     available[Cook] = beside_fire && food_to_cook(agent, s) != HandFood::None;
     if (view.middle && agent.carried_meat + agent.carried_fruit + agent.cooked_meat + agent.cooked_fruit > 0) s.store = herd_store(agent, *view.middle, sight);
     available[StoreFood] = s.store.has_value();
+    available[Cache] = CACHE_SPOIL > 0 && !sea(agent.x, agent.y) && agent.carried_meat + agent.carried_fruit > 0;  // see CACHE_SPOIL
     if (known(MakeBow)) {  // arrows: for its own bow, else a bow beside it, with a wood at hand
         const auto worn = [](const Bitzkey& archer) { return archer.bow && archer.bow_uses < BOW_USES; };  // empty, or not full
         if (worn(agent)) s.fletch_for = &agent;
@@ -6085,13 +6113,28 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             const int steps = distance(other->x, other->y, agent.x, agent.y);
             if (!gazer || steps < nearest) gazer = other, gazer_focus = focus, nearest = steps;
         }
+        // Still water beside it: at the rule's chance it sees itself as the nearest gaze (see REFLECTION).
+        if (const int own = focus_last_turn(agent); REFLECTION > 0 && own >= 0 && !sea(agent.x, agent.y) &&
+            own_draw(turn_, agent.identifier, 0x3E7) < REFLECTION) {
+            bool water = false;
+            for (int dy = -1; dy <= 1 && !water; ++dy)
+                for (int dx = -1; dx <= 1 && !water; ++dx) water = sea(agent.x + dx, agent.y + dy);
+            if (water) gazer = &agent, gazer_focus = own;
+        }
+        s.reflected = gazer == &agent;
         if (gazer) {
             senses[SenseGaze + gazer_focus] = 1.0;
             s.gazer = gazer->identifier;
             s.gazer_focus = gazer_focus;
-            s.gazed_at = looks_at(*gazer, agent);
+            s.gazed_at = s.reflected ? gazer_focus == FocusCompany : looks_at(*gazer, agent);
             senses[SenseGazedAt] = s.gazed_at ? 1.0 : 0.0;
         }
+    }
+    senses[SenseCacheWatched] = agent.cache_watched ? 1.0 : 0.0;  // see CACHE_SPOIL
+    if (agent.startle_turn == turn_ - 1) {  // see STARTLE_RATE
+        senses[SenseStartle] = 1.0;
+        senses[SenseStartle + 1] = agent.startle_east;
+        senses[SenseStartle + 2] = agent.startle_south;
     }
     if (POINTING > 0) {
         // Seen pointing, heard or not: the nearest in sight whose finger is up, as it called last turn.
@@ -8600,6 +8643,9 @@ void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
             break;
         case StoreFood:
             provision(agent, *s.store);
+            break;
+        case Cache:
+            cache_food(agent);
             break;
         case CraftArrows:
             craft_arrows(agent, *s.fletch_for);
@@ -11819,8 +11865,97 @@ void Simulation::set_relief(int x, int y, int kind) {
     square = static_cast<std::uint8_t>(std::clamp(kind, 0, 2));
 }
 
+
+int Simulation::cache_at(int x, int y, PileKind kind) const {
+    if (!in_bounds(x, y)) return 0;
+    const auto found = caches_.find(y * width_ + x);
+    if (found == caches_.end()) return 0;
+    return kind == MeatPile ? found->second.meat : kind == FruitPile ? found->second.fruit : 0;
+}
+
+void Simulation::cache_food(Bitzkey& agent) {
+    // Its raw food buried where it stands, hidden; it and any whose gaze was on it know the place (see CACHE_SPOIL).
+    if (agent.carried_meat + agent.carried_fruit <= 0) {
+        agent.last_action = "had nothing to bury";
+        return;
+    }
+    HiddenStore& cache = caches_[agent.y * width_ + agent.x];
+    const bool fresh = cache.maker < 0;
+    cache.meat += agent.carried_meat, cache.fruit += agent.carried_fruit;
+    const PileKind kind = cache.meat >= cache.fruit ? MeatPile : FruitPile;
+    agent.carried_meat = agent.carried_fruit = 0;
+    cache.turn = turn_;
+    if (fresh) cache.maker = agent.identifier, cache.species = static_cast<int>(agent.species), cache.intellect = inborn_intellect(agent);
+    const auto know = [&](Bitzkey& knower) {
+        if (knower.told_from >= 0 && knower.identifier != agent.identifier) return;  // following another told place
+        knower.told_kind = kind, knower.told_x = agent.x, knower.told_y = agent.y;
+        knower.told_until = turn_ + std::max(STASH_MEMORY, 1);
+    };
+    know(agent);
+    bool watched = false;
+    if (GAZE_SENSE > 0 && GAZE_RANGE > 0) {
+        for (const Bitzkey* seen : around(agent, GAZE_RANGE)) {
+            Bitzkey* other = find_agent(seen->identifier);
+            if (other == &agent || !other->alive() || other->species == Species::Plant || !looks_at(*other, agent)) continue;
+            watched = true;
+            if (std::find(cache.watchers.begin(), cache.watchers.end(), other->identifier) == cache.watchers.end()) cache.watchers.push_back(other->identifier);
+            know(*other);
+        }
+    }
+    cache.watched = cache.watched || watched;
+    agent.cache_watched = watched;
+    auto& tally = cache_tally_[static_cast<std::size_t>(agent.species)].by[static_cast<std::size_t>(inborn_intellect(agent))];
+    ++tally.made, tally.made_watched += watched;
+    if (agent.dug_watched_turn >= 0 && turn_ - agent.dug_watched_turn <= 20) ++tally.moved, agent.dug_watched_turn = -1;
+    agent.last_action = watched ? "buried food, watched" : "buried food";
+    note_first("cached_food", agent.species, agent.identifier);
+}
+
+void Simulation::dig_caches() {
+    // One standing on a store, not its maker as it buries, finds it: a pile now, as any; one left too long is gone.
+    const int lasts = static_cast<int>(PILE_LASTS * CORPSE_TURNS / std::max(CACHE_SPOIL, 1e-9));
+    for (auto it = caches_.begin(); it != caches_.end();) {
+        HiddenStore& cache = it->second;
+        const int x = it->first % width_, y = it->first / width_;
+        auto& tally = cache_tally_[static_cast<std::size_t>(cache.species)].by[static_cast<std::size_t>(cache.intellect)];
+        const Bitzkey* finder = nullptr;
+        for (const Bitzkey* other : Around(*this, {x, y}, 0, nullptr, false)) {
+            if (!other->alive() || other->species == Species::Plant) continue;
+            if (other->identifier == cache.maker && cache.turn == turn_) continue;
+            finder = other;
+            if (other->identifier == cache.maker) break;
+        }
+        if (finder) {
+            add_to_pile(x, y, true, cache.meat);
+            add_to_pile(x, y, false, cache.fruit);
+            if (finder->identifier == cache.maker) {
+                ++tally.dug_own, tally.dug_own_watched += cache.watched;
+                if (cache.watched) {
+                    if (Bitzkey* maker = find_agent(cache.maker)) maker->dug_watched_turn = turn_;
+                }
+            } else if (std::find(cache.watchers.begin(), cache.watchers.end(), finder->identifier) != cache.watchers.end()) ++tally.dug_watcher;
+            else ++tally.dug_other, tally.dug_other_watched += cache.watched;
+            it = caches_.erase(it);
+        } else if (turn_ - cache.turn > lasts) {
+            ++tally.spoiled;
+            it = caches_.erase(it);
+        } else ++it;
+    }
+}
+
+void Simulation::startle_all() {
+    // A sudden snap near an animal, at the rule's chance, from a way of its own (see STARTLE_RATE).
+    if (STARTLE_RATE <= 0) return;
+    for (auto& agent : agents_) {
+        if (!agent->alive() || agent->species == Species::Plant) continue;
+        if (own_draw(turn_, agent->identifier, 0x5A17) >= STARTLE_RATE) continue;
+        const double angle = 6.283185307179586 * own_draw(turn_, agent->identifier, 0xA11CE);
+        agent->startle_turn = turn_, agent->startle_east = std::cos(angle), agent->startle_south = std::sin(angle);
+    }
+}
+
 std::optional<Cell> Simulation::told_pile(const Bitzkey& agent, PileKind kind) const {
-    if ((TOLD_MEMORY <= 0 && STASH_MEMORY <= 0) || agent.told_kind != kind || agent.told_until < turn_ || pile_at(agent.told_x, agent.told_y, kind) <= 0) return std::nullopt;
+    if ((TOLD_MEMORY <= 0 && STASH_MEMORY <= 0) || agent.told_kind != kind || agent.told_until < turn_ || pile_at(agent.told_x, agent.told_y, kind) + cache_at(agent.told_x, agent.told_y, kind) <= 0) return std::nullopt;
     return Cell{agent.told_x, agent.told_y};
 }
 
@@ -11916,7 +12051,7 @@ void Simulation::settle_told() {
         const int steps = distance(hearer.x, hearer.y, hearer.told_x, hearer.told_y);
         hearer.told_closest = std::min(hearer.told_closest, steps);
         if (steps <= 1) end_told(hearer, &FollowTally::arrived);
-        else if (pile_at(hearer.told_x, hearer.told_y, static_cast<PileKind>(hearer.told_kind)) <= 0) end_told(hearer, &FollowTally::gone_first);
+        else if (pile_at(hearer.told_x, hearer.told_y, static_cast<PileKind>(hearer.told_kind)) + cache_at(hearer.told_x, hearer.told_y, static_cast<PileKind>(hearer.told_kind)) <= 0) end_told(hearer, &FollowTally::gone_first);
         else if (hearer.told_until < turn_) end_told(hearer, &FollowTally::lapsed);
     }
 }

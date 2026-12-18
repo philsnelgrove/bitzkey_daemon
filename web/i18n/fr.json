@@ -2563,5 +2563,19 @@
 "Gaze warning": "Alerte du regard",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "de combien un coup a plus de chances de manquer quand le frappé a vu l'attaquant le regarder au tour précédent ; 0 pour aucune",
 "Other-focus foresight": "Prévision de l'attention d'autrui",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "à quelle vitesse, en part de son apprentissage de prévision, un cerveau apprend à prévoir vers quoi celui dont il voit le regard tournera son attention ; 0 l'arrête"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "à quelle vitesse, en part de son apprentissage de prévision, un cerveau apprend à prévoir vers quoi celui dont il voit le regard tournera son attention ; 0 l'arrête",
+"CACHE": "CACHER",
+"cache": "cacher",
+"had nothing to bury": "n'avait rien à enterrer",
+"buried food": "a enterré de la nourriture",
+"buried food, watched": "a enterré de la nourriture, observé",
+"Cache spoil": "Pourriture cachée",
+"Schema forecast": "Prévision du schéma",
+"Reflection": "Reflet",
+"Startle rate": "Taux de sursaut",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "à quelle vitesse la nourriture enterrée se gâte, en part de celle d'un tas ; un animal peut enterrer ce qu'il porte, connu de lui seul et de qui regarde ; 0 pour aucun",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "si le schéma qu'un animal a de sa propre attention est appris et jugé par où va son attention au tour suivant (1) ou au même tour (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "la chance par tour qu'un animal près d'une eau calme voie son propre regard comme celui d'un autre ; 0 pour aucune",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "la chance par tour d'un craquement soudain près d'un animal, perçu avec sa direction ; 0 pour aucun",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "Enterre la nourriture qu'il porte là où il se tient, cachée de tous sauf de lui-même et de qui le regardait ; enterrée, elle se gâte plus lentement (voir CACHE_SPOIL)."
 }

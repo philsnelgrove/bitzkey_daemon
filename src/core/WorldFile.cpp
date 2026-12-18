@@ -420,6 +420,10 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                           agent.heard_promise_from, agent.heard_promise_turn}},  // see PROMISE_TURNS and FIGHT_DEFEAT
         {"gaze", {agent.gazer, agent.gazer_turn, agent.gazer_focus, agent.gazed_at ? 1 : 0, agent.other_focus_turn}},  // see GAZE_SENSE
         {"other_focus", std::vector<double>(agent.other_focus.begin(), agent.other_focus.end())},  // see OTHER_FOCUS_FORESIGHT
+        {"self_aware", {agent.forecast_turn, agent.forecast_senses_turn, agent.last_senses_turn, agent.cache_watched ? 1 : 0,
+                        agent.dug_watched_turn, agent.startle_turn, agent.reflected ? 1 : 0}},  // see SCHEMA_FORECAST, CACHE_SPOIL
+        {"self_aware_values", {agent.forecast[0], agent.forecast[1], agent.forecast[2], agent.forecast[3], agent.startle_east, agent.startle_south}},
+        {"forecast_senses", agent.forecast_senses_turn >= 0 ? numbers.senses(agent.forecast_senses) : json(nullptr)},
         {"wished_mating", {agent.breed_wish_from, agent.breed_wish_turn, agent.wished_mating_turn, agent.wished_mating_taught_turn,
                            agent.breed_come_deed, agent.wished_came_turn, agent.wished_came_taught_turn,
                            agent.breed_wish_outputs[0], agent.breed_wish_outputs[1], agent.breed_wish_outputs[2]}},  // see WISHED_MATING_JOY
@@ -939,6 +943,17 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         if (record.contains("gaze")) {  // see GAZE_SENSE; none for a world saved before
             const auto g = record.at("gaze").get<std::vector<int>>();
             if (g.size() >= 5) agent->gazer = g[0], agent->gazer_turn = g[1], agent->gazer_focus = g[2], agent->gazed_at = g[3] != 0, agent->other_focus_turn = g[4];
+        }
+        if (record.contains("self_aware")) {  // see SCHEMA_FORECAST, CACHE_SPOIL; none in a world saved before
+            const auto a = record.at("self_aware").get<std::vector<int>>();
+            const auto v = record.at("self_aware_values").get<std::vector<double>>();
+            if (a.size() >= 7 && v.size() >= 6) {
+                agent->forecast_turn = a[0], agent->forecast_senses_turn = a[1], agent->last_senses_turn = a[2], agent->cache_watched = a[3] != 0;
+                agent->dug_watched_turn = a[4], agent->startle_turn = a[5], agent->reflected = a[6] != 0;
+                for (std::size_t kind = 0; kind < 4; ++kind) agent->forecast[kind] = v[kind];
+                agent->startle_east = v[4], agent->startle_south = v[5];
+            }
+            if (const json& senses = record.value("forecast_senses", json(nullptr)); !senses.is_null()) agent->forecast_senses = numbers.senses(senses);
         }
         if (record.contains("other_focus")) {  // see OTHER_FOCUS_FORESIGHT
             const auto o = record.at("other_focus").get<std::vector<double>>();
@@ -1606,7 +1621,12 @@ void WorldFile::write(Simulation& simulation, std::ostream& out) {
         {"turn", simulation.turn_}, {"deaths", simulation.deaths_}, {"next_identifier", simulation.next_identifier_},
         {"death_causes", std::move(death_causes)}, {"death_tally", std::move(death_tally)}, {"counts", std::move(counts)},
         {"random", {{"mt", random.mt}, {"index", random.index}, {"gauss_next", optional_value(random.gauss_next)}}},
-        {"grass", std::move(grass)}, {"piles", std::move(piles)}, {"arable", std::move(arable)}, {"tended", std::move(tended)}, {"works", std::move(works)}, {"fertilized", std::move(fertilized)}, {"fights", std::move(fights)}, {"roads", std::move(roads)}, {"materials", std::move(materials)}, {"fires", std::move(fires)}, {"shelters", std::move(shelters)}, {"wagons", [&] {
+        {"grass", std::move(grass)}, {"piles", std::move(piles)}, {"caches", [&] {
+            json caches = json::array();  // see CACHE_SPOIL
+            for (const auto& [cell, c] : simulation.caches_)
+                caches.push_back({cell, c.meat, c.fruit, c.maker, c.species, c.intellect, c.turn, c.watched ? 1 : 0, c.watchers});
+            return caches;
+        }()}, {"arable", std::move(arable)}, {"tended", std::move(tended)}, {"works", std::move(works)}, {"fertilized", std::move(fertilized)}, {"fights", std::move(fights)}, {"roads", std::move(roads)}, {"materials", std::move(materials)}, {"fires", std::move(fires)}, {"shelters", std::move(shelters)}, {"wagons", [&] {
              json out = json::array();  // x, y, its hitcher or -1, and what it holds
              for (const auto& wagon : simulation.wagons_) out.push_back({wagon.x, wagon.y, wagon.hitched_to, wagon.goods});
              return out;
@@ -1777,6 +1797,12 @@ std::unique_ptr<Simulation> WorldFile::from_bytes(std::string_view data) {
                 world.pile_turns_[MeatPile][cell] = pile.at(4).get<int>();
                 world.pile_turns_[FruitPile][cell] = pile.at(5).get<int>();
             }
+        }
+        for (const json& c : record.value("caches", json::array())) {  // see CACHE_SPOIL
+            Simulation::HiddenStore& cache = world.caches_[c.at(0).get<int>()];
+            cache.meat = c.at(1).get<int>(), cache.fruit = c.at(2).get<int>(), cache.maker = c.at(3).get<int>();
+            cache.species = c.at(4).get<int>(), cache.intellect = c.at(5).get<int>(), cache.turn = c.at(6).get<int>();
+            cache.watched = c.at(7).get<int>() != 0, cache.watchers = c.at(8).get<std::vector<int>>();
         }
         std::fill(world.piles_[StonePile].begin(), world.piles_[StonePile].end(), 0);  // the blank world's own
         for (const json& pile : record.value("materials", json::array())) {

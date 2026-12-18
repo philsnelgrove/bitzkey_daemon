@@ -2563,5 +2563,19 @@
 "Gaze warning": "Ostrzeżenie spojrzenia",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "o ile bardziej prawdopodobne jest, że cios chybi, gdy uderzony widział w poprzedniej turze, jak napastnik na niego patrzy; 0 oznacza brak",
 "Other-focus foresight": "Przewidywanie cudzej uwagi",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać, na co zwróci uwagę ten, czyje spojrzenie widzi; 0 to zatrzymuje"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "jak szybko, jako część uczenia się przewidywania, mózg uczy się przewidywać, na co zwróci uwagę ten, czyje spojrzenie widzi; 0 to zatrzymuje",
+"CACHE": "UKRYJ",
+"cache": "ukryj",
+"had nothing to bury": "nie miał czego zakopać",
+"buried food": "zakopał jedzenie",
+"buried food, watched": "zakopał jedzenie, obserwowany",
+"Cache spoil": "Psucie w ukryciu",
+"Schema forecast": "Prognoza schematu",
+"Reflection": "Odbicie",
+"Startle rate": "Częstość przestrachu",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "jak szybko psuje się zakopane jedzenie, jako część tempa stosu; zwierzę może zakopać to, co niesie, znane tylko jemu i patrzącym; 0 brak",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "czy schemat własnej uwagi zwierzęcia jest uczony i oceniany tym, dokąd jego uwaga pójdzie w następnej turze (1), czy w tej samej (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "szansa na turę, że zwierzę przy spokojnej wodzie zobaczy własne spojrzenie jako cudze; 0 brak",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "szansa na turę nagłego trzasku blisko zwierzęcia, odczutego z kierunkiem; 0 brak",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "Zakopuje niesione jedzenie tam, gdzie stoi, ukryte przed wszystkimi poza sobą i tymi, którzy na nie patrzyli; zakopane psuje się wolniej (zob. CACHE_SPOIL)."
 }

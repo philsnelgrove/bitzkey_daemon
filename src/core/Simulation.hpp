@@ -418,6 +418,18 @@ inline double GAZE_SENSE = 1.0;
 inline int GAZE_RANGE = 4;
 inline double GAZE_WARNING = 0.3;
 inline double OTHER_FOCUS_FORESIGHT = 1.0;
+// Self-awareness pressures (the user's wish, 2026-12-18). Hidden stores: an animal may Cache the raw food it carries,
+// buried where it stands, unseen by all but itself and any whose gaze was on it as it buried, who know the place as a
+// told place; others find it only by standing on it. Buried, it lasts 1 over CACHE_SPOIL times a pile's span. 0, none.
+inline double CACHE_SPOIL = 0.25;
+// The schema as a forecast: taught and judged by the focus it turns to the turn after, from the senses it had, so it
+// foresees its own attention, as other-focus foresight does another's; 0, by the focus of the same turn, as before.
+inline double SCHEMA_FORECAST = 1.0;
+// Reflections: one beside still water sees, at this chance a turn, itself as the nearest gaze, its own focus of last
+// turn, on it when that focus was on company. Whether it knows itself there is its own. 0 for none.
+inline double REFLECTION = 0.5;
+// Startles: each turn, at this chance, a sudden snap near an animal, sensed that turn with where it came from. 0, none.
+inline double STARTLE_RATE = 0.05;
 inline double CALL_COST = 0.0;  // hunger for each sound of a call: two sounds cost twice as much as one (0.3 until 3.214)
 // The effort of calling, felt but not spent: each call (the alert among them) is taught this much less than its own part,
 // beside what being understood gives it (speak as heard), and silence nothing. Its body pays nothing for it. On the call
@@ -1779,8 +1791,15 @@ struct Bitzkey {
     // focus as it foresaw it, and when (see OTHER_FOCUS_FORESIGHT). Not saved: a turn's worth.
     int gazer = -1, gazer_turn = -1, gazer_focus = -1;
     bool gazed_at = false;
+    bool reflected = false;  // the gaze it saw was its own, in still water (see REFLECTION)
     std::array<double, 4> other_focus{};
     int other_focus_turn = -1;
+    std::array<double, FOCUS_KINDS> forecast{};  // its schema of the turn before, foreseeing this one (see SCHEMA_FORECAST)
+    int forecast_turn = -1, forecast_senses_turn = -1, last_senses_turn = -1;
+    bool cache_watched = false;  // whether any watched it as it last cached (see CACHE_SPOIL)
+    int dug_watched_turn = -1;  // when it last dug up its own store that was watched being made
+    int startle_turn = -1;
+    double startle_east = 0.0, startle_south = 0.0;  // the last snap it heard, when and from where (see STARTLE_RATE)
     std::array<double, 4> schema{};  // FOCUS_KINDS
     int schema_turn = -1;
     double surprise = 0.0;  // how far its last turn differed from what it foresaw, about 0..1
@@ -2238,6 +2257,7 @@ struct Bitzkey {
     // The last decision, kept until the next one so the brain can learn from how it turned out.
     bool has_last_senses = false;
     Senses last_senses{};
+    Senses forecast_senses{};  // its senses of the turn before last, the schema's forecast taught from them (see SCHEMA_FORECAST)
     int last_choice = 0;
     int prior_choice = 0;  // the decision before last_choice: what it was doing the turn before it last acted
     bool last_forced = false;  // whether it had no choice but last_choice
@@ -2884,10 +2904,26 @@ public:
             long long strikes = 0, strikes_seen = 0, warned_misses = 0;
             long long hunter_gazing = 0, fled_gazing = 0, hunter_not_gazing = 0, fled_not_gazing = 0;
             long long other_judged = 0, other_right = 0, other_same_as_seen = 0;
+            long long reflections = 0, reflection_judged = 0, reflection_right = 0, reflection_same = 0;  // its own gaze seen (see REFLECTION)
+            long long reflection_gazing = 0, reflection_fled = 0;
         };
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<GazeTally, 4>& gaze_tally() const { return gaze_tally_; }
+    // Hidden stores (see CACHE_SPOIL), by the maker's species and inborn intellect: made, and made watched; found by its
+    // maker, by one who watched, or by another (and of those, watched); gone unfound; and cached again soon after it dug
+    // up its own watched store (moved). Measuring only.
+    struct CacheTally {
+        struct ByIntellect {
+            long long made = 0, made_watched = 0, dug_own = 0, dug_own_watched = 0, dug_watcher = 0, dug_other = 0, dug_other_watched = 0;
+            long long spoiled = 0, moved = 0;
+        };
+        std::array<ByIntellect, TRAIT_MAX + 1> by{};
+    };
+    const std::array<CacheTally, 4>& cache_tally() const { return cache_tally_; }
+    int cache_at(int x, int y, PileKind kind) const;
+    void dig_caches();  // any standing on a hidden store finds it, a pile now; and those left too long are gone
+    std::size_t hidden_caches() const { return caches_.size(); }
     static int inborn_intellect(const Bitzkey& agent);
     // Childhood by mind size (see /probe/intellect, BRAIN_CHILDHOOD): of each inborn intellect, its own choice foreseen
     // while an infant and once grown (judged, exact, same as before), and the dead that died still infants. Measuring
@@ -2960,8 +2996,9 @@ public:
         visit("unsure", self.unsure_tally_);
         visit("minds", self.minds_tally_);
         visit("self_by_mind", self.self_by_mind_tally_);
-        visit("focus_shift_2", self.focus_shift_tally_);  // renamed in 3.290.1: the control counted afresh
-        visit("gaze", self.gaze_tally_);
+        visit("focus_shift_3", self.focus_shift_tally_);  // renamed in 3.293.0: the schema judged as a forecast
+        visit("gaze_2", self.gaze_tally_);  // 3.293.0: reflections counted
+        visit("caches", self.cache_tally_);
         visit("childhood", self.childhood_tally_);
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
@@ -3124,6 +3161,7 @@ public:
         int known_one = -1;  // the one its known senses tell of, whose choice it may foresee (see OTHER_FORESIGHT)
         int gazer = -1, gazer_focus = -1;  // the nearest in sight whose gaze it sees, and the kind it looked to (see GAZE_SENSE)
         bool gazed_at = false;             // and that it looked at it
+        bool reflected = false;            // the gaze it sees is its own reflection (see REFLECTION)
         int loudest_from = -1, loudest_call = -1;  // the loudest caller of any kind it heard, and its call
         std::array<int, MAX_SOUNDS> loudest_sounds{-1, -1, -1};  // that call's sounds, 0..4, -1 none (as heard)
         int pointed = -1, pointed_from = -1;  // the thing the one it attends to pointed at, and who, -1 none (see POINTING)
@@ -3773,6 +3811,7 @@ private:
     std::array<SelfByMindTally, 4> self_by_mind_tally_{};  // see /probe/intellect
     std::array<FocusShiftTally, 4> focus_shift_tally_{};  // see /probe/self and /probe/intellect
     std::array<GazeTally, 4> gaze_tally_{};  // see /probe/gaze
+    std::array<CacheTally, 4> cache_tally_{};  // see /probe/caches
     int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
     int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
     bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`
@@ -4003,6 +4042,14 @@ private:
     void end_told(Bitzkey& hearer, long long FollowTally::*why);
     std::unique_ptr<std::mutex> windfall_writing_ = std::make_unique<std::mutex>();
     void drop_windfall();    // see WINDFALL_DAYS
+    void cache_food(Bitzkey& agent);  // see CACHE_SPOIL
+    void startle_all();              // see STARTLE_RATE
+    struct HiddenStore {
+        int meat = 0, fruit = 0, maker = -1, species = 0, intellect = 0, turn = 0;
+        bool watched = false;
+        std::vector<int> watchers;
+    };
+    std::map<int, HiddenStore> caches_;  // hidden stores by square (see CACHE_SPOIL)
     void settle_windfalls();  // those eaten or spoilt away, counted
     void windfall_eaten(const Bitzkey& agent, int x, int y);  // a portion of a pile there eaten by it
     void tell_place(Bitzkey& hearer, const Bitzkey& pointer, int thing);  // see TOLD_MEMORY

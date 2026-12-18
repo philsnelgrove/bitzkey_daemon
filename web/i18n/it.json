@@ -2563,5 +2563,19 @@
 "Gaze warning": "Avviso dello sguardo",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "quanto è più probabile che un colpo vada a vuoto se il colpito ha visto l'attaccante guardarlo il turno prima; 0 per nessuno",
 "Other-focus foresight": "Previsione dell'attenzione altrui",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "quanto in fretta, come parte del suo apprendimento di previsione, un cervello impara a prevedere dove rivolgerà l'attenzione colui di cui vede lo sguardo; 0 lo ferma"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "quanto in fretta, come parte del suo apprendimento di previsione, un cervello impara a prevedere dove rivolgerà l'attenzione colui di cui vede lo sguardo; 0 lo ferma",
+"CACHE": "NASCONDERE",
+"cache": "nascondere",
+"had nothing to bury": "non aveva nulla da seppellire",
+"buried food": "ha sepolto cibo",
+"buried food, watched": "ha sepolto cibo, osservato",
+"Cache spoil": "Deperimento nascosto",
+"Schema forecast": "Previsione dello schema",
+"Reflection": "Riflesso",
+"Startle rate": "Tasso di sobbalzo",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "quanto in fretta si guasta il cibo sepolto, come quota di quello di un mucchio; un animale può seppellire ciò che porta, noto solo a sé e a chi guarda; 0 per nessuno",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "se lo schema che un animale ha della propria attenzione è insegnato e giudicato da dove va il suo focus il turno dopo (1) o nello stesso turno (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "la probabilità per turno che un animale presso acqua ferma veda il proprio sguardo come quello di un altro; 0 per nessuna",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "la probabilità per turno di uno schiocco improvviso vicino a un animale, percepito con la sua direzione; 0 per nessuno",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "Seppellisce il cibo che porta dove si trova, nascosto a tutti tranne a sé e a chi lo guardava; sepolto, si guasta più lentamente (vedi CACHE_SPOIL)."
 }

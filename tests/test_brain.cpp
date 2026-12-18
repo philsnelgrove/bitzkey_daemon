@@ -223,7 +223,7 @@ TEST_CASE("an exported brain loads back, matching senses and actions by name") {
 }
 
 TEST_CASE("there are 207 senses, and a narrower saved brain loads as saved, valuing alike") {
-    CHECK(INPUT_SIZE == 582);
+    CHECK(INPUT_SIZE == 588);
     std::mt19937 engine(5);
     std::uniform_real_distribution<double> uniform(-0.5, 0.5);
     constexpr int narrow = 12;
@@ -302,10 +302,10 @@ TEST_CASE("a child's brain is made exactly as the Python version makes it from t
     const std::vector<double> found = {child.layers[0].row(3)[11], child.layers[0].row(44)[89], child.layers[1].biases[20],
                                        child.layers[2].row(5)[7], child.output_weights[23][44], child.output_biases[3]};
     // As the Python version's Brain.inherit makes them, to the last bit (its test pins the same numbers).
-    // Re-pinned for gaze's 582 inputs and 246 outputs (3.291.0); the Python version's test pins the same.
-    CHECK(found == std::vector<double>{-0.08497353015976403, -0.032633670854276375, 0.034122325264449915, 0.20333392033713635,
-                                       -0.00022343574601680824, 3.190065723991892e-05});  // the output layer held in hundredths
-    CHECK(rng.random() == 0.9800185853937827);  // one draw of the world's for the child
+    // Re-pinned for 588 inputs and 247 outputs (3.293.0); the Python version's test pins the same.
+    CHECK(found == std::vector<double>{0.044037267498736307, -0.098555606574371624, 0.049931789277263154, -0.1410242732721993,
+                                       -0.0012406890838702967, 0.0017820060263599724});  // the output layer held in hundredths
+    CHECK(rng.random() == 0.60200409565816249);  // one draw of the world's for the child
 }
 
 TEST_CASE("a brain that read its senses uncentred, made to read them centred, values everything just as before") {

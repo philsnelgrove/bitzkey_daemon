@@ -3308,6 +3308,8 @@ TEST_CASE("self-foresight: with no reward, it learns its own choice, how surpris
     agent.surprised_turn = simulation.turn();
     agent.focus = FocusCompany;
     agent.focus_turn = simulation.turn() - 1;
+    agent.forecast_senses = agent.last_senses;
+    agent.forecast_senses_turn = simulation.turn() - 2;  // its schema foresees, from the turn before (see SCHEMA_FORECAST)
     const int bit = simulation.turn() % IMAGINED_BITS, kind = simulation.turn() % FOCUS_KINDS;
     const double aim = (Browse >> bit & 1) ? 1.0 : -1.0, schema_aim = kind == FocusCompany ? 1.0 : 0.0;
     const Values before = agent.brain->values(agent.last_senses);
@@ -5457,7 +5459,8 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "other_focus_things");  // then another's focus foreseen (see OTHER_FOCUS_FORESIGHT)
     CHECK(SENSES[SenseAgency] == "agency");
     CHECK(SENSES[SenseGaze - 1] == "fights_won");
-    CHECK(SENSES[INPUT_SIZE - 1] == "gazed_at");
+    CHECK(SENSES[SenseGazedAt] == "gazed_at");
+    CHECK(SENSES[INPUT_SIZE - 1] == "startle_south");
     CHECK(SENSE_READINGS[SenseGazedAt] == SparseReading);
     CHECK(SENSES[SenseTheirHide] == "their_hide");
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
@@ -7763,4 +7766,35 @@ TEST_CASE("gaze counts: a world counts the watched, the struck and its foresight
         }
     }
     CHECK(judged > 0);  // another's focus foreseen and judged
+}
+
+TEST_CASE("caches: food buried is hidden, known to its maker and its watcher, and found by one standing on it") {
+    Simulation simulation = world(20);
+    Bitzkey& maker = simulation.add_agent(encode_dna(Species::Grazer, {}), 5, 5);
+    Bitzkey& watcher = simulation.add_agent(encode_dna(Species::Grazer, {}), 6, 5);
+    simulation.index_cells();
+    watcher.focus = FocusCompany, watcher.focus_turn = simulation.turn() - 1;  // looking at the maker
+    maker.carried_fruit = 2;
+    auto plan = simulation.sense(maker);
+    simulation.act(maker, Cache, plan.situation);
+    CHECK(maker.carried_fruit == 0);
+    CHECK(simulation.pile_at(5, 5, FruitPile) == 0);  // hidden
+    CHECK(simulation.cache_at(5, 5, FruitPile) == 2);
+    CHECK(maker.cache_watched);
+    CHECK(maker.told_x == 5);
+    CHECK(watcher.told_x == 5);
+    CHECK(watcher.told_y == 5);
+    const auto& made = simulation.cache_tally()[static_cast<std::size_t>(Species::Grazer)];
+    long long count = 0, watched = 0;
+    for (const auto& by : made.by) count += by.made, watched += by.made_watched;
+    CHECK(count == 1);
+    CHECK(watched == 1);
+    watcher.x = 5, watcher.y = 5, maker.x = 9, maker.y = 9;  // the watcher comes to the place
+    simulation.index_cells();
+    simulation.dig_caches();
+    CHECK(simulation.hidden_caches() == 0);  // found: a pile now
+    CHECK(simulation.pile_at(5, 5, FruitPile) == 2);
+    long long raided = 0;
+    for (const auto& by : made.by) raided += by.dug_watcher;
+    CHECK(raided == 1);
 }

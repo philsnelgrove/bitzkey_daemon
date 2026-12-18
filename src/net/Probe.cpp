@@ -1505,7 +1505,10 @@ Json gaze_json(const Simulation::GazeTally::ByIntellect& g) {
             {"hunter_gazing", g.hunter_gazing}, {"fled_when_gazed", share(g.fled_gazing, g.hunter_gazing)},
             {"hunter_not_gazing", g.hunter_not_gazing}, {"fled_when_not_gazed", share(g.fled_not_gazing, g.hunter_not_gazing)},
             {"other_focus", {{"judged", g.other_judged}, {"right", share(g.other_right, g.other_judged)},
-                             {"same_as_seen", share(g.other_same_as_seen, g.other_judged)}}}};
+                             {"same_as_seen", share(g.other_same_as_seen, g.other_judged)}}},
+            {"reflections", g.reflections}, {"fled_reflection_gazing", share(g.reflection_fled, g.reflection_gazing)},
+            {"reflection_focus", {{"judged", g.reflection_judged}, {"right", share(g.reflection_right, g.reflection_judged)},
+                                  {"same_as_seen", share(g.reflection_same, g.reflection_judged)}}}};
 }
 }  // namespace
 
@@ -1525,11 +1528,46 @@ Json Probe::gaze(Simulation& world) const {
             all.hunter_gazing += g.hunter_gazing, all.fled_gazing += g.fled_gazing;
             all.hunter_not_gazing += g.hunter_not_gazing, all.fled_not_gazing += g.fled_not_gazing;
             all.other_judged += g.other_judged, all.other_right += g.other_right, all.other_same_as_seen += g.other_same_as_seen;
+            all.reflections += g.reflections, all.reflection_gazing += g.reflection_gazing, all.reflection_fled += g.reflection_fled;
+            all.reflection_judged += g.reflection_judged, all.reflection_right += g.reflection_right, all.reflection_same += g.reflection_same;
             Json row = gaze_json(g);
             row["intellect"] = static_cast<int>(intellect);
             rows.push_back(std::move(row));
         }
         Json entry = gaze_json(all);
+        entry["by_intellect"] = std::move(rows);
+        out[std::string(species_name(species))] = std::move(entry);
+    }
+    return out;
+}
+
+Json Probe::caches(Simulation& world) const {
+    // Hidden stores (see CACHE_SPOIL), by the maker's species, all and by inborn intellect. Made watched below the share
+    // its kind is watched at all, dug by watchers, and moved after being seen, mean it reckons with what others know of it.
+    const auto share = [](long long part, long long whole) -> Json { return whole > 0 ? Json(static_cast<double>(part) / whole) : Json(nullptr); };
+    const auto row_json = [&](const Simulation::CacheTally::ByIntellect& c) -> Json {
+        const long long dug = c.dug_own + c.dug_watcher + c.dug_other;
+        return {{"made", c.made}, {"made_watched", share(c.made_watched, c.made)}, {"dug_own", c.dug_own},
+                {"dug_own_of_watched", share(c.dug_own_watched, c.made_watched)}, {"dug_watcher", c.dug_watcher},
+                {"dug_other", c.dug_other}, {"raided", share(c.dug_watcher + c.dug_other, dug)}, {"spoiled", c.spoiled},
+                {"moved", c.moved}, {"moved_of_watched_dug", share(c.moved, c.dug_own_watched)}};
+    };
+    Json out = {{"turn", world.turn()}, {"cache_spoil", CACHE_SPOIL}, {"hidden_now", static_cast<long long>(world.hidden_caches())}};
+    for (const Species species : {Species::Grazer, Species::Omnivore, Species::Predator}) {
+        const auto& tally = world.cache_tally()[static_cast<std::size_t>(species)];
+        Simulation::CacheTally::ByIntellect all;
+        Json rows = Json::array();
+        for (std::size_t intellect = 0; intellect < tally.by.size(); ++intellect) {
+            const auto& c = tally.by[intellect];
+            all.made += c.made, all.made_watched += c.made_watched, all.dug_own += c.dug_own, all.dug_own_watched += c.dug_own_watched;
+            all.dug_watcher += c.dug_watcher, all.dug_other += c.dug_other, all.dug_other_watched += c.dug_other_watched;
+            all.spoiled += c.spoiled, all.moved += c.moved;
+            if (c.made == 0) continue;
+            Json row = row_json(c);
+            row["intellect"] = static_cast<int>(intellect);
+            rows.push_back(std::move(row));
+        }
+        Json entry = row_json(all);
         entry["by_intellect"] = std::move(rows);
         out[std::string(species_name(species))] = std::move(entry);
     }
@@ -4627,6 +4665,9 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
     }));
     server.Get(prefix + "/self", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return self_model(world); }));
+    }));
+    server.Get(prefix + "/caches", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return caches(world); }));
     }));
     server.Get(prefix + "/gaze", answered([=, this](const httplib::Request&, httplib::Response& response) {
         reply(response, looked([this](Simulation& world) { return gaze(world); }));

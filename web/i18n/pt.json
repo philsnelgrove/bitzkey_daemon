@@ -2563,5 +2563,19 @@
 "Gaze warning": "Aviso do olhar",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "quanto mais provável é um golpe falhar quando o atingido viu o atacante a olhar para ele no turno anterior; 0 para nenhum",
 "Other-focus foresight": "Previsão do foco alheio",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "com que rapidez, como parte da sua aprendizagem de previsão, um cérebro aprende a prever para onde aquele cujo olhar vê vai virar o foco; 0 para-o"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "com que rapidez, como parte da sua aprendizagem de previsão, um cérebro aprende a prever para onde aquele cujo olhar vê vai virar o foco; 0 para-o",
+"CACHE": "ESCONDER",
+"cache": "esconder",
+"had nothing to bury": "não tinha nada para enterrar",
+"buried food": "enterrou comida",
+"buried food, watched": "enterrou comida, observado",
+"Cache spoil": "Deterioração escondida",
+"Schema forecast": "Previsão do esquema",
+"Reflection": "Reflexo",
+"Startle rate": "Taxa de sobressalto",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "quão rápido a comida enterrada estraga, como parte da de um monte; um animal pode enterrar o que carrega, sabido só por ele e por quem olha; 0 para nenhum",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "se o esquema que um animal tem da própria atenção é ensinado e julgado por onde seu foco vai no turno seguinte (1) ou no mesmo turno (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "a chance por turno de um animal junto a água parada ver o próprio olhar como o de outro; 0 para nenhuma",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "a chance por turno de um estalo repentino perto de um animal, sentido com sua direção; 0 para nenhum",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "Enterra a comida que carrega onde está, escondida de todos menos de si e de quem o olhava; enterrada, estraga mais devagar (ver CACHE_SPOIL)."
 }

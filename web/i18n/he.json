@@ -2563,5 +2563,19 @@
 "Gaze warning": "אזהרת המבט",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "בכמה גדל הסיכוי שמכה תחטיא כשהמוכה ראה את התוקף מביט בו בתור הקודם; 0 לאף אחת",
 "Other-focus foresight": "צפיית הקשב של אחר",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות למה יפנה את הקשב מי שאת מבטו הוא רואה; 0 עוצר זאת"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "כמה מהר, כחלק מלמידת הצפייה שלו, מוח לומד לצפות למה יפנה את הקשב מי שאת מבטו הוא רואה; 0 עוצר זאת",
+"CACHE": "הטמנה",
+"cache": "הטמנה",
+"had nothing to bury": "לא היה מה לקבור",
+"buried food": "קבר מזון",
+"buried food, watched": "קבר מזון, נצפה",
+"Cache spoil": "קלקול מוטמן",
+"Schema forecast": "תחזית הסכמה",
+"Reflection": "השתקפות",
+"Startle rate": "קצב בהלה",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "כמה מהר מזון קבור מתקלקל, כחלק מזה של ערימה; בעל חיים יכול לקבור את מה שהוא נושא, ידוע רק לו ולכל מי שצופה; 0 לאף אחד",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "האם הסכמה של בעל חיים על הקשב שלו נלמדת ונשפטת לפי לאן הקשב הולך בתור הבא (1) או באותו תור (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "הסיכוי בכל תור שבעל חיים ליד מים שקטים יראה את מבטו כמבט של אחר; 0 לאף אחד",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "הסיכוי בכל תור לנקישה פתאומית ליד בעל חיים, מורגשת עם כיוונה; 0 לאף אחד",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "קובר את המזון שהוא נושא במקומו, מוסתר מכולם מלבדו ומכל מי שמבטו היה עליו; קבור, הוא מתקלקל לאט יותר (ראו CACHE_SPOIL)."
 }

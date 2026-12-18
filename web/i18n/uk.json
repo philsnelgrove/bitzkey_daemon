@@ -2563,5 +2563,19 @@
 "Gaze warning": "Попередження погляду",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "наскільки ймовірніше удар промахнеться, якщо вражений бачив, як нападник дивився на нього попереднього ходу; 0 означає жодного",
 "Other-focus foresight": "Передбачення чужої уваги",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "як швидко, як частка навчання передбаченню, мозок вчиться передбачати, куди зверне увагу той, чий погляд він бачить; 0 зупиняє це"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "як швидко, як частка навчання передбаченню, мозок вчиться передбачати, куди зверне увагу той, чий погляд він бачить; 0 зупиняє це",
+"CACHE": "СХОВАТИ",
+"cache": "сховати",
+"had nothing to bury": "не мав чого закопати",
+"buried food": "закопав їжу",
+"buried food, watched": "закопав їжу, бачили",
+"Cache spoil": "Псування в схованці",
+"Schema forecast": "Прогноз схеми",
+"Reflection": "Відображення",
+"Startle rate": "Частота переляку",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "як швидко псується закопана їжа, як частка купи; тварина може закопати те, що несе, відоме лише їй і тим, хто дивився; 0 — немає",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "чи схема власної уваги тварини навчається й оцінюється тим, куди піде її увага наступного ходу (1) чи того ж ходу (0)",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "шанс за хід, що тварина біля тихої води побачить власний погляд як чужий; 0 — немає",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "шанс за хід раптового тріску поряд із твариною, відчутого з напрямком; 0 — немає",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "Закопує їжу, яку несе, де стоїть, сховану від усіх, крім себе й тих, чий погляд був на ній; закопана, вона псується повільніше (див. CACHE_SPOIL)."
 }

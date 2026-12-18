@@ -2563,5 +2563,19 @@
 "Gaze warning": "目光警示",
 "how much likelier a blow is to miss when the one struck saw the striker looking at it the turn before; 0 for none": "若被打者在上一回合看到攻击者盯着自己，一击落空的可能性增加多少；0为无",
 "Other-focus foresight": "他者注意力预见",
-"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "作为其预见学习的一部分，大脑以多快的速度学会预见它所看见目光的那个动物会把注意力转向何处；0则停止"
+"how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it": "作为其预见学习的一部分，大脑以多快的速度学会预见它所看见目光的那个动物会把注意力转向何处；0则停止",
+"CACHE": "藏匿",
+"cache": "藏匿",
+"had nothing to bury": "没有可埋的东西",
+"buried food": "埋了食物",
+"buried food, watched": "埋了食物，被看见",
+"Cache spoil": "藏匿腐坏",
+"Schema forecast": "图式预测",
+"Reflection": "倒影",
+"Startle rate": "受惊率",
+"how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none": "埋下的食物腐坏得多快（占一堆食物的比例）；动物可埋下携带之物，只有自己和旁观者知道；0为无",
+"whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)": "动物对自身注意力的图式，是以下一回合注意力的去向（1）还是同一回合（0）来教导和评判",
+"the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none": "静水旁的动物每回合把自己的目光看作他者目光的概率；0为无",
+"the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none": "每回合动物附近突然一声脆响的概率，连同方向被感知；0为无",
+"Bury the food it carries where it stands, hidden from all but itself and any whose gaze was on it as it buried; buried, it spoils slower (see CACHE_SPOIL).": "把携带的食物就地埋下，除了自己和埋时注视着它的动物外，谁都看不见；埋下后腐坏更慢（见 CACHE_SPOIL）。"
 }
