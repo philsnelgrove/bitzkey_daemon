@@ -3743,6 +3743,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 const double fast = std::clamp(PROGRESS_FAST, 0.0, 1.0), slow = std::clamp(PROGRESS_SLOW, 0.0, 1.0);
                 for (int thing = 0; thing < FORESEEN; ++thing) {
                     const double error = std::abs(changes[index][thing] - std::clamp(agent.expected[thing], -1.0, 1.0));
+                    if (agent.error_fast[thing] == 0.0 && agent.error_slow[thing] == 0.0)  // its first: both start there, so a newborn's slow mean doesn't lag
+                        agent.error_fast[thing] = agent.error_slow[thing] = error;
                     agent.error_fast[thing] += fast * (error - agent.error_fast[thing]);
                     agent.error_slow[thing] += slow * (error - agent.error_slow[thing]);
                     agent.progress += std::max(0.0, agent.error_slow[thing] - agent.error_fast[thing]);
