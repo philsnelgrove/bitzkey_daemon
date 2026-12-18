@@ -338,6 +338,19 @@ void Brain::scale_values() {
     traces.reset();
 }
 
+namespace {
+// The senses not 0, in order: the first layer adds up only their terms (pairwise, as numpy would over the same list),
+// and a lesson moves only their weights (a sense of 0 moves its weight by nothing).
+const std::vector<int>& nonzero_of(const std::vector<double>& senses) {
+    thread_local std::vector<int> nonzero;
+    nonzero.clear();
+    for (std::size_t sense = 0; sense < senses.size(); ++sense) {
+        if (senses[sense] != 0.0) nonzero.push_back(static_cast<int>(sense));
+    }
+    return nonzero;
+}
+}  // namespace
+
 void Brain::activate(const Senses& inputs, std::vector<std::vector<double>>& found) const {
     found.resize(layers.size() + 1);
     found[0].resize(INPUT_SIZE);
@@ -347,6 +360,20 @@ void Brain::activate(const Senses& inputs, std::vector<std::vector<double>>& fou
         const std::vector<double>& below = found[index];
         std::vector<double>& output = found[index + 1];
         output.resize(static_cast<std::size_t>(layer.neurons()));
+        if (index == 0) {  // only the senses not 0
+            const std::vector<int>& nonzero = nonzero_of(below);
+            thread_local std::vector<double> weights, senses;
+            weights.resize(nonzero.size());
+            senses.resize(nonzero.size());
+            for (std::size_t k = 0; k < nonzero.size(); ++k) senses[k] = below[static_cast<std::size_t>(nonzero[k])];
+            for (int neuron = 0; neuron < layer.neurons(); ++neuron) {
+                const double* row = layer.row(neuron);
+                for (std::size_t k = 0; k < nonzero.size(); ++k) weights[k] = row[nonzero[k]];
+                const double sum = dot(weights.data(), senses.data(), nonzero.size());
+                output[static_cast<std::size_t>(neuron)] = std::tanh(sum + layer.biases[static_cast<std::size_t>(neuron)]);
+            }
+            continue;
+        }
         for (int neuron = 0; neuron < layer.neurons(); ++neuron) {
             const double sum = dot(layer.row(neuron), below.data(), static_cast<std::size_t>(layer.reads));
             output[static_cast<std::size_t>(neuron)] = std::tanh(sum + layer.biases[static_cast<std::size_t>(neuron)]);
@@ -402,6 +429,14 @@ void Brain::learn(const Senses& inputs, int action, double target, double learni
             carry_back(layer, delta.data(), width, gradient, skips);
         }
         for (int neuron = 0; neuron < width; ++neuron) layer.biases[static_cast<std::size_t>(neuron)] -= learning_rate * delta[neuron];
+        if (index == 0) {  // only the senses not 0 move their weights
+            const std::vector<int>& nonzero = nonzero_of(below);
+            for (int neuron = 0; neuron < width; ++neuron) {
+                double* row = layer.row(neuron);
+                for (const int sense : nonzero) row[sense] += -learning_rate * (delta[neuron] * below[static_cast<std::size_t>(sense)]);
+            }
+            continue;
+        }
         for (int neuron = 0; neuron < width; ++neuron) {
             vectors::add_scaled_twice(layer.row(neuron), below.data(), static_cast<std::size_t>(layer.reads), -learning_rate, delta[neuron]);
         }
@@ -551,6 +586,7 @@ void Brain::learn_memory(const Senses& inputs, std::span<const Senses* const> pa
             for (int neuron = 0; neuron < width; ++neuron) {
                 double* weights = layer.row(neuron);
                 for (int input = 0; input < layer.reads; ++input) {
+                    if (index == 0 && below[static_cast<std::size_t>(input)] == 0.0) continue;  // a sense of 0 moves nothing
                     weights[input] -= learning_rate * (delta[neuron] * below[static_cast<std::size_t>(input)]);
                 }
             }
