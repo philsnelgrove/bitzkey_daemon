@@ -3871,11 +3871,19 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
         targets[index] = limited_value(rewards[index] + discount(agent) * best);  // held within the Value limit
         agent.surge *= std::clamp(SURGE_DECAY, 0.0, 1.0);  // the surge fades, and a turn far better than foreseen lifts it (see SURGE_THRESHOLD)
         if (SURGE_THRESHOLD > 0 && agent.chosen_turn == turn_ - 1) {
-            const double excess = (targets[index] - agent.chosen_value) * (0.5 + agent.feeling(Moodiness));
-            if (excess > SURGE_THRESHOLD && excess > agent.surge) {
-                agent.surge = std::min(1.0, excess);
-                agent.surge_turn = turn_;
-                ++initiative.surges;
+            const double gap = targets[index] - agent.chosen_value;
+            if (agent.gap_spread <= 0) {  // its first: the usual starts there, generously spread
+                agent.gap_mean = gap, agent.gap_spread = 0.25;
+            } else {
+                const double excess = (gap - agent.gap_mean) / std::max(agent.gap_spread, SURGE_SPREAD_FLOOR) * (0.5 + agent.feeling(Moodiness));
+                const double lift = std::min(1.0, excess / (2.0 * SURGE_THRESHOLD));
+                if (excess > SURGE_THRESHOLD && lift > agent.surge) {
+                    agent.surge = lift;
+                    agent.surge_turn = turn_;
+                    ++initiative.surges;
+                }
+                agent.gap_spread += SURGE_BASELINE * (std::abs(gap - agent.gap_mean) - agent.gap_spread);
+                agent.gap_mean += SURGE_BASELINE * (gap - agent.gap_mean);
             }
         }
         initiative.surge_sum += agent.surge;

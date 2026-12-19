@@ -441,10 +441,15 @@ inline double ADAPT_RATE = 0.05;
 inline double PROGRESS_JOY = 0.2;
 inline double PROGRESS_FAST = 0.1;
 inline double PROGRESS_SLOW = 0.01;
-// The surge: a turn that beats its brain's value of the choice by more than SURGE_THRESHOLD, scaled by (0.5 + moodiness),
-// lifts its surge (0..1) to that excess; it fades by SURGE_DECAY a turn. Surging, it learns (1 + SURGE_LEARN * surge)
+// The surge: each animal keeps a running mean of how far a turn beats its brain's value of the choice (the gap) and of
+// how far the gap strays from that mean (its spread), both moving SURGE_BASELINE a turn. A turn whose gap stands out
+// above its own mean by more than SURGE_THRESHOLD spreads, scaled by (0.5 + moodiness), lifts its surge (0..1) to that
+// standing out over twice the threshold; it fades by SURGE_DECAY a turn. Judged against its own usual, so a brain that
+// always undervalues its choices doesn't surge every turn (3.295.3; before, against the brain's value alone). Surging, it learns (1 + SURGE_LEARN * surge)
 // times as fast, feels fear (1 - SURGE_BOLD * surge) as much, and keeps to what it did at chance SURGE_PERSIST * surge.
-inline double SURGE_THRESHOLD = 1.5;
+inline double SURGE_THRESHOLD = 2.5;
+constexpr double SURGE_BASELINE = 0.02;  // how fast its usual gap and spread move
+constexpr double SURGE_SPREAD_FLOOR = 0.05;  // the least spread a gap is judged by
 inline double SURGE_DECAY = 0.8;
 inline double SURGE_LEARN = 1.0;
 inline double SURGE_BOLD = 0.5;
@@ -1768,6 +1773,7 @@ struct Bitzkey {
     std::array<double, 4> error_fast{}, error_slow{};  // its foresight's error, lately and long since (see PROGRESS_JOY). Saved.
     double progress = 0.0;  // how far its errors fell last turn, summed (see PROGRESS_JOY)
     double surge = 0.0;  // see SURGE_THRESHOLD. Saved.
+    double gap_mean = 0.0, gap_spread = 0.0;  // its usual gap and spread (see SURGE_THRESHOLD); spread 0 until its first. Saved.
     int choice_kind = 0;  // its last choice: 1 the same as before, 2 new (not in BOREDOM_HORIZON), 3 kept by a surge
     int surge_turn = -1000;  // when it last surged (see /probe/initiative). Saved.
     double shelter_known = 0.0;  // its memory of resting in a shelter, 0 to 1 after a day of it (see SHELTER_LONGING)
