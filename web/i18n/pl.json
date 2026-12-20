@@ -2597,5 +2597,6 @@
 "how much of a surge is left after each turn": "ile zrywu zostaje po każdej turze",
 "how much faster a surging animal learns, at a full surge": "o ile szybciej uczy się zwierzę w pełnym zrywie",
 "how much a full surge takes from an animal's fear": "ile pełny zryw odbiera zwierzęciu strachu",
-"the chance at a full surge that an animal keeps to what it just did": "szansa w pełnym zrywie, że zwierzę zostanie przy tym, co właśnie zrobiło"
+"the chance at a full surge that an animal keeps to what it just did": "szansa w pełnym zrywie, że zwierzę zostanie przy tym, co właśnie zrobiło",
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "jak szybko zwierzę męczy się trzymaniem uwagi na jednym rodzaju rzeczy, tak że im dłużej ją trzyma, tym bardziej chce spojrzeć gdzie indziej; 0 to brak"
 }

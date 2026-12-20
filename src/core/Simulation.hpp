@@ -408,6 +408,7 @@ inline double FOCUS_FATIGUE = 0.05;
 // boredom (0 to 1), the rest of its odds shared out as before. Boredom it senses, so its schema can learn where its focus
 // will go. 0, boredom leaves its focus alone.
 inline double FOCUS_BOREDOM = 0.5;
+constexpr double FOCUS_TIRE_STEP = 0.1;  // value lost per turn its focus is held, per unit of FOCUS_BOREDOM (3.295.4; before, boredom of actions cut the odds)
 // Gaze, body language (the user's design): an animal sees, of the nearest other animal in its sight within GAZE_RANGE
 // steps, the kind of thing its focus was on last turn, and whether that focus was on it: a hunter's on food with it the
 // hunter's nearest prey, a hunter's or foe's on danger with it the nearest danger, a herd-mate's on company with it the

@@ -2597,5 +2597,6 @@
 "how much of a surge is left after each turn": "हर मोड़ के बाद उमंग कितनी बचती है",
 "how much faster a surging animal learns, at a full surge": "पूरी उमंग में जानवर कितना तेज़ सीखता है",
 "how much a full surge takes from an animal's fear": "पूरी उमंग जानवर का डर कितना घटाती है",
-"the chance at a full surge that an animal keeps to what it just did": "पूरी उमंग में जानवर के अभी किए काम पर टिके रहने की संभावना"
+"the chance at a full surge that an animal keeps to what it just did": "पूरी उमंग में जानवर के अभी किए काम पर टिके रहने की संभावना",
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "कोई जानवर एक तरह की चीज़ पर अपना ध्यान टिकाए रखने से कितनी जल्दी ऊबता है, ताकि जितनी देर वह उसे टिकाए रखे, उतना ही वह कहीं और देखना चाहे; 0 यानी बिल्कुल नहीं"
 }

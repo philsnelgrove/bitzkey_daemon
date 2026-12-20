@@ -2597,5 +2597,6 @@
 "how much of a surge is left after each turn": "ce qui reste d'un élan après chaque tour",
 "how much faster a surging animal learns, at a full surge": "combien plus vite apprend un animal en plein élan",
 "how much a full surge takes from an animal's fear": "combien un plein élan ôte à la peur d'un animal",
-"the chance at a full surge that an animal keeps to what it just did": "la chance, en plein élan, qu'un animal continue ce qu'il vient de faire"
+"the chance at a full surge that an animal keeps to what it just did": "la chance, en plein élan, qu'un animal continue ce qu'il vient de faire",
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "à quelle vitesse un animal se lasse de garder son attention sur un genre de chose, si bien que plus il la garde, plus il veut regarder ailleurs ; 0 pour aucune"
 }

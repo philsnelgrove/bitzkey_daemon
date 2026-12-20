@@ -4700,8 +4700,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 auto odds = choice_odds(values[index], outputs);
                 const bool held = agent.focus_turn == turn_ - 1 && agent.focus >= 0;
                 double total = 0;
-                for (auto& [output, chance] : odds) {  // bored of its focus, it is likelier to move it (see FOCUS_BOREDOM)
-                    if (held && output - FOCUS == agent.focus) chance *= 1 - std::clamp(FOCUS_BOREDOM * agent.boredom, 0.0, 1.0);
+                // Tired of its focus, it values keeping it less: the held kind's value falls FOCUS_BOREDOM * FOCUS_TIRE_STEP
+                // for each turn held, by restlessness, as if lowered before the odds (see FOCUS_BOREDOM).
+                const double tired = held ? FOCUS_BOREDOM * FOCUS_TIRE_STEP * (1.5 - agent.feeling(Patience)) * agent.focus_held : 0.0;
+                for (auto& [output, chance] : odds) {
+                    if (held && output - FOCUS == agent.focus) chance *= std::exp(-std::min(50.0, tired / TEMPERATURE));
                     total += chance;
                 }
                 double roll = whim(agent.identifier ^ 0x464F4355, turn_) * total;

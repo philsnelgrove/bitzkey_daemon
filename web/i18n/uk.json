@@ -2597,5 +2597,6 @@
 "how much of a surge is left after each turn": "скільки піднесення лишається після кожного ходу",
 "how much faster a surging animal learns, at a full surge": "наскільки швидше вчиться тварина в повному піднесенні",
 "how much a full surge takes from an animal's fear": "скільки повне піднесення забирає страху тварини",
-"the chance at a full surge that an animal keeps to what it just did": "шанс у повному піднесенні, що тварина продовжить те, що щойно робила"
+"the chance at a full surge that an animal keeps to what it just did": "шанс у повному піднесенні, що тварина продовжить те, що щойно робила",
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "як швидко тварина втомлюється тримати увагу на одному виді речей, тож що довше вона її тримає, то більше хоче глянути деінде; 0 — жодного"
 }

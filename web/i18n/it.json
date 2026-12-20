@@ -2597,5 +2597,6 @@
 "how much of a surge is left after each turn": "quanto resta di uno slancio dopo ogni turno",
 "how much faster a surging animal learns, at a full surge": "quanto più in fretta impara un animale in pieno slancio",
 "how much a full surge takes from an animal's fear": "quanto un pieno slancio toglie alla paura di un animale",
-"the chance at a full surge that an animal keeps to what it just did": "la probabilità in pieno slancio che un animale continui ciò che ha appena fatto"
+"the chance at a full surge that an animal keeps to what it just did": "la probabilità in pieno slancio che un animale continui ciò che ha appena fatto",
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "quanto in fretta un animale si stanca di tenere l'attenzione su un tipo di cosa, così che più a lungo la tiene, più vuole guardare altrove; 0 per nessuna"
 }
