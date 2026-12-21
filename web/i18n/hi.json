@@ -2598,5 +2598,7 @@
 "how much faster a surging animal learns, at a full surge": "पूरी उमंग में जानवर कितना तेज़ सीखता है",
 "how much a full surge takes from an animal's fear": "पूरी उमंग जानवर का डर कितना घटाती है",
 "the chance at a full surge that an animal keeps to what it just did": "पूरी उमंग में जानवर के अभी किए काम पर टिके रहने की संभावना",
-"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "कोई जानवर एक तरह की चीज़ पर अपना ध्यान टिकाए रखने से कितनी जल्दी ऊबता है, ताकि जितनी देर वह उसे टिकाए रखे, उतना ही वह कहीं और देखना चाहे; 0 यानी बिल्कुल नहीं"
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "कोई जानवर एक तरह की चीज़ पर अपना ध्यान टिकाए रखने से कितनी जल्दी ऊबता है, ताकि जितनी देर वह उसे टिकाए रखे, उतना ही वह कहीं और देखना चाहे; 0 यानी बिल्कुल नहीं",
+"Focus recovery": "ध्यान की बहाली",
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "हर तरह की चीज़ से अपनी थकान का कितना हिस्सा कोई जानवर हर उस बारी में खोता है जब उसका ध्यान कहीं और हो; 1 उसे तुरंत भूल जाता है"
 }

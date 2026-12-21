@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 703 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 704 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 703 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (372 rules)
+6. [Mind](#6-mind) (373 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -1354,67 +1354,73 @@ How fast an animal tires of keeping its focus on one kind of thing, so the longe
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.26.4 Other-focus foresight (`OTHER_FOCUS_FORESIGHT`)
+#### 6.26.4 Focus recovery (`FOCUS_RECOVERY`)
+
+How much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once.
+
+Default **0.02**; from 0 to 1, in steps of 0.01.
+
+#### 6.26.5 Other-focus foresight (`OTHER_FOCUS_FORESIGHT`)
 
 How fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it.
 
 Default **1**; from 0 to 2, in steps of 0.05.
 
-#### 6.26.5 Reward adaptation (`REWARD_ADAPTATION`)
+#### 6.26.6 Reward adaptation (`REWARD_ADAPTATION`)
 
 How much an animal gets used to the pleasure an action brings, so that routine pays less; 0 for none.
 
 Default **0.5**; from 0 to 2, in steps of 0.1.
 
-#### 6.26.6 Adapt rate (`ADAPT_RATE`)
+#### 6.26.7 Adapt rate (`ADAPT_RATE`)
 
 How fast an animal gets used to the pleasure of each action.
 
 Default **0.05**; from 0 to 1, in steps of 0.01.
 
-#### 6.26.7 Progress joy (`PROGRESS_JOY`)
+#### 6.26.8 Progress joy (`PROGRESS_JOY`)
 
 The joy an animal feels as its foresight's errors fall, scaled by curiosity; 0 for none.
 
 Default **0.2**; from 0 to 2, in steps of 0.05.
 
-#### 6.26.8 Progress fast (`PROGRESS_FAST`)
+#### 6.26.9 Progress fast (`PROGRESS_FAST`)
 
 How fast the recent mean of its foresight's error moves.
 
 Default **0.1**; from 0 to 1, in steps of 0.01.
 
-#### 6.26.9 Progress slow (`PROGRESS_SLOW`)
+#### 6.26.10 Progress slow (`PROGRESS_SLOW`)
 
 How fast the long mean of its foresight's error moves.
 
 Default **0.01**; from 0 to 1, in steps of 0.005.
 
-#### 6.26.10 Surge threshold (`SURGE_THRESHOLD`)
+#### 6.26.11 Surge threshold (`SURGE_THRESHOLD`)
 
 How much better than foreseen a turn must go, scaled by moodiness, for a surge; 0 for none.
 
 Default **2.5**; from 0 to 5, in steps of 0.1.
 
-#### 6.26.11 Surge decay (`SURGE_DECAY`)
+#### 6.26.12 Surge decay (`SURGE_DECAY`)
 
 How much of a surge is left after each turn.
 
 Default **0.8**; from 0 to 1, in steps of 0.05.
 
-#### 6.26.12 Surge learning (`SURGE_LEARN`)
+#### 6.26.13 Surge learning (`SURGE_LEARN`)
 
 How much faster a surging animal learns, at a full surge.
 
 Default **1**; from 0 to 5, in steps of 0.1.
 
-#### 6.26.13 Surge boldness (`SURGE_BOLD`)
+#### 6.26.14 Surge boldness (`SURGE_BOLD`)
 
 How much a full surge takes from an animal's fear.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.26.14 Surge persistence (`SURGE_PERSIST`)
+#### 6.26.15 Surge persistence (`SURGE_PERSIST`)
 
 The chance at a full surge that an animal keeps to what it just did.
 

@@ -7674,6 +7674,25 @@ TEST_CASE("self-model measures by intellect: each mind size's agency, schema and
     CHECK(unsure > 0);
 }
 
+TEST_CASE("focus recovery: the kind turned to tires by one, the rest rest, and a kind long tired is not turned to") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    simulation.index_cells();
+    const double recovery = FOCUS_RECOVERY, boredom = FOCUS_BOREDOM;
+    FOCUS_RECOVERY = 0.25, FOCUS_BOREDOM = 1;
+    for (int turn = 0; turn < 5; ++turn) {
+        grazer.health = 100, grazer.hunger = 0;
+        const std::array<double, 4> before = {1000.0, 4.0, 8.0, 0.0};  // danger so tiring it is never chosen
+        grazer.focus_tired = before;
+        simulation.take_turn();
+        REQUIRE(grazer.focus_turn == simulation.turn());  // chose its focus this turn
+        CHECK(grazer.focus != FocusDanger);
+        for (std::size_t kind = 0; kind < 4; ++kind)  // the kind turned to tires by one, the rest rest a quarter
+            CHECK(grazer.focus_tired[kind] == (static_cast<int>(kind) == grazer.focus ? before[kind] + 1 : before[kind] * 0.75));
+    }
+    FOCUS_RECOVERY = recovery, FOCUS_BOREDOM = boredom;
+}
+
 TEST_CASE("focus fatigue: a focus held grows dimmer each turn past the first, never below the unfocused, and a move freshens it") {
     Simulation simulation = world(40);
     Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);

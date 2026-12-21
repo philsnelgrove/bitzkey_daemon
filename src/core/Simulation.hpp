@@ -405,11 +405,14 @@ inline double FOCUS_DIM = 0.25;
 // held that focus past the first, until no clearer than the kinds it did not turn to (FOCUS_DIM); turning its focus
 // elsewhere freshens it. It has no sense of how long it has held it: only its schema. 0, attention never tires.
 inline double FOCUS_FATIGUE = 0.05;
-// Boredom moves attention: the focus it held last turn is this much less likely to be picked again for each unit of its
-// boredom (0 to 1), the rest of its odds shared out as before. Boredom it senses, so its schema can learn where its focus
-// will go. 0, boredom leaves its focus alone.
+// Attention tires of itself: each kind of thing's value as a focus is lowered by FOCUS_BOREDOM * FOCUS_TIRE_STEP, by
+// restlessness (1.5 - patience), for each unit of its tiredness of that kind, before the odds, without limit. Each turn
+// the kind it turns to gains 1 of tiredness, and each other kind loses FOCUS_RECOVERY of its own (3.297.0; before, the
+// count was of turns held in a row, forgotten at each move, as FOCUS_RECOVERY 1 still gives: two kinds then traded turns
+// and the other two were never tried, so never taught). 0, attention never tires.
 inline double FOCUS_BOREDOM = 0.5;
-constexpr double FOCUS_TIRE_STEP = 0.1;  // value lost per turn its focus is held, per unit of FOCUS_BOREDOM (3.295.4; before, boredom of actions cut the odds)
+constexpr double FOCUS_TIRE_STEP = 0.1;  // value lost per unit of tiredness, per unit of FOCUS_BOREDOM (3.295.4; before, boredom of actions cut the odds)
+inline double FOCUS_RECOVERY = 0.02;
 // Gaze, body language (the user's design): an animal sees, of the nearest other animal in its sight within GAZE_RANGE
 // steps, the kind of thing its focus was on last turn, and whether that focus was on it: a hunter's on food with it the
 // hunter's nearest prey, a hunter's or foe's on danger with it the nearest danger, a herd-mate's on company with it the
@@ -1820,6 +1823,8 @@ struct Bitzkey {
     int own_guess = -1, other_target = -1, other_guess = -1;
     int focus = -1, focus_turn = -1, prior_focus = -1;
     int focus_held = 0;  // the turns in a row it has held its focus, 1 just turned (see FOCUS_FATIGUE)
+    std::array<double, 4> focus_tired{};  // its tiredness of each kind of focus (see FOCUS_RECOVERY), saved
+    std::array<double, 4> focus_valued{};  // its brain's value of each kind as it last chose its focus, before tiring (probe only)
     // The one whose gaze it last saw, when, the kind its focus was on, and whether on it (see GAZE_SENSE); and that one's
     // focus as it foresaw it, and when (see OTHER_FOCUS_FORESIGHT). Not saved: a turn's worth.
     int gazer = -1, gazer_turn = -1, gazer_focus = -1;
@@ -2964,6 +2969,15 @@ public:
         std::array<ByIntellect, TRAIT_MAX + 1> by{};
     };
     const std::array<DriveTally, 4>& drive_tally() const { return drive_tally_; }
+    // Focus values (see FOCUS_RECOVERY; /probe/self focus.values), by species: of the turns it chose a focus, the sum of
+    // its brain's value of each kind before tiring, of its tiredness of each, and how often each kind was valued highest.
+    // Measuring only.
+    struct FocusValueTally {
+        long long turns = 0;
+        std::array<double, 4> value{}, tired{};
+        std::array<long long, 4> top{};
+    };
+    const std::array<FocusValueTally, 4>& focus_value_tally() const { return focus_value_tally_; }
     int cache_at(int x, int y, PileKind kind) const;
     void dig_caches();  // any standing on a hidden store finds it, a pile now; and those left too long are gone
     std::size_t hidden_caches() const { return caches_.size(); }
@@ -3047,6 +3061,7 @@ public:
         visit("skips", self.skips_tally_);
         visit("message", self.message_tally_);
         visit("drive", self.drive_tally_);
+        visit("focus_values", self.focus_value_tally_);
         visit("followers_lost", self.followers_lost_);
         visit("call_payoffs", self.call_payoffs_);
         visit("windfall", self.windfall_tally_);
@@ -3857,6 +3872,7 @@ private:
     std::array<GazeTally, 4> gaze_tally_{};  // see /probe/gaze
     std::array<CacheTally, 4> cache_tally_{};  // see /probe/caches
     std::array<DriveTally, 4> drive_tally_{};  // see /probe/drive
+    std::array<FocusValueTally, 4> focus_value_tally_{};  // see /probe/self
     int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
     int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
     bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`

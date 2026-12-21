@@ -2598,5 +2598,7 @@
 "how much faster a surging animal learns, at a full surge": "cuánto más rápido aprende un animal con impulso pleno",
 "how much a full surge takes from an animal's fear": "cuánto quita un impulso pleno al miedo de un animal",
 "the chance at a full surge that an animal keeps to what it just did": "la probabilidad con impulso pleno de que un animal siga con lo que acaba de hacer",
-"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "qué tan rápido se cansa un animal de mantener su atención en un tipo de cosa, de modo que cuanto más la mantiene, más quiere mirar a otro lado; 0 para nada"
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "qué tan rápido se cansa un animal de mantener su atención en un tipo de cosa, de modo que cuanto más la mantiene, más quiere mirar a otro lado; 0 para nada",
+"Focus recovery": "Recuperación del foco",
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "cuánto de su cansancio de cada tipo de cosa pierde un animal en cada turno en que su foco está en otra parte; 1 lo olvida enseguida"
 }

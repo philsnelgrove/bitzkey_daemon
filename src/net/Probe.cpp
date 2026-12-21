@@ -1477,6 +1477,17 @@ Json Probe::self_model(Simulation& world) const {
             for (int kind = 0; kind < FOCUS_KINDS; ++kind)
                 share[kinds[kind]] = focused > 0 ? static_cast<double>(got.focus[static_cast<std::size_t>(kind)]) / static_cast<double>(focused) : 0.0;
             const double n = static_cast<double>(got.schema.judged);
+            // Its brain's value of each kind before tiring, its tiredness of each, and how often each was valued highest
+            // (see FocusValueTally).
+            const auto& valued = world.focus_value_tally()[static_cast<std::size_t>(species)];
+            Json value = Json::object(), tired = Json::object(), top = Json::object();
+            const double v = static_cast<double>(valued.turns);
+            for (std::size_t kind = 0; kind < 4; ++kind) {
+                value[kinds[kind]] = v > 0 ? valued.value[kind] / v : 0.0;
+                tired[kinds[kind]] = v > 0 ? valued.tired[kind] / v : 0.0;
+                top[kinds[kind]] = v > 0 ? static_cast<double>(valued.top[kind]) / v : 0.0;
+            }
+            out["focus_values"] = {{"turns", valued.turns}, {"value", value}, {"tired", tired}, {"top", top}};
             out["focus"] = {{"turns", focused}, {"share", share},
                             {"schema", {{"judged", got.schema.judged}, {"right", n > 0 ? got.schema.exact / n : 0.0},
                                         {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0},

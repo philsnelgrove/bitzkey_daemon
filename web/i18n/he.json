@@ -2598,5 +2598,7 @@
 "how much faster a surging animal learns, at a full surge": "כמה מהר יותר לומד בעל חיים בתנופה מלאה",
 "how much a full surge takes from an animal's fear": "כמה תנופה מלאה מורידה מהפחד של בעל חיים",
 "the chance at a full surge that an animal keeps to what it just did": "הסיכוי בתנופה מלאה שבעל חיים ימשיך במה שעשה זה עתה",
-"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "כמה מהר בעל חיים מתעייף מלהחזיק את תשומת ליבו בסוג אחד של דבר, כך שככל שהוא מחזיק בה זמן רב יותר, כך הוא רוצה יותר להביט למקום אחר; 0 לאף אחד"
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "כמה מהר בעל חיים מתעייף מלהחזיק את תשומת ליבו בסוג אחד של דבר, כך שככל שהוא מחזיק בה זמן רב יותר, כך הוא רוצה יותר להביט למקום אחר; 0 לאף אחד",
+"Focus recovery": "התאוששות הקשב",
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "כמה מעייפותה מכל סוג של דבר חיה מאבדת בכל תור שבו הקשב שלה במקום אחר; 1 שוכחת אותה מיד"
 }

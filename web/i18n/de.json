@@ -2598,5 +2598,7 @@
 "how much faster a surging animal learns, at a full surge": "wie viel schneller ein Tier im vollen Schwung lernt",
 "how much a full surge takes from an animal's fear": "wie viel ein voller Schwung von der Angst eines Tieres nimmt",
 "the chance at a full surge that an animal keeps to what it just did": "die Chance bei vollem Schwung, dass ein Tier bei dem bleibt, was es gerade tat",
-"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "wie schnell ein Tier es leid wird, seine Aufmerksamkeit bei einer Art von Dingen zu halten, sodass es, je länger es sie hält, desto mehr woanders hinsehen will; 0 für keine"
+"how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "wie schnell ein Tier es leid wird, seine Aufmerksamkeit bei einer Art von Dingen zu halten, sodass es, je länger es sie hält, desto mehr woanders hinsehen will; 0 für keine",
+"Focus recovery": "Erholung des Fokus",
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "wie viel seiner Müdigkeit von jeder Art von Ding ein Tier in jedem Zug verliert, in dem sein Fokus woanders ist; 1 vergisst sie sofort"
 }

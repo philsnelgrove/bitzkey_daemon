@@ -3824,6 +3824,10 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             }
             if (agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
                 ++tally.focus[static_cast<std::size_t>(agent.focus)];
+                auto& valued = focus_value_tally_[static_cast<std::size_t>(agent.species)];  // see FocusValueTally
+                ++valued.turns;
+                for (std::size_t kind = 0; kind < 4; ++kind) valued.value[kind] += agent.focus_valued[kind], valued.tired[kind] += agent.focus_tired[kind];
+                ++valued.top[static_cast<std::size_t>(std::max_element(agent.focus_valued.begin(), agent.focus_valued.end()) - agent.focus_valued.begin())];
                 const bool forecast = SCHEMA_FORECAST > 0;  // judged as foreseen the turn before (see SCHEMA_FORECAST)
                 const auto& schema = forecast ? agent.forecast : agent.schema;
                 if (forecast ? agent.forecast_turn == turn_ - 2 : agent.schema_turn == turn_ - 1) {
@@ -4698,11 +4702,15 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 std::array<int, FOCUS_KINDS> outputs{};
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) outputs[static_cast<std::size_t>(kind)] = FOCUS + kind;
                 const bool held = agent.focus_turn >= 0 && agent.focus >= 0;  // held across turns its brain was idle (asleep), so tiring builds past a day
-                // Tired of its focus, it values keeping it less: the held kind's value falls FOCUS_BOREDOM * FOCUS_TIRE_STEP
-                // for each turn held, by restlessness, before the odds, without limit (see FOCUS_BOREDOM).
+                // Tired of each kind, it values turning to it less: each kind's value falls FOCUS_BOREDOM * FOCUS_TIRE_STEP
+                // for each unit of its tiredness of it, by restlessness, before the odds, without limit (see FOCUS_BOREDOM).
                 Values focus_values{};
-                for (const int output : outputs) focus_values[static_cast<std::size_t>(output)] = values[index][static_cast<std::size_t>(output)];
-                if (held) focus_values[static_cast<std::size_t>(FOCUS + agent.focus)] -= FOCUS_BOREDOM * FOCUS_TIRE_STEP * (1.5 - agent.feeling(Patience)) * agent.focus_held;
+                const double tire = FOCUS_BOREDOM * FOCUS_TIRE_STEP * (1.5 - agent.feeling(Patience));
+                for (int kind = 0; kind < FOCUS_KINDS; ++kind) {
+                    const auto at = static_cast<std::size_t>(FOCUS + kind);
+                    agent.focus_valued[static_cast<std::size_t>(kind)] = values[index][at];
+                    focus_values[at] = values[index][at] - tire * agent.focus_tired[static_cast<std::size_t>(kind)];
+                }
                 const auto odds = choice_odds(focus_values, outputs);
                 double total = 0;
                 for (const auto& [output, chance] : odds) total += chance;
@@ -4714,6 +4722,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     if (roll < 0) break;
                 }
                 agent.focus_held = held && picked - FOCUS == agent.focus ? agent.focus_held + 1 : 1;
+                const double recovery = std::clamp(FOCUS_RECOVERY, 0.0, 1.0);
+                for (int kind = 0; kind < FOCUS_KINDS; ++kind) {  // the kind turned to tires; the rest rest (see FOCUS_RECOVERY)
+                    double& tired = agent.focus_tired[static_cast<std::size_t>(kind)];
+                    tired = kind == picked - FOCUS ? tired + 1 : tired * (1 - recovery);
+                }
                 agent.prior_focus = agent.focus;
                 agent.focus = picked - FOCUS;
                 agent.focus_turn = turn_;

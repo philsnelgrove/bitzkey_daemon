@@ -507,7 +507,9 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
         agent.surprised_u != 0 || agent.unsure != 0) {
         record["self"] = {agent.agency, agent.surprised_u, agent.unsure, agent.own_guess, agent.other_target, agent.other_guess,
                           agent.focus, agent.focus_turn, agent.prior_focus, agent.schema_turn,
-                          agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3], agent.focus_held};
+                          agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3], agent.focus_held,
+                          agent.focus_tired[0], agent.focus_tired[1], agent.focus_tired[2], agent.focus_tired[3],
+                          agent.focus_valued[0], agent.focus_valued[1], agent.focus_valued[2], agent.focus_valued[3]};
     }
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
@@ -1350,6 +1352,14 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->schema_turn = kept.at(9).get<int>();
         for (std::size_t kind = 0; kind < 4; ++kind) agent->schema[kind] = kept.at(10 + kind).get<double>();
         agent->focus_held = kept.size() > 14 ? kept.at(14).get<int>() : agent->focus_turn >= 0 ? 1 : 0;  // kept since FOCUS_FATIGUE
+        if (kept.size() > 18) {
+            for (std::size_t kind = 0; kind < 4; ++kind) agent->focus_tired[kind] = kept.at(15 + kind).get<double>();  // kept since FOCUS_RECOVERY
+            if (kept.size() > 22) {  // the values it last chose by, for the probe (the Python version keeps none)
+                for (std::size_t kind = 0; kind < 4; ++kind) agent->focus_valued[kind] = kept.at(19 + kind).get<double>();
+            }
+        } else if (agent->focus >= 0) {
+            agent->focus_tired[static_cast<std::size_t>(agent->focus)] = agent->focus_held;  // as it was counted before
+        }
     }
     if (record.contains("volume")) {  // how loud its last call was, and the choice to be taught (see VOLUME)
         agent->volume = record["volume"].at(0).get<int>();
