@@ -406,6 +406,7 @@ std::vector<Rule> make_rules() {
         {"OTHER_FOCUS_FORESIGHT", "Mind", "Other-focus foresight", "how fast, as a share of its foresight learning, a brain learns to foresee what the one whose gaze it sees will turn its focus to; 0 stops it", 0.0, 2.0, 0.05, false, &OTHER_FOCUS_FORESIGHT},
         {"CACHE_SPOIL", "Mind", "Cache spoil", "how fast buried food spoils, as a share of a pile's; an animal may bury what it carries, known only to itself and any watching; 0 for none", 0.0, 1.0, 0.05, false, &CACHE_SPOIL},
         {"SCHEMA_FORECAST", "Mind", "Schema forecast", "whether an animal's schema of its own attention is taught and judged by where its focus goes the turn after (1) or the same turn (0)", 0.0, 1.0, 1.0, false, &SCHEMA_FORECAST},
+        {"SCHEMA_LESION", "Mind", "Schema lesion", "for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next", 0.0, 2.0, 1.0, false, &SCHEMA_LESION},
         {"REFLECTION", "Mind", "Reflection", "the chance a turn that an animal beside still water sees its own gaze as another's; 0 for none", 0.0, 1.0, 0.05, false, &REFLECTION},
         {"STARTLE_RATE", "Mind", "Startle rate", "the chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none", 0.0, 0.5, 0.01, false, &STARTLE_RATE},
         {"REWARD_ADAPTATION", "Mind", "Reward adaptation", "how much an animal gets used to the pleasure an action brings, so that routine pays less; 0 for none", 0.0, 2.0, 0.1, false, &REWARD_ADAPTATION},

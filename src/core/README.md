@@ -4,7 +4,7 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 704 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 705 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
@@ -13,7 +13,7 @@ There are 704 rules in 13 sections. Each gives its default, the range it may be 
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
 5. [Society](#5-society) (17 rules)
-6. [Mind](#6-mind) (373 rules)
+6. [Mind](#6-mind) (374 rules)
 7. [Food](#7-food) (88 rules)
 8. [Fighting](#8-fighting) (30 rules)
 9. [Territory](#9-territory) (12 rules)
@@ -2440,13 +2440,19 @@ Whether an animal's schema of its own attention is taught and judged by where it
 
 Default **1**; from 0 to 1, in steps of 1.
 
-#### 6.69.2 Reflection (`REFLECTION`)
+#### 6.69.2 Schema lesion (`SCHEMA_LESION`)
+
+For a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next.
+
+Default **0**; from 0 to 2, in steps of 1.
+
+#### 6.69.3 Reflection (`REFLECTION`)
 
 The chance a turn that an animal beside still water sees its own gaze as another's; 0 for none.
 
 Default **0.5**; from 0 to 1, in steps of 0.05.
 
-#### 6.69.3 Startle rate (`STARTLE_RATE`)
+#### 6.69.4 Startle rate (`STARTLE_RATE`)
 
 The chance a turn of a sudden snap near an animal, sensed with where it came from; 0 for none.
 

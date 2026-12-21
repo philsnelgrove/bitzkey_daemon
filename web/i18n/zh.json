@@ -2600,5 +2600,7 @@
 "the chance at a full surge that an animal keeps to what it just did": "满冲劲时动物继续刚才所做之事的概率",
 "how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "动物对把注意力一直放在同一类事物上厌倦得有多快，注意得越久就越想看别处；0为无",
 "Focus recovery": "注意力的恢复",
-"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "每回合注意力在别处时，动物对每类事物的疲倦会减去多少；1 则立刻忘掉"
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "每回合注意力在别处时，动物对每类事物的疲倦会减去多少；1 则立刻忘掉",
+"Schema lesion": "图式损伤",
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "用于副本上的测试：0 动物感知自己的注意图式；1 一无所感；2 感知到打乱的图式，每一类被读作下一类"
 }

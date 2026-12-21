@@ -1488,6 +1488,12 @@ Json Probe::self_model(Simulation& world) const {
                 top[kinds[kind]] = v > 0 ? static_cast<double>(valued.top[kind]) / v : 0.0;
             }
             out["focus_values"] = {{"turns", valued.turns}, {"value", value}, {"tired", tired}, {"top", top}};
+            // The gauge, scored on moves as the schema is (see GaugeTally): above it, the schema knows more than the gauge.
+            const auto& gauge = world.gauge_tally()[static_cast<std::size_t>(species)];
+            const auto part = [](long long of, long long whole) { return whole > 0 ? static_cast<double>(of) / static_cast<double>(whole) : 0.0; };
+            out["focus_gauge"] = {{"shifts", gauge.shifts}, {"shift_foreseen", part(gauge.shift_foreseen, gauge.shifts)},
+                                  {"predicted", gauge.predicted}, {"predicted_right", part(gauge.predicted_right, gauge.predicted)},
+                                  {"fair", f1(gauge.shift_foreseen, gauge.shifts, gauge.predicted_right, gauge.predicted)}};
             out["focus"] = {{"turns", focused}, {"share", share},
                             {"schema", {{"judged", got.schema.judged}, {"right", n > 0 ? got.schema.exact / n : 0.0},
                                         {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0},

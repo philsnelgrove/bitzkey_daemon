@@ -3307,6 +3307,44 @@ TEST_CASE("focus: the kinds of thing it did not turn to are sensed dimmer, and i
     CHECK(FOCUS_OF[OutsidePrey] == FocusFood);
 }
 
+TEST_CASE("schema lesion: on a copy, an animal senses its schema, none of it, or it scrambled kind to kind") {
+    Simulation simulation = world(40);
+    Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
+    simulation.index_cells();
+    grazer.schema = {0.1, 0.7, 0.2, 0.4};
+    grazer.schema_turn = simulation.turn() - 1;
+    const double lesion = SCHEMA_LESION;
+    const auto schema_sensed = [&] {
+        const Senses senses = simulation.sense(grazer).senses;
+        return std::array<double, 4>{senses[SenseSchema], senses[SenseSchema + 1], senses[SenseSchema + 2], senses[SenseSchema + 3]};
+    };
+    SCHEMA_LESION = 0;
+    CHECK(schema_sensed() == std::array<double, 4>{0.1, 0.7, 0.2, 0.4});
+    SCHEMA_LESION = 1;
+    CHECK(schema_sensed() == std::array<double, 4>{0.0, 0.0, 0.0, 0.0});
+    SCHEMA_LESION = 2;
+    CHECK(schema_sensed() == std::array<double, 4>{0.7, 0.2, 0.4, 0.1});  // the same numbers, each kind read as the next's
+    SCHEMA_LESION = lesion;
+}
+
+TEST_CASE("the gauge learns where focus goes from the focus held and how long, and is judged on the moves the schema is") {
+    Simulation simulation = world(40);
+    for (int at = 0; at < 30; ++at) simulation.add_agent(encode_dna(Species::Grazer), 5 + at % 20, 5 + at / 20);
+    simulation.add_agent(encode_dna(Species::Predator), 30, 30);
+    simulation.index_cells();
+    for (int turn = 0; turn < 60; ++turn) simulation.take_turn();
+    const auto& gauge = simulation.gauge_tally()[static_cast<std::size_t>(Species::Grazer)];
+    long long learnt = 0, schema_moves = 0;
+    for (const auto& kind : gauge.table)
+        for (const auto& band : kind)
+            for (const long long count : band) learnt += count;
+    for (const auto& by : simulation.focus_shift_tally()[static_cast<std::size_t>(Species::Grazer)].by) schema_moves += by.shifts;
+    CHECK(learnt > 0);
+    CHECK(gauge.shifts <= schema_moves);  // judged only where the schema was, with the gauge known two choices back
+    CHECK(gauge.shift_foreseen <= gauge.shifts);
+    CHECK(gauge.predicted_right <= gauge.predicted);
+}
+
 TEST_CASE("self-foresight: with no reward, it learns its own choice, how surprised it was, and the focus it took") {
     Simulation simulation = world(20);
     Bitzkey& agent = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 5}}), 5, 5);

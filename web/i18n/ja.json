@@ -2600,5 +2600,7 @@
 "the chance at a full surge that an animal keeps to what it just did": "最大の高揚のとき動物が直前の行動を続ける確率",
 "how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "動物が一種類のものに注意を向け続けることにどれだけ早く飽きるか。長く向けているほど、ほかを見たくなる。0でなし",
 "Focus recovery": "注意の回復",
-"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "注意がよそにある番ごとに、動物が各種類のものへの疲れをどれだけ失うか。1ですぐに忘れる"
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "注意がよそにある番ごとに、動物が各種類のものへの疲れをどれだけ失うか。1ですぐに忘れる",
+"Schema lesion": "スキーマの損傷",
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "コピーでの試験用。0 動物は自分の注意スキーマを感じる。1 何も感じない。2 種類ごとに次の種類として読み替えた、かき混ぜたものを感じる"
 }

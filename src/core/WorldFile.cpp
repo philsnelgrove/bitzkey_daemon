@@ -465,7 +465,7 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                 held.push_back({kept.unit, kept.call, kept.sounds[0], kept.sounds[1]});
             }
             return json{units, held, agent.unit_count, agent.units_turn, agent.units_stopped ? 1 : 0, agent.held_unit_count, agent.held_units_stopped ? 1 : 0, agent.heard_unit_count};
-        }()}, {"influence", {agent.influence_given, static_cast<double>(agent.influence_turn), static_cast<double>(agent.influence_kind), static_cast<double>(agent.influence_sound), agent.influence_life, static_cast<double>(agent.influence_moved)}}, {"talk", {agent.concept_spoke_turn, agent.concept_heard_turn, agent.replied_to, agent.replied_turn, agent.talk_calls, agent.idle_calls, agent.said_things, agent.said_deeds, agent.said_names, agent.said_concepts, agent.heard_concepts, agent.exchanges}}, {"second_word", {agent.call2, agent.sounds2[0], agent.sounds2[1], agent.last_call2, agent.last_sounds2[0], agent.last_sounds2[1], agent.meant_for_me ? 1 : 0, agent.meant_for_other ? 1 : 0, agent.judged_for_me ? 1 : 0}}, {"deed_heed", {agent.deed_spoke_turn, agent.meant_by_deed ? 1 : 0, agent.judged_by_deed ? 1 : 0, agent.echo_turn, agent.prior_choice}}, {"own_name", {agent.own_call, agent.own_sounds[0], agent.own_sounds[1]}}, {"name_heed", {agent.name_spoke_turn, agent.called_turn, agent.called_one, agent.called_close, agent.called_me_turn, agent.name_judged_turn, agent.name_heeded ? 1 : 0, agent.name_reward}}, {"word_one", agent.word_one}, {"chatter", {agent.chatter, static_cast<double>(agent.repeat_from), static_cast<double>(agent.repeat_call), static_cast<double>(agent.repeat_sounds[0]), static_cast<double>(agent.repeat_sounds[1]), static_cast<double>(agent.word_from), static_cast<double>(agent.answered_turn), static_cast<double>(agent.answered_count)}}, {"learn_one", agent.learn_one}, {"word_worth", {agent.nearer_comfort, agent.farther_comfort}}, {"word_heed", {agent.close_turn, agent.meant_turn, agent.meant_thing, agent.meant_close, agent.meant_deed, agent.judged_turn, agent.heeded ? 1 : 0, agent.acted_good ? 1 : 0, agent.acted_same ? 1 : 0, agent.word_reward, agent.judged_thing, agent.judged_deed, agent.unknown_turn, agent.unknown_deed, agent.unknown_judged_turn, agent.unknown_same ? 1 : 0, agent.meant_liked ? 1 : 0, agent.judged_liked ? 1 : 0}}, {"was_close", agent.was_close}, {"moved", agent.moved}, {"goal", goal_record(agent)}, {"harm_taught_turn", agent.harm_taught_turn}, {"quiet_wish", agent.quiet_wish}, {"surprised", agent.surprised}, {"outside_surprise", agent.outside_surprise}, {"told_by", agent.told_by}, {"told_turn", agent.told_turn}, {"told_surprise", agent.told_surprise}, {"call_urgency", agent.call_urgency}, {"echo_of", agent.echo_of},
+        }()}, {"influence", {agent.influence_given, static_cast<double>(agent.influence_turn), static_cast<double>(agent.influence_kind), static_cast<double>(agent.influence_sound), agent.influence_life, static_cast<double>(agent.influence_moved)}}, {"order_heard", {agent.order_agreed, static_cast<double>(agent.order_turn), static_cast<double>(agent.order_from)}}, {"talk", {agent.concept_spoke_turn, agent.concept_heard_turn, agent.replied_to, agent.replied_turn, agent.talk_calls, agent.idle_calls, agent.said_things, agent.said_deeds, agent.said_names, agent.said_concepts, agent.heard_concepts, agent.exchanges}}, {"second_word", {agent.call2, agent.sounds2[0], agent.sounds2[1], agent.last_call2, agent.last_sounds2[0], agent.last_sounds2[1], agent.meant_for_me ? 1 : 0, agent.meant_for_other ? 1 : 0, agent.judged_for_me ? 1 : 0}}, {"deed_heed", {agent.deed_spoke_turn, agent.meant_by_deed ? 1 : 0, agent.judged_by_deed ? 1 : 0, agent.echo_turn, agent.prior_choice}}, {"own_name", {agent.own_call, agent.own_sounds[0], agent.own_sounds[1]}}, {"name_heed", {agent.name_spoke_turn, agent.called_turn, agent.called_one, agent.called_close, agent.called_me_turn, agent.name_judged_turn, agent.name_heeded ? 1 : 0, agent.name_reward}}, {"word_one", agent.word_one}, {"chatter", {agent.chatter, static_cast<double>(agent.repeat_from), static_cast<double>(agent.repeat_call), static_cast<double>(agent.repeat_sounds[0]), static_cast<double>(agent.repeat_sounds[1]), static_cast<double>(agent.word_from), static_cast<double>(agent.answered_turn), static_cast<double>(agent.answered_count)}}, {"learn_one", agent.learn_one}, {"word_worth", {agent.nearer_comfort, agent.farther_comfort}}, {"word_heed", {agent.close_turn, agent.meant_turn, agent.meant_thing, agent.meant_close, agent.meant_deed, agent.judged_turn, agent.heeded ? 1 : 0, agent.acted_good ? 1 : 0, agent.acted_same ? 1 : 0, agent.word_reward, agent.judged_thing, agent.judged_deed, agent.unknown_turn, agent.unknown_deed, agent.unknown_judged_turn, agent.unknown_same ? 1 : 0, agent.meant_liked ? 1 : 0, agent.judged_liked ? 1 : 0}}, {"was_close", agent.was_close}, {"moved", agent.moved}, {"goal", goal_record(agent)}, {"harm_taught_turn", agent.harm_taught_turn}, {"quiet_wish", agent.quiet_wish}, {"surprised", agent.surprised}, {"outside_surprise", agent.outside_surprise}, {"told_by", agent.told_by}, {"told_turn", agent.told_turn}, {"told_surprise", agent.told_surprise}, {"call_urgency", agent.call_urgency}, {"echo_of", agent.echo_of},
         {"held", std::vector<double>(agent.held.begin(), agent.held.end())}, {"last_wrote", agent.last_wrote},
     };
     json past = json::array();
@@ -509,7 +509,8 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                           agent.focus, agent.focus_turn, agent.prior_focus, agent.schema_turn,
                           agent.schema[0], agent.schema[1], agent.schema[2], agent.schema[3], agent.focus_held,
                           agent.focus_tired[0], agent.focus_tired[1], agent.focus_tired[2], agent.focus_tired[3],
-                          agent.focus_valued[0], agent.focus_valued[1], agent.focus_valued[2], agent.focus_valued[3]};
+                          agent.focus_valued[0], agent.focus_valued[1], agent.focus_valued[2], agent.focus_valued[3],
+                          agent.gauge_kind, agent.gauge_held, agent.gauge_turn, agent.gauge_prev_kind, agent.gauge_prev_held, agent.gauge_prev_turn};
     }
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
@@ -788,6 +789,12 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         agent->influence_sound = static_cast<int>(f.at(3).get<double>());
         agent->influence_life = f.at(4).get<double>();
         agent->influence_moved = static_cast<int>(f.at(5).get<double>());
+    }
+    if (record.contains("order_heard")) {  // its word pairs as last judged, owed to the caller the turn after (see ORDER_JOY; saved since 3.298.0)
+        const json& o = record.at("order_heard");
+        agent->order_agreed = o.at(0).get<double>();
+        agent->order_turn = static_cast<int>(o.at(1).get<double>());
+        agent->order_from = static_cast<int>(o.at(2).get<double>());
     }
     if (record.contains("talk")) {  // see CONVERSE_JOY
         const json& t = record.at("talk");
@@ -1356,6 +1363,10 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
             for (std::size_t kind = 0; kind < 4; ++kind) agent->focus_tired[kind] = kept.at(15 + kind).get<double>();  // kept since FOCUS_RECOVERY
             if (kept.size() > 22) {  // the values it last chose by, for the probe (the Python version keeps none)
                 for (std::size_t kind = 0; kind < 4; ++kind) agent->focus_valued[kind] = kept.at(19 + kind).get<double>();
+            }
+            if (kept.size() > 28) {  // the gauge (see GaugeTally)
+                agent->gauge_kind = kept.at(23).get<int>(), agent->gauge_held = kept.at(24).get<int>(), agent->gauge_turn = kept.at(25).get<int>();
+                agent->gauge_prev_kind = kept.at(26).get<int>(), agent->gauge_prev_held = kept.at(27).get<int>(), agent->gauge_prev_turn = kept.at(28).get<int>();
             }
         } else if (agent->focus >= 0) {
             agent->focus_tired[static_cast<std::size_t>(agent->focus)] = agent->focus_held;  // as it was counted before

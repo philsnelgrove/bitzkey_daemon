@@ -2600,5 +2600,7 @@
 "the chance at a full surge that an animal keeps to what it just did": "पूरी उमंग में जानवर के अभी किए काम पर टिके रहने की संभावना",
 "how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "कोई जानवर एक तरह की चीज़ पर अपना ध्यान टिकाए रखने से कितनी जल्दी ऊबता है, ताकि जितनी देर वह उसे टिकाए रखे, उतना ही वह कहीं और देखना चाहे; 0 यानी बिल्कुल नहीं",
 "Focus recovery": "ध्यान की बहाली",
-"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "हर तरह की चीज़ से अपनी थकान का कितना हिस्सा कोई जानवर हर उस बारी में खोता है जब उसका ध्यान कहीं और हो; 1 उसे तुरंत भूल जाता है"
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "हर तरह की चीज़ से अपनी थकान का कितना हिस्सा कोई जानवर हर उस बारी में खोता है जब उसका ध्यान कहीं और हो; 1 उसे तुरंत भूल जाता है",
+"Schema lesion": "स्कीमा क्षति",
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "किसी प्रति पर परीक्षण के लिए: 0 जानवर अपने ध्यान की स्कीमा महसूस करता है; 1 कोई नहीं महसूस करता; 2 उसे गड्डमड्ड महसूस करता है, हर प्रकार अगले के रूप में पढ़ा जाता है"
 }

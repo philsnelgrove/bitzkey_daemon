@@ -430,6 +430,10 @@ inline double CACHE_SPOIL = 0.25;
 // The schema as a forecast: taught and judged by the focus it turns to the turn after, from the senses it had, so it
 // foresees its own attention, as other-focus foresight does another's; 0, by the focus of the same turn, as before.
 inline double SCHEMA_FORECAST = 1.0;
+// A lesion, for a test on a copy (does a brain use its schema?): 0, it senses its own attention schema; 1, it senses
+// none; 2, it senses its schema scrambled, each kind's value read as the next kind's (the same numbers, their meaning
+// gone). The schema is still made and judged.
+inline double SCHEMA_LESION = 0.0;
 // Reflections: one beside still water sees, at this chance a turn, itself as the nearest gaze, its own focus of last
 // turn, on it when that focus was on company. Whether it knows itself there is its own. 0 for none.
 inline double REFLECTION = 0.5;
@@ -1825,6 +1829,9 @@ struct Bitzkey {
     int focus_held = 0;  // the turns in a row it has held its focus, 1 just turned (see FOCUS_FATIGUE)
     std::array<double, 4> focus_tired{};  // its tiredness of each kind of focus (see FOCUS_RECOVERY), saved
     std::array<double, 4> focus_valued{};  // its brain's value of each kind as it last chose its focus, before tiring (probe only)
+    // The gauge (see GaugeTally): its focus and how long held as it went into its last two focus choices, and when;
+    // -1 for none. Saved.
+    int gauge_kind = -1, gauge_held = 0, gauge_turn = -1, gauge_prev_kind = -1, gauge_prev_held = 0, gauge_prev_turn = -1;
     // The one whose gaze it last saw, when, the kind its focus was on, and whether on it (see GAZE_SENSE); and that one's
     // focus as it foresaw it, and when (see OTHER_FOCUS_FORESIGHT). Not saved: a turn's worth.
     int gazer = -1, gazer_turn = -1, gazer_focus = -1;
@@ -2978,6 +2985,16 @@ public:
         std::array<long long, 4> top{};
     };
     const std::array<FocusValueTally, 4>& focus_value_tally() const { return focus_value_tally_; }
+    // The gauge, the schema's yardstick (/probe/self focus_gauge), by species: a table of where focus went next, by the
+    // focus held and how long (GAUGE_BANDS bands: 1, 2, 3-4, 5-8, ... 65 and more turns), learnt from every animal as it
+    // goes, the best guess from those two senses alone; it foresees from what the schema senses of them (its focus as it
+    // went into the choice before) and is scored on moves as the schema is. A schema above it knows more than the gauge.
+    static constexpr int GAUGE_BANDS = 8;
+    struct GaugeTally {
+        std::array<std::array<std::array<long long, 4>, GAUGE_BANDS>, 4> table{};
+        long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
+    };
+    const std::array<GaugeTally, 4>& gauge_tally() const { return gauge_tally_; }
     int cache_at(int x, int y, PileKind kind) const;
     void dig_caches();  // any standing on a hidden store finds it, a pile now; and those left too long are gone
     std::size_t hidden_caches() const { return caches_.size(); }
@@ -3062,6 +3079,7 @@ public:
         visit("message", self.message_tally_);
         visit("drive", self.drive_tally_);
         visit("focus_values", self.focus_value_tally_);
+        visit("gauge", self.gauge_tally_);
         visit("followers_lost", self.followers_lost_);
         visit("call_payoffs", self.call_payoffs_);
         visit("windfall", self.windfall_tally_);
@@ -3873,6 +3891,7 @@ private:
     std::array<CacheTally, 4> cache_tally_{};  // see /probe/caches
     std::array<DriveTally, 4> drive_tally_{};  // see /probe/drive
     std::array<FocusValueTally, 4> focus_value_tally_{};  // see /probe/self
+    std::array<GaugeTally, 4> gauge_tally_{};  // see /probe/self
     int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
     int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
     bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`

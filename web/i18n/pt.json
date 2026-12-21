@@ -2600,5 +2600,7 @@
 "the chance at a full surge that an animal keeps to what it just did": "a chance, em pleno ímpeto, de um animal continuar o que acabou de fazer",
 "how fast an animal tires of keeping its focus on one kind of thing, so the longer it holds it the more it wants to look elsewhere; 0 for none": "quão depressa um animal se cansa de manter a atenção num tipo de coisa, de modo que quanto mais tempo a mantém, mais quer olhar para outro lado; 0 para nenhum",
 "Focus recovery": "Recuperação do foco",
-"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "quanto do seu cansaço de cada tipo de coisa um animal perde a cada turno em que o seu foco está noutro lado; 1 esquece-o de imediato"
+"how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "quanto do seu cansaço de cada tipo de coisa um animal perde a cada turno em que o seu foco está noutro lado; 1 esquece-o de imediato",
+"Schema lesion": "Lesão do esquema",
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "para um teste numa cópia: 0 um animal sente o seu próprio esquema de atenção; 1 não sente nenhum; 2 sente-o baralhado, cada tipo lido como o seguinte"
 }

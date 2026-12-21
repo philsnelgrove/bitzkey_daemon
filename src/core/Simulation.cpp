@@ -3846,6 +3846,21 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                         if (moved && other_top >= 0) ++shift.control_shifts, shift.control_foreseen += other_top == agent.focus;
                         if (other_top >= 0 && last_schema_called[static_cast<std::size_t>(agent.species)] && other_top != agent.prior_focus)  // the paired schema called a move, as often as it does for its own
                             ++shift.control_predicted, shift.control_predicted_right += other_top == agent.focus;
+                        // The gauge's guess from what the schema sensed: its focus going into the choice before, and how
+                        // long held; then the table learns where focus went (see GaugeTally).
+                        if (forecast && agent.gauge_prev_turn == turn_ - 2 && agent.gauge_prev_kind >= 0) {
+                            auto& gauge = gauge_tally_[static_cast<std::size_t>(agent.species)];
+                            int band = 0;
+                            for (int held = std::max(1, agent.gauge_prev_held) - 1; held > 0 && band < GAUGE_BANDS - 1; held >>= 1) ++band;
+                            auto& row = gauge.table[static_cast<std::size_t>(agent.gauge_prev_kind)][static_cast<std::size_t>(band)];
+                            int guess = agent.gauge_prev_kind;  // with nothing learnt, that it stays
+                            for (int kind = 0; kind < FOCUS_KINDS; ++kind)
+                                if (row[static_cast<std::size_t>(kind)] > row[static_cast<std::size_t>(guess)]) guess = kind;
+                            const bool called = guess != agent.prior_focus;
+                            gauge.shifts += moved, gauge.shift_foreseen += moved && guess == agent.focus;
+                            gauge.predicted += called, gauge.predicted_right += called && guess == agent.focus;
+                            ++row[static_cast<std::size_t>(agent.focus)];
+                        }
                     }
                     last_schema_top[static_cast<std::size_t>(agent.species)] = static_cast<int>(top);
                     last_schema_called[static_cast<std::size_t>(agent.species)] = agent.prior_focus >= 0 && top != agent.prior_focus;
@@ -4721,6 +4736,8 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     picked = output;
                     if (roll < 0) break;
                 }
+                agent.gauge_prev_kind = agent.gauge_kind, agent.gauge_prev_held = agent.gauge_held, agent.gauge_prev_turn = agent.gauge_turn;
+                agent.gauge_kind = held ? agent.focus : -1, agent.gauge_held = agent.focus_held, agent.gauge_turn = turn_;  // see GaugeTally
                 agent.focus_held = held && picked - FOCUS == agent.focus ? agent.focus_held + 1 : 1;
                 const double recovery = std::clamp(FOCUS_RECOVERY, 0.0, 1.0);
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) {  // the kind turned to tires; the rest rest (see FOCUS_RECOVERY)
@@ -6273,8 +6290,9 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
             senses[SenseTheirHide] = s.claim_from->hide / 3.0;
         }
     }
-    if (agent.schema_turn == turn_ - 1) {
-        for (int kind = 0; kind < FOCUS_KINDS; ++kind) senses[SenseSchema + kind] = agent.schema[static_cast<std::size_t>(kind)];
+    if (const long lesion = std::lround(SCHEMA_LESION); agent.schema_turn == turn_ - 1 && lesion != 1) {  // none sensed, lesioned (see SCHEMA_LESION)
+        for (int kind = 0; kind < FOCUS_KINDS; ++kind)  // or scrambled, each kind's value read as the next kind's
+            senses[SenseSchema + kind] = agent.schema[static_cast<std::size_t>(lesion == 2 ? (kind + 1) % FOCUS_KINDS : kind)];
     }
     if (FOCUS_DIM > 0 && agent.focus_turn >= 0 && agent.focus >= 0) {  // its own focus and how long held, across sleep (see SenseOwnFocus)
         senses[SenseOwnFocus + agent.focus] = 1.0;
