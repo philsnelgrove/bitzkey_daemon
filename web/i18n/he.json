@@ -2602,5 +2602,13 @@
 "Focus recovery": "התאוששות הקשב",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "כמה מעייפותה מכל סוג של דבר חיה מאבדת בכל תור שבו הקשב שלה במקום אחר; 1 שוכחת אותה מיד",
 "Schema lesion": "פגיעה בסכמה",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "לניסוי על עותק: 0 חיה חשה את סכמת הקשב שלה; 1 אינה חשה אף אחת; 2 חשה אותה מעורבלת, כל סוג נקרא כבא אחריו"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "לניסוי על עותק: 0 חיה חשה את סכמת הקשב שלה; 1 אינה חשה אף אחת; 2 חשה אותה מעורבלת, כל סוג נקרא כבא אחריו",
+"Capture rate": "קצב לכידה",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "כמה מהר גדלה משיכה לא מורגשת של כל סוג דבר סביב חיה, לעבר כפליים מהקרוב ביותר, לפי חוסר מנוחה; מעבר לסף הלכידה החזקה ביותר לוקחת את הקשב שלה אלא אם היא מחזיקה בו; 0 אין",
+"Capture threshold": "סף לכידה",
+"how strong a pull must grow before it takes an animal's focus": "כמה חזקה צריכה משיכה לגדול לפני שהיא לוקחת את קשב החיה",
+"Capture noise": "רעש לכידה",
+"how much a pull wavers each turn, give or take, unforeseeable": "כמה משיכה מתנודדת בכל תור, פחות או יותר, בלתי צפוי",
+"Hold cost": "עלות החזקה",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "כמה עולה לחיה בכל תור להחזיק את הקשב שלה מול לכידה, כחלק משריפת המזון של תור"
 }

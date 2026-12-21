@@ -2602,5 +2602,13 @@
 "Focus recovery": "Recuperación del foco",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "cuánto de su cansancio de cada tipo de cosa pierde un animal en cada turno en que su foco está en otra parte; 1 lo olvida enseguida",
 "Schema lesion": "Lesión del esquema",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "para una prueba en una copia: 0 un animal siente su propio esquema de atención; 1 no siente ninguno; 2 lo siente revuelto, cada tipo leído como el siguiente"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "para una prueba en una copia: 0 un animal siente su propio esquema de atención; 1 no siente ninguno; 2 lo siente revuelto, cada tipo leído como el siguiente",
+"Capture rate": "Ritmo de captura",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "qué tan rápido crece una atracción no sentida de cada clase de cosa alrededor de un animal, hacia el doble de la más cercana, según su inquietud; pasado el umbral de captura, la más fuerte toma su atención salvo que la sostenga; 0 ninguna",
+"Capture threshold": "Umbral de captura",
+"how strong a pull must grow before it takes an animal's focus": "cuán fuerte debe crecer una atracción antes de tomar la atención de un animal",
+"Capture noise": "Ruido de captura",
+"how much a pull wavers each turn, give or take, unforeseeable": "cuánto vacila una atracción cada turno, más o menos, imprevisible",
+"Hold cost": "Coste de sostener",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "lo que le cuesta a un animal cada turno sostener su atención contra la captura, como parte del gasto de comida de un turno"
 }

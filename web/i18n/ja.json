@@ -2602,5 +2602,13 @@
 "Focus recovery": "注意の回復",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "注意がよそにある番ごとに、動物が各種類のものへの疲れをどれだけ失うか。1ですぐに忘れる",
 "Schema lesion": "スキーマの損傷",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "コピーでの試験用。0 動物は自分の注意スキーマを感じる。1 何も感じない。2 種類ごとに次の種類として読み替えた、かき混ぜたものを感じる"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "コピーでの試験用。0 動物は自分の注意スキーマを感じる。1 何も感じない。2 種類ごとに次の種類として読み替えた、かき混ぜたものを感じる",
+"Capture rate": "捕捉速度",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "動物の周りの各種のものの感じられない引きが、最も近いものの二倍へ向けてどれだけ速く高まるか、落ち着きのなさに応じて。捕捉しきい値を超えると、最も強い引きが注意を奪う（注意を保たない限り）。0 でなし",
+"Capture threshold": "捕捉しきい値",
+"how strong a pull must grow before it takes an animal's focus": "引きが動物の注意を奪うまでにどれだけ強くなる必要があるか",
+"Capture noise": "捕捉ノイズ",
+"how much a pull wavers each turn, give or take, unforeseeable": "引きが毎ターンどれだけ揺らぐか、予測できない増減",
+"Hold cost": "保持コスト",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "捕捉に抗して注意を保つことが毎ターン動物に課す代償、1ターンの食物消費に対する割合"
 }

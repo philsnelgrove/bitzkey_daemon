@@ -3221,6 +3221,7 @@ void Simulation::know_itself(Bitzkey& agent, double target, const Foresight& cha
     // kind it turned to.
     if (FOCUS_DIM > 0 && agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
         lesson(FOCUS + agent.focus, target, base);
+        if (agent.hold_turn == turn_ - 1 && agent.hold_choice >= 0) lesson(HOLD + agent.hold_choice, target, base);  // see CAPTURE_RATE
         const int kind = py_mod(turn_, FOCUS_KINDS);
         if (SCHEMA_FORECAST <= 0) lesson(SCHEMA + kind, kind == agent.focus ? 1.0 : 0.0, rate * SELF_FORESIGHT);
         else if (agent.forecast_senses_turn == turn_ - 2 && rate * SELF_FORESIGHT > 0) {  // foreseen from the turn before (see SCHEMA_FORECAST)
@@ -3828,6 +3829,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                 ++valued.turns;
                 for (std::size_t kind = 0; kind < 4; ++kind) valued.value[kind] += agent.focus_valued[kind], valued.tired[kind] += agent.focus_tired[kind];
                 ++valued.top[static_cast<std::size_t>(std::max_element(agent.focus_valued.begin(), agent.focus_valued.end()) - agent.focus_valued.begin())];
+                if (agent.hold_turn == turn_ - 1) {  // see CaptureTally
+                    auto& capture = capture_tally_[static_cast<std::size_t>(agent.species)];
+                    ++capture.turns, capture.held += agent.hold_choice == HoldOn;
+                    capture.taken += agent.captured_turn == turn_ - 1, capture.resisted += agent.resisted_turn == turn_ - 1;
+                }
                 const bool forecast = SCHEMA_FORECAST > 0;  // judged as foreseen the turn before (see SCHEMA_FORECAST)
                 const auto& schema = forecast ? agent.forecast : agent.schema;
                 if (forecast ? agent.forecast_turn == turn_ - 2 : agent.schema_turn == turn_ - 1) {
@@ -3859,6 +3865,11 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                             const bool called = guess != agent.prior_focus;
                             gauge.shifts += moved, gauge.shift_foreseen += moved && guess == agent.focus;
                             gauge.predicted += called, gauge.predicted_right += called && guess == agent.focus;
+                            if (moved && CAPTURE_RATE > 0) {  // takings, which the gauge cannot see coming, against its own moves
+                                auto& capture = capture_tally_[static_cast<std::size_t>(agent.species)];
+                                if (agent.captured_turn == turn_ - 1) ++capture.judged_takings, capture.schema_right += top == agent.focus, capture.gauge_right += guess == agent.focus;
+                                else ++capture.judged_own, capture.own_schema_right += top == agent.focus, capture.own_gauge_right += guess == agent.focus;
+                            }
                             ++row[static_cast<std::size_t>(agent.focus)];
                         }
                     }
@@ -4735,6 +4746,46 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     roll -= chance;
                     picked = output;
                     if (roll < 0) break;
+                }
+                // Capture (see CAPTURE_RATE): the unsensed pulls build; past the threshold the strongest takes its focus,
+                // unless it chose to hold it, at a cost.
+                agent.hold_choice = -1;
+                if (CAPTURE_RATE > 0) {
+                    const std::array<int, HOLD_OPTIONS> holds{HOLD + HoldOn, HOLD + HoldLet};
+                    const auto hold_odds = choice_odds(values[index], holds);
+                    double hold_total = 0;
+                    for (const auto& [output, chance] : hold_odds) hold_total += chance;
+                    double hold_roll = whim(agent.identifier ^ 0x484F4C44, turn_) * hold_total;
+                    int hold = holds.back();
+                    for (const auto& [output, chance] : hold_odds) {
+                        hold_roll -= chance;
+                        hold = output;
+                        if (hold_roll < 0) break;
+                    }
+                    agent.hold_choice = hold - HOLD, agent.hold_turn = turn_;
+                    if (agent.hold_choice == HoldOn) agent.hunger += HOLD_COST * agent.burn;
+                    const double rate = std::clamp(CAPTURE_RATE * (1.5 - agent.feeling(Patience)), 0.0, 1.0);
+                    std::array<double, FOCUS_KINDS> near{};
+                    for (int thing = 0; thing < OUTSIDE_SEEN; ++thing) {
+                        double& most = near[static_cast<std::size_t>(FOCUS_OF[static_cast<std::size_t>(thing)])];
+                        most = std::max(most, plans[index].senses[static_cast<std::size_t>(OUTSIDE_SENSES[static_cast<std::size_t>(thing)])]);
+                    }
+                    int strongest = -1;
+                    for (int kind = 0; kind < FOCUS_KINDS; ++kind) {
+                        double& pull = agent.focus_pull[static_cast<std::size_t>(kind)];
+                        if (held && kind == agent.focus) { pull = 0; continue; }
+                        const double noise = CAPTURE_NOISE * (2 * whim(agent.identifier ^ (0x50554C00u + static_cast<unsigned>(kind)), turn_) - 1);
+                        pull += rate * (2 * near[static_cast<std::size_t>(kind)] + noise - pull);
+                        if (pull > CAPTURE_THRESHOLD && (strongest < 0 || pull > agent.focus_pull[static_cast<std::size_t>(strongest)])) strongest = kind;
+                    }
+                    if (strongest >= 0 && strongest != picked - FOCUS) {  // counted the turn after, in turn (see CaptureTally)
+                        if (agent.hold_choice == HoldOn) agent.resisted_turn = turn_;
+                        else {
+                            picked = FOCUS + strongest;
+                            agent.captured_turn = turn_;
+                            agent.focus_pull[static_cast<std::size_t>(strongest)] = 0;
+                        }
+                    }
                 }
                 agent.gauge_prev_kind = agent.gauge_kind, agent.gauge_prev_held = agent.gauge_held, agent.gauge_prev_turn = agent.gauge_turn;
                 agent.gauge_kind = held ? agent.focus : -1, agent.gauge_held = agent.focus_held, agent.gauge_turn = turn_;  // see GaugeTally

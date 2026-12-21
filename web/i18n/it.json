@@ -2602,5 +2602,13 @@
 "Focus recovery": "Recupero dell'attenzione",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "quanta della sua stanchezza di ogni tipo di cosa un animale perde a ogni turno in cui la sua attenzione è altrove; 1 la dimentica subito",
 "Schema lesion": "Lesione dello schema",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "per una prova su una copia: 0 un animale sente il proprio schema dell'attenzione; 1 non ne sente nessuno; 2 lo sente rimescolato, ogni tipo letto come il successivo"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "per una prova su una copia: 0 un animale sente il proprio schema dell'attenzione; 1 non ne sente nessuno; 2 lo sente rimescolato, ogni tipo letto come il successivo",
+"Capture rate": "Tasso di cattura",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "quanto in fretta un'attrazione non percepita di ogni tipo di cosa attorno a un animale cresce verso il doppio della più vicina, secondo l'irrequietezza; oltre la soglia di cattura la più forte prende la sua attenzione a meno che non la trattenga; 0 nessuna",
+"Capture threshold": "Soglia di cattura",
+"how strong a pull must grow before it takes an animal's focus": "quanto forte deve diventare un'attrazione prima di prendere l'attenzione di un animale",
+"Capture noise": "Rumore di cattura",
+"how much a pull wavers each turn, give or take, unforeseeable": "quanto un'attrazione oscilla ogni turno, più o meno, imprevedibile",
+"Hold cost": "Costo del trattenere",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "quanto costa a un animale ogni turno trattenere la sua attenzione contro la cattura, come quota del cibo bruciato in un turno"
 }

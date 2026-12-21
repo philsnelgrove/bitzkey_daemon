@@ -300,7 +300,12 @@ constexpr int SCHEMA = FOCUS + FOCUS_KINDS;
 // - and the focus this turn of the one whose gaze it sees (see SenseGaze), as it foresees it, 0 to 1 each (see Simulation's
 //   OTHER_FOCUS_FORESIGHT): another's attention modelled as its own is.
 constexpr int OTHER_FOCUS = SCHEMA + FOCUS_KINDS;
-constexpr int OUTPUT_COUNT = OTHER_FOCUS + FOCUS_KINDS;
+// - and whether to hold its focus against capture this turn, at a cost, or let it go, valued as its actions are and
+//   taught by how its turn went (see Simulation's CAPTURE_RATE, HOLD_COST).
+enum HoldOutput : int { HoldOn, HoldLet };
+constexpr int HOLD_OPTIONS = 2;
+constexpr int HOLD = OTHER_FOCUS + FOCUS_KINDS;
+constexpr int OUTPUT_COUNT = HOLD + HOLD_OPTIONS;
 // The output valuing, at `place` (1 the second sound, 2 the third), stopping (sound -1) or a sound 0..4.
 constexpr int sound_output(int place, int sound) { return MORE_SOUNDS + (place - 1) * SOUND_CHOICES + 1 + sound; }
 // Whether an output values a second or third sound (not stopping): a new brain holds back from them as from calling.
@@ -383,6 +388,8 @@ constexpr std::array<std::string_view, OUTPUT_COUNT> OUTPUTS = [] {
         names[SCHEMA + kind] = schema[kind];
         names[OTHER_FOCUS + kind] = other_focus[kind];
     }
+    names[HOLD + HoldOn] = "hold_focus";
+    names[HOLD + HoldLet] = "let_focus_go";
     return names;
 }();
 constexpr int SenseInborn = SenseMind + TEMPERAMENT_COUNT;  // then its dot's and social background's traits, as born, 0..1

@@ -1494,6 +1494,15 @@ Json Probe::self_model(Simulation& world) const {
             out["focus_gauge"] = {{"shifts", gauge.shifts}, {"shift_foreseen", part(gauge.shift_foreseen, gauge.shifts)},
                                   {"predicted", gauge.predicted}, {"predicted_right", part(gauge.predicted_right, gauge.predicted)},
                                   {"fair", f1(gauge.shift_foreseen, gauge.shifts, gauge.predicted_right, gauge.predicted)}};
+            const auto& capture = world.capture_tally()[static_cast<std::size_t>(species)];  // see CAPTURE_RATE
+            out["capture"] = {{"turns", capture.turns}, {"held", part(capture.held, capture.turns)},
+                              {"taken", part(capture.taken, capture.turns)}, {"resisted", part(capture.resisted, capture.turns)},
+                              {"takings_judged", capture.judged_takings},
+                              {"takings_schema_right", part(capture.schema_right, capture.judged_takings)},
+                              {"takings_gauge_right", part(capture.gauge_right, capture.judged_takings)},
+                              {"own_moves_judged", capture.judged_own},
+                              {"own_schema_right", part(capture.own_schema_right, capture.judged_own)},
+                              {"own_gauge_right", part(capture.own_gauge_right, capture.judged_own)}};
             out["focus"] = {{"turns", focused}, {"share", share},
                             {"schema", {{"judged", got.schema.judged}, {"right", n > 0 ? got.schema.exact / n : 0.0},
                                         {"same_as_before", n > 0 ? got.schema.repeated / n : 0.0},

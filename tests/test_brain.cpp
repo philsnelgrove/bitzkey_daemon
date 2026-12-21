@@ -302,9 +302,9 @@ TEST_CASE("a child's brain is made exactly as the Python version makes it from t
     const std::vector<double> found = {child.layers[0].row(3)[11], child.layers[0].row(44)[89], child.layers[1].biases[20],
                                        child.layers[2].row(5)[7], child.output_weights[23][44], child.output_biases[3]};
     // As the Python version's Brain.inherit makes them, to the last bit (its test pins the same numbers).
-    // Re-pinned for 594 inputs and 247 outputs (3.296.0); the Python version's test pins the same.
-    CHECK(found == std::vector<double>{-0.062011386923914655, 0.08823947600813296, -0.0009446829669019629, -0.12884603411758982, -7.79241165291227e-05, 0.0008326271489161643});  // the output layer held in hundredths
-    CHECK(rng.random() == 0.17040367061836503);  // one draw of the world's for the child
+    // Re-pinned for 594 inputs and 249 outputs (3.299.0); the Python version's test pins the same.
+    CHECK(found == std::vector<double>{-0.01564444934513511, 0.05094607376169239, -0.07673795327108349, -0.08966354828837507, 2.4362554847098233e-05, 0.0005264094142880877});  // the output layer held in hundredths
+    CHECK(rng.random() == 0.17407418811557318);  // one draw of the world's for the child
 }
 
 TEST_CASE("a brain that read its senses uncentred, made to read them centred, values everything just as before") {

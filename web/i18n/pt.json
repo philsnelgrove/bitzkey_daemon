@@ -2602,5 +2602,13 @@
 "Focus recovery": "Recuperação do foco",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "quanto do seu cansaço de cada tipo de coisa um animal perde a cada turno em que o seu foco está noutro lado; 1 esquece-o de imediato",
 "Schema lesion": "Lesão do esquema",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "para um teste numa cópia: 0 um animal sente o seu próprio esquema de atenção; 1 não sente nenhum; 2 sente-o baralhado, cada tipo lido como o seguinte"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "para um teste numa cópia: 0 um animal sente o seu próprio esquema de atenção; 1 não sente nenhum; 2 sente-o baralhado, cada tipo lido como o seguinte",
+"Capture rate": "Taxa de captura",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "quão depressa uma atração não sentida de cada tipo de coisa em volta de um animal cresce rumo ao dobro da mais próxima, conforme a inquietude; passado o limiar de captura, a mais forte toma a sua atenção, a menos que a segure; 0 nenhuma",
+"Capture threshold": "Limiar de captura",
+"how strong a pull must grow before it takes an animal's focus": "quão forte uma atração deve ficar antes de tomar a atenção de um animal",
+"Capture noise": "Ruído de captura",
+"how much a pull wavers each turn, give or take, unforeseeable": "quanto uma atração oscila a cada turno, mais ou menos, imprevisível",
+"Hold cost": "Custo de segurar",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "o que segurar a atenção contra a captura custa a um animal a cada turno, como parte do alimento queimado num turno"
 }

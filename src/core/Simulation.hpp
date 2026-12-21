@@ -434,6 +434,16 @@ inline double SCHEMA_FORECAST = 1.0;
 // none; 2, it senses its schema scrambled, each kind's value read as the next kind's (the same numbers, their meaning
 // gone). The schema is still made and judged.
 inline double SCHEMA_LESION = 0.0;
+// Attention capture (the user's wish, 2026-12-21: attention that hangs on something its brain does not sense, so a model
+// of it may earn a role). Each animal holds, unsensed, a pull of each kind of thing it is not turned to: each turn it
+// chooses its focus, each such pull moves CAPTURE_RATE of the way, by its restlessness, toward twice the nearest of that
+// kind it senses, give or take CAPTURE_NOISE; the kind it holds pulls 0. Past CAPTURE_THRESHOLD, the strongest pull
+// takes its focus, whatever its brain chose, unless it chose to hold its focus (HOLD), which costs HOLD_COST of a turn's
+// burn of food. 0, no pull, and holding is never chosen.
+inline double CAPTURE_RATE = 0.0;
+inline double CAPTURE_THRESHOLD = 1.0;
+inline double CAPTURE_NOISE = 0.2;
+inline double HOLD_COST = 0.25;
 // Reflections: one beside still water sees, at this chance a turn, itself as the nearest gaze, its own focus of last
 // turn, on it when that focus was on company. Whether it knows itself there is its own. 0 for none.
 inline double REFLECTION = 0.5;
@@ -1829,6 +1839,10 @@ struct Bitzkey {
     int focus_held = 0;  // the turns in a row it has held its focus, 1 just turned (see FOCUS_FATIGUE)
     std::array<double, 4> focus_tired{};  // its tiredness of each kind of focus (see FOCUS_RECOVERY), saved
     std::array<double, 4> focus_valued{};  // its brain's value of each kind as it last chose its focus, before tiring (probe only)
+    // Capture (see CAPTURE_RATE): the unsensed pull of each kind, its last choice to hold its focus or not (HoldOn,
+    // HoldLet, -1 none) and when, and the turn its focus was last taken by a pull. Saved.
+    std::array<double, 4> focus_pull{};
+    int hold_choice = -1, hold_turn = -1, captured_turn = -1, resisted_turn = -1;
     // The gauge (see GaugeTally): its focus and how long held as it went into its last two focus choices, and when;
     // -1 for none. Saved.
     int gauge_kind = -1, gauge_held = 0, gauge_turn = -1, gauge_prev_kind = -1, gauge_prev_held = 0, gauge_prev_turn = -1;
@@ -2995,6 +3009,15 @@ public:
         long long shifts = 0, shift_foreseen = 0, predicted = 0, predicted_right = 0;
     };
     const std::array<GaugeTally, 4>& gauge_tally() const { return gauge_tally_; }
+    // Capture (see CAPTURE_RATE; /probe/self capture), by species: turns a focus was chosen with capture on, turns it held,
+    // turns a pull took its focus and turns a hold kept it; and of the moves the gauge judged that were takings, those its
+    // schema foresaw and those the gauge foresaw (the schema's role: the gauge cannot see a pull).
+    struct CaptureTally {
+        long long turns = 0, held = 0, taken = 0, resisted = 0;
+        long long judged_takings = 0, schema_right = 0, gauge_right = 0;
+        long long judged_own = 0, own_schema_right = 0, own_gauge_right = 0;
+    };
+    const std::array<CaptureTally, 4>& capture_tally() const { return capture_tally_; }
     int cache_at(int x, int y, PileKind kind) const;
     void dig_caches();  // any standing on a hidden store finds it, a pile now; and those left too long are gone
     std::size_t hidden_caches() const { return caches_.size(); }
@@ -3080,6 +3103,7 @@ public:
         visit("drive", self.drive_tally_);
         visit("focus_values", self.focus_value_tally_);
         visit("gauge", self.gauge_tally_);
+        visit("capture", self.capture_tally_);
         visit("followers_lost", self.followers_lost_);
         visit("call_payoffs", self.call_payoffs_);
         visit("windfall", self.windfall_tally_);
@@ -3892,6 +3916,7 @@ private:
     std::array<DriveTally, 4> drive_tally_{};  // see /probe/drive
     std::array<FocusValueTally, 4> focus_value_tally_{};  // see /probe/self
     std::array<GaugeTally, 4> gauge_tally_{};  // see /probe/self
+    std::array<CaptureTally, 4> capture_tally_{};  // see /probe/self
     int focus_last_turn(const Bitzkey& other) const;  // the focus it had last turn, -1 none (see GAZE_SENSE)
     int kind_to(const Bitzkey& watcher, const Bitzkey& seen) const;  // the kind of thing `seen` is to `watcher`, -1 none
     bool looks_at(const Bitzkey& watcher, const Bitzkey& seen) const;  // whether its focus last turn was on `seen`

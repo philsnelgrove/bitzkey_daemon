@@ -2602,5 +2602,13 @@
 "Focus recovery": "Erholung des Fokus",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "wie viel seiner Müdigkeit von jeder Art von Ding ein Tier in jedem Zug verliert, in dem sein Fokus woanders ist; 1 vergisst sie sofort",
 "Schema lesion": "Läsion des Schemas",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "für einen Test an einer Kopie: 0 ein Tier spürt sein eigenes Aufmerksamkeitsschema; 1 es spürt keines; 2 es spürt es verwürfelt, jede Art als die nächste gelesen"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "für einen Test an einer Kopie: 0 ein Tier spürt sein eigenes Aufmerksamkeitsschema; 1 es spürt keines; 2 es spürt es verwürfelt, jede Art als die nächste gelesen",
+"Capture rate": "Fangrate",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "wie schnell ein ungespürter Sog jeder Art von Ding um ein Tier wächst, hin zum Doppelten des nächsten davon, nach Ruhelosigkeit; über der Fangschwelle nimmt der stärkste seine Aufmerksamkeit, außer es hält sie; 0 keiner",
+"Capture threshold": "Fangschwelle",
+"how strong a pull must grow before it takes an animal's focus": "wie stark ein Sog werden muss, bevor er die Aufmerksamkeit eines Tieres nimmt",
+"Capture noise": "Fangrauschen",
+"how much a pull wavers each turn, give or take, unforeseeable": "wie sehr ein Sog jede Runde schwankt, mehr oder weniger, unvorhersehbar",
+"Hold cost": "Haltekosten",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "was es ein Tier jede Runde kostet, seine Aufmerksamkeit gegen den Fang zu halten, als Anteil des Nahrungsverbrauchs einer Runde"
 }

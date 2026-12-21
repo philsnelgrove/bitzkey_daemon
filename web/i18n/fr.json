@@ -2602,5 +2602,13 @@
 "Focus recovery": "Récupération de l'attention",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "quelle part de sa lassitude de chaque sorte de chose un animal perd à chaque tour où son attention est ailleurs ; 1 l'oublie aussitôt",
 "Schema lesion": "Lésion du schéma",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "pour un essai sur une copie : 0 un animal sent son propre schéma d'attention ; 1 il n'en sent aucun ; 2 il le sent brouillé, chaque sorte lue comme la suivante"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "pour un essai sur une copie : 0 un animal sent son propre schéma d'attention ; 1 il n'en sent aucun ; 2 il le sent brouillé, chaque sorte lue comme la suivante",
+"Capture rate": "Taux de capture",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "à quelle vitesse une attraction non ressentie de chaque sorte de chose autour d'un animal croît vers le double de la plus proche, selon son agitation ; au-delà du seuil de capture, la plus forte prend son attention à moins qu'il ne la retienne ; 0 aucune",
+"Capture threshold": "Seuil de capture",
+"how strong a pull must grow before it takes an animal's focus": "quelle force une attraction doit atteindre avant de prendre l'attention d'un animal",
+"Capture noise": "Bruit de capture",
+"how much a pull wavers each turn, give or take, unforeseeable": "combien une attraction vacille à chaque tour, plus ou moins, imprévisible",
+"Hold cost": "Coût de retenue",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ce que retenir son attention contre la capture coûte à un animal à chaque tour, en part de la nourriture brûlée en un tour"
 }

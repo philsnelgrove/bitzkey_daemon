@@ -3345,6 +3345,31 @@ TEST_CASE("the gauge learns where focus goes from the focus held and how long, a
     CHECK(gauge.predicted_right <= gauge.predicted);
 }
 
+TEST_CASE("capture: unsensed pulls take focus unless held, holding costs food, and the tally counts it all") {
+    const double rate = CAPTURE_RATE, threshold = CAPTURE_THRESHOLD, noise = CAPTURE_NOISE;
+    CAPTURE_RATE = 1.0, CAPTURE_THRESHOLD = 0.1, CAPTURE_NOISE = 0.0;  // every pull past the threshold at once where a thing is near
+    Simulation simulation = world(40);
+    for (int at = 0; at < 30; ++at) simulation.add_agent(encode_dna(Species::Grazer), 5 + at % 20, 5 + at / 20);
+    simulation.add_agent(encode_dna(Species::Predator), 30, 30);
+    simulation.index_cells();
+    for (int turn = 0; turn < 40; ++turn) simulation.take_turn();
+    const auto& capture = simulation.capture_tally()[static_cast<std::size_t>(Species::Grazer)];
+    CHECK(capture.turns > 0);
+    CHECK(capture.taken + capture.resisted > 0);  // herd and grass all about: pulls pass the threshold
+    CHECK(capture.taken + capture.resisted <= capture.turns);
+    CHECK(capture.held <= capture.turns);
+    CHECK(capture.schema_right <= capture.judged_takings);
+    CHECK(capture.gauge_right <= capture.judged_takings);
+    CAPTURE_RATE = 0;
+    Simulation quiet = world(40);
+    for (int at = 0; at < 10; ++at) quiet.add_agent(encode_dna(Species::Grazer), 5 + at, 5);
+    quiet.index_cells();
+    for (int turn = 0; turn < 10; ++turn) quiet.take_turn();
+    CHECK(quiet.capture_tally()[static_cast<std::size_t>(Species::Grazer)].turns == 0);  // off: no pull, no hold
+    for (const auto& agent : quiet.agents()) CHECK(agent->hold_choice == -1);
+    CAPTURE_RATE = rate, CAPTURE_THRESHOLD = threshold, CAPTURE_NOISE = noise;
+}
+
 TEST_CASE("self-foresight: with no reward, it learns its own choice, how surprised it was, and the focus it took") {
     Simulation simulation = world(20);
     Bitzkey& agent = simulation.add_agent(encode_dna(Species::Grazer, {{"intellect", 5}}), 5, 5);
@@ -5504,7 +5529,7 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(OUTPUTS[OTHER_CHOICE + 6] == "other_choice_7");
     CHECK(OUTPUTS[FOCUS + FocusThings] == "focus_things");
     CHECK(OUTPUTS[OTHER_FOCUS - 1] == "schema_things");
-    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "other_focus_things");  // then another's focus foreseen (see OTHER_FOCUS_FORESIGHT)
+    CHECK(OUTPUTS[OUTPUT_COUNT - 1] == "let_focus_go");  // then another's focus foreseen (see OTHER_FOCUS_FORESIGHT)
     CHECK(SENSES[SenseAgency] == "agency");
     CHECK(SENSES[SenseGaze - 1] == "fights_won");
     CHECK(SENSES[SenseGazedAt] == "gazed_at");
@@ -5514,7 +5539,7 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");
     CHECK(SENSE_READINGS[SenseAgency] == SignedReading);
     CHECK(SENSE_READINGS[SenseUnsure] == CentredReading);
-    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 3 * FOCUS_KINDS);
+    CHECK(OUTPUT_COUNT == POINT + OUTSIDE_SEEN + ATTEND_OPTIONS + 2 + MAX_SOUNDS * SOUND_CHOICES + UNIT_CHOICES + VOLUME_CHOICES + 7 + 1 + 7 + 3 * FOCUS_KINDS + HOLD_OPTIONS);
     CHECK(SENSES[SensePointed + PointedAny] == "pointed");
     CHECK(SENSES[SensePointed + PointedCloseness] == "pointed_closeness");
     CHECK(SENSES[SensePointed + Attending] == "attending");

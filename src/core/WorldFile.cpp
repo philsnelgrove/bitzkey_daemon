@@ -512,6 +512,11 @@ json agent_record(const Bitzkey& agent, Numbers& numbers) {
                           agent.focus_valued[0], agent.focus_valued[1], agent.focus_valued[2], agent.focus_valued[3],
                           agent.gauge_kind, agent.gauge_held, agent.gauge_turn, agent.gauge_prev_kind, agent.gauge_prev_held, agent.gauge_prev_turn};
     }
+    if (agent.hold_turn >= 0 || agent.captured_turn >= 0 || agent.resisted_turn >= 0 ||
+        std::any_of(agent.focus_pull.begin(), agent.focus_pull.end(), [](double pull) { return pull != 0; })) {  // see CAPTURE_RATE
+        record["capture"] = {agent.focus_pull[0], agent.focus_pull[1], agent.focus_pull[2], agent.focus_pull[3],
+                             agent.hold_choice, agent.hold_turn, agent.captured_turn, agent.resisted_turn};
+    }
     json places = json::array();  // each [column, row, last, then for each season: seen, food, danger, comfort]
     for (const MapPlace& place : agent.places) {
         json entry = {place.column, place.row, place.last};
@@ -1371,6 +1376,12 @@ std::unique_ptr<Bitzkey> agent_from(const json& record, const Reader& numbers) {
         } else if (agent->focus >= 0) {
             agent->focus_tired[static_cast<std::size_t>(agent->focus)] = agent->focus_held;  // as it was counted before
         }
+    }
+    if (record.contains("capture")) {  // see CAPTURE_RATE
+        const json& kept = record["capture"];
+        for (std::size_t kind = 0; kind < 4; ++kind) agent->focus_pull[kind] = kept.at(kind).get<double>();
+        agent->hold_choice = kept.at(4).get<int>(), agent->hold_turn = kept.at(5).get<int>();
+        agent->captured_turn = kept.at(6).get<int>(), agent->resisted_turn = kept.at(7).get<int>();
     }
     if (record.contains("volume")) {  // how loud its last call was, and the choice to be taught (see VOLUME)
         agent->volume = record["volume"].at(0).get<int>();

@@ -2602,5 +2602,13 @@
 "Focus recovery": "Відновлення уваги",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "скільки своєї втоми від кожного роду речей тварина втрачає щоходу, коли її увага деінде; 1 забуває її одразу",
 "Schema lesion": "Ушкодження схеми",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "для перевірки на копії: 0 тварина відчуває власну схему уваги; 1 не відчуває жодної; 2 відчуває її перемішаною, кожен рід прочитано як наступний"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "для перевірки на копії: 0 тварина відчуває власну схему уваги; 1 не відчуває жодної; 2 відчуває її перемішаною, кожен рід прочитано як наступний",
+"Capture rate": "Швидкість захоплення",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "як швидко невідчутне тяжіння кожного роду речей довкола тварини зростає до подвоєного найближчого з них, за неспокоєм; понад поріг захоплення найсильніше забирає її увагу, якщо вона її не втримає; 0 жодного",
+"Capture threshold": "Поріг захоплення",
+"how strong a pull must grow before it takes an animal's focus": "наскільки сильним має стати тяжіння, перш ніж забрати увагу тварини",
+"Capture noise": "Шум захоплення",
+"how much a pull wavers each turn, give or take, unforeseeable": "наскільки тяжіння коливається щоходу, більше чи менше, непередбачувано",
+"Hold cost": "Ціна втримання",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "чого коштує тварині щоходу втримувати увагу проти захоплення, як частка їжі, спаленої за хід"
 }

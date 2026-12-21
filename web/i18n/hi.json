@@ -2602,5 +2602,13 @@
 "Focus recovery": "ध्यान की बहाली",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "हर तरह की चीज़ से अपनी थकान का कितना हिस्सा कोई जानवर हर उस बारी में खोता है जब उसका ध्यान कहीं और हो; 1 उसे तुरंत भूल जाता है",
 "Schema lesion": "स्कीमा क्षति",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "किसी प्रति पर परीक्षण के लिए: 0 जानवर अपने ध्यान की स्कीमा महसूस करता है; 1 कोई नहीं महसूस करता; 2 उसे गड्डमड्ड महसूस करता है, हर प्रकार अगले के रूप में पढ़ा जाता है"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "किसी प्रति पर परीक्षण के लिए: 0 जानवर अपने ध्यान की स्कीमा महसूस करता है; 1 कोई नहीं महसूस करता; 2 उसे गड्डमड्ड महसूस करता है, हर प्रकार अगले के रूप में पढ़ा जाता है",
+"Capture rate": "पकड़ दर",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "किसी जानवर के आसपास हर तरह की चीज़ का अनुभव न किया गया खिंचाव कितनी तेज़ी से निकटतम के दोगुने की ओर बढ़ता है, बेचैनी के अनुसार; पकड़ सीमा के पार सबसे मज़बूत उसका ध्यान ले लेता है जब तक वह उसे थामे न रखे; 0 कोई नहीं",
+"Capture threshold": "पकड़ सीमा",
+"how strong a pull must grow before it takes an animal's focus": "किसी खिंचाव को जानवर का ध्यान लेने से पहले कितना मज़बूत होना चाहिए",
+"Capture noise": "पकड़ शोर",
+"how much a pull wavers each turn, give or take, unforeseeable": "हर बारी कोई खिंचाव कितना डगमगाता है, कम या ज़्यादा, अनदेखा",
+"Hold cost": "थामने की लागत",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "पकड़ के विरुद्ध अपना ध्यान थामे रखना जानवर को हर बारी कितना पड़ता है, एक बारी के भोजन-व्यय के हिस्से के रूप में"
 }

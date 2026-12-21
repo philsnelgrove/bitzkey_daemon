@@ -2602,5 +2602,13 @@
 "Focus recovery": "注意力的恢复",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "每回合注意力在别处时，动物对每类事物的疲倦会减去多少；1 则立刻忘掉",
 "Schema lesion": "图式损伤",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "用于副本上的测试：0 动物感知自己的注意图式；1 一无所感；2 感知到打乱的图式，每一类被读作下一类"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "用于副本上的测试：0 动物感知自己的注意图式；1 一无所感；2 感知到打乱的图式，每一类被读作下一类",
+"Capture rate": "捕获速率",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "动物周围每类事物未被感知的牵引，按其躁动程度，以多快的速度增长至最近者的两倍；超过捕获阈值后，最强的牵引会夺走其注意，除非它坚持住；0 为无",
+"Capture threshold": "捕获阈值",
+"how strong a pull must grow before it takes an animal's focus": "牵引须增长到多强才会夺走动物的注意",
+"Capture noise": "捕获噪声",
+"how much a pull wavers each turn, give or take, unforeseeable": "牵引每回合摇摆多少，或多或少，无法预见",
+"Hold cost": "坚持代价",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "每回合抵抗捕获、坚持注意所花的代价，以一回合食物消耗的份额计"
 }

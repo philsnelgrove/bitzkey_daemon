@@ -2602,5 +2602,13 @@
 "Focus recovery": "Odpoczynek uwagi",
 "how much of its tiredness of each kind of thing an animal loses each turn its focus is elsewhere; 1 forgets it at once": "ile swojego zmęczenia każdym rodzajem rzeczy zwierzę traci w każdej turze, gdy jego uwaga jest gdzie indziej; 1 zapomina je od razu",
 "Schema lesion": "Uszkodzenie schematu",
-"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "do testu na kopii: 0 zwierzę czuje własny schemat uwagi; 1 nie czuje żadnego; 2 czuje go pomieszany, każdy rodzaj czytany jako następny"
+"for a test on a copy: 0 an animal senses its own attention schema; 1 it senses none; 2 it senses it scrambled, each kind read as the next": "do testu na kopii: 0 zwierzę czuje własny schemat uwagi; 1 nie czuje żadnego; 2 czuje go pomieszany, każdy rodzaj czytany jako następny",
+"Capture rate": "Tempo przechwycenia",
+"how fast an unsensed pull of each kind of thing about an animal builds toward twice the nearest of it, by restlessness; past the capture threshold the strongest takes its focus unless it holds it; 0 none": "jak szybko nieodczuwane przyciąganie każdego rodzaju rzeczy wokół zwierzęcia rośnie ku podwójności najbliższej z nich, wedle niepokoju; powyżej progu przechwycenia najsilniejsze zabiera jego uwagę, chyba że ją utrzyma; 0 brak",
+"Capture threshold": "Próg przechwycenia",
+"how strong a pull must grow before it takes an animal's focus": "jak silne musi stać się przyciąganie, zanim zabierze uwagę zwierzęcia",
+"Capture noise": "Szum przechwycenia",
+"how much a pull wavers each turn, give or take, unforeseeable": "jak bardzo przyciąganie waha się co turę, mniej lub więcej, nieprzewidywalnie",
+"Hold cost": "Koszt utrzymania",
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ile zwierzę kosztuje co turę utrzymanie uwagi wbrew przechwyceniu, jako część pokarmu spalanego w turze"
 }

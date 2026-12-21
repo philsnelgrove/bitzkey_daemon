@@ -12,7 +12,7 @@
 
 const uint INPUTS = 594u;
 const uint MAX_HIDDEN = 64u;  // BRAIN_MAX_WIDTH
-const uint ACTIONS = 247u;  // OUTPUT_COUNT: the actions, then silence and the calls, then the memory's gates and values, then foresight, then a call's later sounds, then foresight of the outside, then the wishes, then pointing, then attention, then pointing at one animal, then at itself, then a second word's sounds, then a message's units, then its volume, then the self-model, then another's focus foreseen
+const uint ACTIONS = 249u;  // OUTPUT_COUNT: the actions, then silence and the calls, then the memory's gates and values, then foresight, then a call's later sounds, then foresight of the outside, then the wishes, then pointing, then attention, then pointing at one animal, then at itself, then a second word's sounds, then a message's units, then its volume, then the self-model, then another's focus foreseen, then holding its focus or not
 const uint MEMORY_NEURONS = 16u;
 const uint MEMORY_SENSE = 74u;  // SenseMemory: the first sense of what the memory held
 const uint MEMORY_GATES = 83u;  // the first gate's output, then each neuron's, then the values to write
