@@ -4697,7 +4697,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
             if (FOCUS_DIM > 0) {
                 std::array<int, FOCUS_KINDS> outputs{};
                 for (int kind = 0; kind < FOCUS_KINDS; ++kind) outputs[static_cast<std::size_t>(kind)] = FOCUS + kind;
-                const bool held = agent.focus_turn == turn_ - 1 && agent.focus >= 0;
+                const bool held = agent.focus_turn >= 0 && agent.focus >= 0;  // held across turns its brain was idle (asleep), so tiring builds past a day
                 // Tired of its focus, it values keeping it less: the held kind's value falls FOCUS_BOREDOM * FOCUS_TIRE_STEP
                 // for each turn held, by restlessness, before the odds, without limit (see FOCUS_BOREDOM).
                 Values focus_values{};
@@ -4713,7 +4713,7 @@ void Simulation::think_all(const std::vector<Bitzkey*>& agents) {
                     picked = output;
                     if (roll < 0) break;
                 }
-                agent.focus_held = agent.focus_turn == turn_ - 1 && picked - FOCUS == agent.focus ? agent.focus_held + 1 : 1;
+                agent.focus_held = held && picked - FOCUS == agent.focus ? agent.focus_held + 1 : 1;
                 agent.prior_focus = agent.focus;
                 agent.focus = picked - FOCUS;
                 agent.focus_turn = turn_;
@@ -11930,6 +11930,7 @@ void Simulation::set_relief(int x, int y, int kind) {
 
 int Simulation::cache_at(int x, int y, PileKind kind) const {
     if (!in_bounds(x, y)) return 0;
+    const std::shared_lock lock(*caches_writing_);
     const auto found = caches_.find(y * width_ + x);
     if (found == caches_.end()) return 0;
     return kind == MeatPile ? found->second.meat : kind == FruitPile ? found->second.fruit : 0;
@@ -11941,6 +11942,7 @@ void Simulation::cache_food(Bitzkey& agent) {
         agent.last_action = "had nothing to bury";
         return;
     }
+    const std::unique_lock lock(*caches_writing_);  // held while its store is changed (see caches_writing_)
     HiddenStore& cache = caches_[agent.y * width_ + agent.x];
     const bool fresh = cache.maker < 0;
     cache.meat += agent.carried_meat, cache.fruit += agent.carried_fruit;

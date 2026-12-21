@@ -14,6 +14,7 @@
 #include <functional>
 #include <future>
 #include <mutex>
+#include <shared_mutex>
 #include <memory>
 #include <optional>
 #include <set>
@@ -4094,6 +4095,7 @@ private:
         std::vector<int> watchers;
     };
     std::map<int, HiddenStore> caches_;  // hidden stores by square (see CACHE_SPOIL)
+    std::unique_ptr<std::shared_mutex> caches_writing_ = std::make_unique<std::shared_mutex>();  // animals bury side by side; an unguarded map broke into a loop (3.295.6)
     void settle_windfalls();  // those eaten or spoilt away, counted
     void windfall_eaten(const Bitzkey& agent, int x, int y);  // a portion of a pile there eaten by it
     void tell_place(Bitzkey& hearer, const Bitzkey& pointer, int thing);  // see TOLD_MEMORY
