@@ -474,7 +474,7 @@ constexpr int SenseHeardWish = SenseHeardUnit + MAX_UNITS * UNIT_KINDS;
 // Then the self-model (see Simulation's SELF_FORESIGHT): its agency, how much better its own deed pictured foresaw what
 // came than nothing pictured, -1 to 1, 0 unknown (see AGENCY); how surprised it was by its last turn and how surprised it
 // foresaw it would be, each 0 to 1 (see CERTAINTY_TRUST); and its attention schema's last foresight of its focus, one for
-// each kind of thing, its only sense of where its focus is (see FOCUS_DIM).
+// each kind of thing (see FOCUS_DIM; its focus itself is sensed since 3.296.0, see SenseOwnFocus).
 constexpr int SenseAgency = SenseHeardWish + WISHES;
 constexpr int SenseSurprised = SenseAgency + 1;
 constexpr int SenseUnsure = SenseSurprised + 1;
@@ -499,7 +499,13 @@ constexpr int SenseGazedAt = SenseGaze + FOCUS_KINDS;
 constexpr int SenseCacheWatched = SenseGazedAt + 1;  // seen as it last cached (see CACHE_SPOIL)
 constexpr int SenseStartle = SenseCacheWatched + 1;  // a sudden snap nearby, and from where (see STARTLE_RATE)
 constexpr int SenseSurge = SenseStartle + 3;  // the surge after a turn far better than foreseen, fading (see SURGE_THRESHOLD)
-constexpr int INPUT_SIZE = SenseSurge + 1;
+// Then its own focus as it holds it (see FOCUS_DIM), 1 for the kind it turned to, held across turns its brain was idle;
+// and how long it has held it, held / (held + FOCUS_HELD_SCALE) turns, rising without limit as tiring does (see
+// FOCUS_BOREDOM). Bare facts of its attention, for the schema to foresee its moves from.
+constexpr int SenseOwnFocus = SenseSurge + 1;
+constexpr int SenseFocusHeld = SenseOwnFocus + FOCUS_KINDS;
+constexpr double FOCUS_HELD_SCALE = 20.0;
+constexpr int INPUT_SIZE = SenseFocusHeld + 1;
 // The senses as a brain reads them: each that runs 0..1 centred, read as -1..1, so that a lesson moves a neuron's weights
 // both ways (senses never below 0 push all its weights the same way, lesson after lesson, until the neuron jams at its
 // limit, the same whatever it senses, and learns no more); those already running -1..1 read as they are.
@@ -555,7 +561,8 @@ constexpr std::array<std::string_view, INPUT_SIZE> SENSES = {
     "said_unit_1_sound_1", "said_unit_1_sound_2", "said_unit_1_sound_3", "said_unit_1_sound_4", "said_unit_1_sound_5", "said_unit_1_thing_word", "said_unit_1_deed_word", "said_unit_1_name", "said_unit_1_concept_word", "said_unit_2_sound_1", "said_unit_2_sound_2", "said_unit_2_sound_3", "said_unit_2_sound_4", "said_unit_2_sound_5", "said_unit_2_thing_word", "said_unit_2_deed_word", "said_unit_2_name", "said_unit_2_concept_word", "said_unit_3_sound_1", "said_unit_3_sound_2", "said_unit_3_sound_3", "said_unit_3_sound_4", "said_unit_3_sound_5", "said_unit_3_thing_word", "said_unit_3_deed_word", "said_unit_3_name", "said_unit_3_concept_word", "said_unit_4_sound_1", "said_unit_4_sound_2", "said_unit_4_sound_3", "said_unit_4_sound_4", "said_unit_4_sound_5", "said_unit_4_thing_word", "said_unit_4_deed_word", "said_unit_4_name", "said_unit_4_concept_word", "heard_unit_1_sound_1", "heard_unit_1_sound_2", "heard_unit_1_sound_3", "heard_unit_1_sound_4", "heard_unit_1_sound_5", "heard_unit_1_thing_word", "heard_unit_1_deed_word", "heard_unit_1_name", "heard_unit_1_concept_word", "heard_unit_2_sound_1", "heard_unit_2_sound_2", "heard_unit_2_sound_3", "heard_unit_2_sound_4", "heard_unit_2_sound_5", "heard_unit_2_thing_word", "heard_unit_2_deed_word", "heard_unit_2_name", "heard_unit_2_concept_word", "heard_unit_3_sound_1", "heard_unit_3_sound_2", "heard_unit_3_sound_3", "heard_unit_3_sound_4", "heard_unit_3_sound_5", "heard_unit_3_thing_word", "heard_unit_3_deed_word", "heard_unit_3_name", "heard_unit_3_concept_word", "heard_unit_4_sound_1", "heard_unit_4_sound_2", "heard_unit_4_sound_3", "heard_unit_4_sound_4", "heard_unit_4_sound_5", "heard_unit_4_thing_word", "heard_unit_4_deed_word", "heard_unit_4_name", "heard_unit_4_concept_word", "heard_wish_near", "heard_wish_away", "heard_wish_flee", "heard_wish_rest", "heard_wish_eat", "heard_wish_trade", "heard_wish_fight", "heard_wish_breed", "heard_wish_attack_that", "heard_wish_feed", "heard_wish_defend", "heard_wish_build",
     "agency", "surprised", "unsure", "schema_danger_sensed", "schema_food_sensed", "schema_company_sensed", "schema_things_sensed",
     "my_weapon", "my_armour", "their_weapon", "their_armour", "their_hide", "word_kept", "fights_won",
-    "gaze_danger", "gaze_food", "gaze_company", "gaze_things", "gazed_at", "cache_watched", "startle", "startle_east", "startle_south", "surge"};
+    "gaze_danger", "gaze_food", "gaze_company", "gaze_things", "gazed_at", "cache_watched", "startle", "startle_east", "startle_south", "surge",
+    "own_focus_danger", "own_focus_food", "own_focus_company", "own_focus_things", "focus_held"};
 // Senses that are mostly nothing, an event or a thing near, carried or worn, read as 0..2: off, they push nothing and
 // teach nothing, where read as -1 each was a steady push that, over dozens of them, jammed neurons; on, they count as
 // the centred senses do. Those off for 70% of the animals of every species, 135,000 turns into a world (2026-11-10).

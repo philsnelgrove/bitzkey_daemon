@@ -3268,7 +3268,7 @@ TEST_CASE("volume: a whisper is heard by none, a spoken call by those beside it,
     CHECK(brain.output_biases[VOLUME_OUTPUT + Shout] > brain.output_biases[VOLUME_OUTPUT + Speak]);
 }
 
-TEST_CASE("focus: the kinds of thing it did not turn to are sensed dimmer, and its schema is its only sense of its focus") {
+TEST_CASE("focus: the kinds of thing it did not turn to are sensed dimmer, and it senses its schema, its focus and how long held") {
     Simulation simulation = world(40);
     Bitzkey& grazer = simulation.add_agent(encode_dna(Species::Grazer), 10, 10);
     simulation.add_agent(encode_dna(Species::Predator), 12, 10);
@@ -3284,13 +3284,23 @@ TEST_CASE("focus: the kinds of thing it did not turn to are sensed dimmer, and i
     grazer.schema_turn = simulation.turn() - 1;
     const Senses dimmed = simulation.sense(grazer).senses;
     CHECK(dimmed[SenseThreatCloseness] == doctest::Approx(seen * (1 - FOCUS_DIM)));  // turned to food, the hunter is dimmer
-    CHECK(dimmed[SenseSchema + FocusFood] == 0.7);  // and what it knows of its focus is its schema's foresight
+    CHECK(dimmed[SenseSchema + FocusFood] == 0.7);  // and its schema's foresight of its focus
+    grazer.focus_held = 20;
+    grazer.focus_turn = 0;  // chosen at the world's first turn, any time before: held across sleep, still sensed, and how long
+    const Senses own = simulation.sense(grazer).senses;
+    CHECK(own[SenseOwnFocus + FocusFood] == 1.0);  // its focus itself, bare
+    CHECK(own[SenseOwnFocus + FocusDanger] == 0.0);
+    CHECK(own[SenseFocusHeld] == 0.5);  // 20 / (20 + 20)
+    grazer.focus_held = 1;
+    grazer.focus_turn = simulation.turn() - 1;
     grazer.focus = FocusDanger;
     CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));  // turned to danger, clear
     const double dim = FOCUS_DIM;
     FOCUS_DIM = 0;  // no focus: all alike
     grazer.focus = FocusFood;
     CHECK(simulation.sense(grazer).senses[SenseThreatCloseness] == doctest::Approx(seen));
+    grazer.focus_turn = 0;
+    CHECK(simulation.sense(grazer).senses[SenseOwnFocus + FocusFood] == 0.0);  // and none sensed
     FOCUS_DIM = dim;
     HABITUATION = habituation;
     CHECK(FOCUS_OF[OutsideThreat] == FocusDanger);
@@ -5460,7 +5470,7 @@ TEST_CASE("pointing: a caller points at one outside thing, its hearers read the 
     CHECK(SENSES[SenseAgency] == "agency");
     CHECK(SENSES[SenseGaze - 1] == "fights_won");
     CHECK(SENSES[SenseGazedAt] == "gazed_at");
-    CHECK(SENSES[INPUT_SIZE - 1] == "surge");
+    CHECK(SENSES[INPUT_SIZE - 1] == "focus_held");
     CHECK(SENSE_READINGS[SenseGazedAt] == SparseReading);
     CHECK(SENSES[SenseTheirHide] == "their_hide");
     CHECK(SENSES[SenseSchema + FOCUS_KINDS - 1] == "schema_things_sensed");

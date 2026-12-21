@@ -6263,6 +6263,10 @@ Simulation::Sensed Simulation::sense(Bitzkey& agent, bool surveyed) {
     if (agent.schema_turn == turn_ - 1) {
         for (int kind = 0; kind < FOCUS_KINDS; ++kind) senses[SenseSchema + kind] = agent.schema[static_cast<std::size_t>(kind)];
     }
+    if (FOCUS_DIM > 0 && agent.focus_turn >= 0 && agent.focus >= 0) {  // its own focus and how long held, across sleep (see SenseOwnFocus)
+        senses[SenseOwnFocus + agent.focus] = 1.0;
+        senses[SenseFocusHeld] = agent.focus_held / (agent.focus_held + FOCUS_HELD_SCALE);
+    }
     if (FOCUS_DIM > 0 && agent.focus_turn == turn_ - 1 && agent.focus >= 0) {
         for (int thing = 0; thing < OUTSIDE_SEEN; ++thing) {
             if (FOCUS_OF[static_cast<std::size_t>(thing)] != agent.focus) senses[OUTSIDE_SENSES[static_cast<std::size_t>(thing)]] *= 1 - std::min(1.0, FOCUS_DIM);

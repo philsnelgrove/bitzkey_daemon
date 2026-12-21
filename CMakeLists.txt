@@ -49,7 +49,7 @@ find_package(Threads REQUIRED)
 
 if(MSVC)
     # Strict IEEE floating point (no contraction into fused multiply-adds), as the simulation needs.
-    add_compile_options(/W4 /permissive- /fp:precise /fp:contract- /utf-8 /bigobj)
+    add_compile_options(/W4 /permissive- /fp:precise /fp:contract- /utf-8 /bigobj /constexpr:steps4194304)  # room for the sense tables (SENSE_READINGS) past 589 inputs
 else()
     add_compile_options(-Wall -Wextra -ffp-contract=off)
 endif()
