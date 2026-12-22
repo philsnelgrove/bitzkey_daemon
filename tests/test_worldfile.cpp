@@ -64,6 +64,18 @@ TEST_CASE("a world loaded carries on exactly as it would have") {
     CHECK(WorldFile::bytes(*loaded) == WorldFile::bytes(world));
 }
 
+TEST_CASE("whose the wish-word an animal last heard was is saved, so it learns it as fast after a load") {
+    Simulation world(Simulation::Settings{30, 30, 40, 5});
+    world.advance();
+    const std::vector<Bitzkey*> living = world.living();
+    REQUIRE(living.size() >= 2);
+    living[0]->wish_heard_group = 1, living[1]->wish_heard_group = 2;  // another dialect, another species (see DIALECT_LEARN)
+    const auto loaded = WorldFile::from_bytes(WorldFile::bytes(world));
+    const std::vector<Bitzkey*> after = loaded->living();
+    CHECK(after[0]->wish_heard_group == 1);
+    CHECK(after[1]->wish_heard_group == 2);
+}
+
 TEST_CASE("the probe's counts are saved with the world, carried on at a load, and set to zero by a reset") {
     rules::apply(rules::current());
     Simulation world(Simulation::Settings{30, 30, 60, 5});
