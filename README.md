@@ -84,6 +84,7 @@ is logged (`journalctl -u bitzkey`), and the daemon keeps serving it.
 | `port` | `--port` | `49152` | The port for the page. |
 | `data_dir` | `--data-dir` | see below | Where it keeps the catalog, exports, reports and saved worlds. |
 | `gpu` | `--gpu` | `auto` | `yes`, `no`, or `auto` (use a GPU where there is one). |
+| `keep_every` | `--keep-every` | `6` | Hours between saves of the running world to its autosave (`0`: only as it stops). A save is skipped, and logged, when free memory is short. |
 | `start_paused` | `--start-paused` | `no` | Start the first world paused. |
 | `web_dir` | `--web-dir` | built in | Serve the page from these files, for working on it. |
 

@@ -1,11 +1,17 @@
 // bitzkey_daemon: one Bitzkey world, run as a service, its interface served as a web page.
 
 #include <chrono>
+#include <condition_variable>
+#include <cstdint>
 #include <csignal>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <mutex>
+#include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <httplib.h>
@@ -23,6 +29,18 @@ using namespace bitzkey::daemon;
 
 namespace {
 httplib::Server* running = nullptr;
+
+// Memory free for new use, in bytes, where the system says (Linux); nullopt elsewhere.
+std::optional<std::uint64_t> memory_available() {
+    std::ifstream info("/proc/meminfo");
+    std::string key;
+    std::uint64_t kb = 0;
+    std::string unit;
+    while (info >> key >> kb >> unit) {
+        if (key == "MemAvailable:") return kb * 1024;
+    }
+    return std::nullopt;
+}
 
 extern "C" void stop(int) {
     if (running) running->stop();  // the world closes as main returns
@@ -79,8 +97,48 @@ int main(int argc, char** argv) {
             if (!world.simulation().gpu_status().empty()) std::cout << "  " << world.simulation().gpu_status() << std::endl;
         }
         world.worker().resume();  // a worker when it last stopped: a worker again
+
+        // Kept now and then as it runs, not only as it stops: a crash, a power cut or a stop killed for taking too long
+        // (a big world's save can) then loses hours, not days. Saving copies the whole world in memory first, so a save
+        // is skipped, and said so, when less than one and a half times the last kept world is free: better a late save
+        // than the daemon killed for want of memory.
+        std::mutex keeper_mutex;
+        std::condition_variable keeper_wake;
+        bool keeper_done = false;
+        std::thread keeper;
+        if (config.keep_every > 0) {
+            const auto every = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::duration<double, std::ratio<3600>>(config.keep_every));
+            keeper = std::thread([&] {
+                std::unique_lock wait(keeper_mutex);
+                while (!keeper_wake.wait_for(wait, every, [&] { return keeper_done; })) {
+                    wait.unlock();
+                    try {
+                        std::error_code missing;
+                        const auto last = std::filesystem::file_size(kept, missing);
+                        const auto free = memory_available();
+                        if (!missing && free && *free < last + last / 2) {
+                            std::cout << "bitzkey_daemon: not keeping the world now: " << *free / (1u << 20) << " MB free, about "
+                                      << (last + last / 2) / (1u << 20) << " MB needed" << std::endl;
+                        } else {
+                            world.keep(kept);
+                            auto lock = world.lock();
+                            std::cout << "bitzkey_daemon: kept the world at turn " << world.simulation().turn() << std::endl;
+                        }
+                    } catch (const std::exception& error) {
+                        std::cerr << "bitzkey_daemon: couldn't keep the world: " << error.what() << "\n";
+                    }
+                    wait.lock();
+                }
+            });
+        }
         server.listen_after_bind();
         running = nullptr;
+        {
+            std::lock_guard done(keeper_mutex);
+            keeper_done = true;
+        }
+        keeper_wake.notify_all();
+        if (keeper.joinable()) keeper.join();  // a save under way finishes before the last one
         std::cout << "bitzkey_daemon: stopping" << std::endl;
         if (world.worker().on()) {  // its brains handed back to its main service first, while it waits
             std::cout << "bitzkey_daemon: handing the brains back to the main service" << std::endl;

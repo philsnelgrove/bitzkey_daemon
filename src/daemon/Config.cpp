@@ -46,7 +46,11 @@ void set(Config& config, const std::string& key, const std::string& value) {
         if (value == "auto") config.gpu.reset();
         else config.gpu = truth(value, key);
     } else if (key == "start_paused") config.start_paused = truth(value, key);
-    else if (key == "web_dir") config.web_dir = value;
+    else if (key == "keep_every") {
+        const double hours = std::stod(value);
+        if (!(hours >= 0) || hours > 168) throw std::runtime_error("keep_every must be between 0 and 168 hours");
+        config.keep_every = hours;
+    } else if (key == "web_dir") config.web_dir = value;
     else throw std::runtime_error("unknown setting " + key);
 }
 
@@ -90,6 +94,7 @@ std::string usage() {
            "  --data-dir DIR     keep the catalog, exports, reports and saved worlds in DIR\n"
            "  --gpu yes|no|auto  think on the GPU (default auto: where there is one)\n"
            "  --start-paused     start the first world paused\n"
+           "  --keep-every HOURS save the running world every HOURS (default 6; 0: only as it stops)\n"
            "  --web-dir DIR      serve the web interface from DIR rather than the built-in copy\n"
            "  --version          say which version this is\n"
            "  --help             show this\n";
@@ -121,6 +126,7 @@ bool parse_arguments(const std::vector<std::string>& arguments, Config& config, 
             else if (flag == "--port") set(config, "port", value);
             else if (flag == "--data-dir") set(config, "data_dir", value);
             else if (flag == "--gpu") set(config, "gpu", value);
+            else if (flag == "--keep-every") set(config, "keep_every", value);
             else if (flag == "--web-dir") set(config, "web_dir", value);
             else {
                 message = "unknown option " + flag + "\n" + usage();

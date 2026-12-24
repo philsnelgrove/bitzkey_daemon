@@ -15,6 +15,7 @@ struct Config {
     std::filesystem::path data_dir;  // the catalog, exports and reports
     std::optional<bool> gpu;         // think on the GPU: unset uses one where there is one
     bool start_paused = false;       // a fresh world waits to be started, rather than running at once
+    double keep_every = 6;           // hours between saves of the running world to the autosave (0: only as it stops)
     std::filesystem::path web_dir;   // serve the interface from these files, for working on it; empty: the built-in copy
 };
 

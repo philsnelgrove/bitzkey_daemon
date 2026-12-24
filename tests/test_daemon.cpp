@@ -92,7 +92,7 @@ T read(const std::string& data, std::size_t offset) {
 TEST_CASE("the daemon's settings come from a file, then the command line") {
     const auto folder = scratch("config");
     const auto path = folder / "bitzkey_daemon.conf";
-    std::ofstream(path) << "# a comment\nport = 50000\nhost = 127.0.0.1   # just here\ngpu = no\nstart_paused = yes\n";
+    std::ofstream(path) << "# a comment\nport = 50000\nhost = 127.0.0.1   # just here\ngpu = no\nstart_paused = yes\nkeep_every = 2.5\n";
     Config config;
     std::string message;
     CHECK(parse_arguments({"--config", path.string(), "--port", "50001"}, config, message));
@@ -100,6 +100,11 @@ TEST_CASE("the daemon's settings come from a file, then the command line") {
     CHECK(config.host == "127.0.0.1");
     CHECK(config.gpu == false);
     CHECK(config.start_paused);
+    CHECK(config.keep_every == 2.5);
+    CHECK(parse_arguments({"--keep-every", "0"}, config, message));
+    CHECK(config.keep_every == 0);
+    CHECK_FALSE(parse_arguments({"--keep-every", "-1"}, config, message));
+    CHECK(message.find("keep_every") != std::string::npos);
     CHECK_FALSE(parse_arguments({"--port", "70000"}, config, message));
     CHECK(message.find("port") != std::string::npos);
     CHECK_FALSE(parse_arguments({"--nonsense"}, config, message));
@@ -110,6 +115,7 @@ TEST_CASE("the daemon's settings come from a file, then the command line") {
     Config defaults;
     CHECK(defaults.port == 49152);
     CHECK(defaults.host == "0.0.0.0");
+    CHECK(defaults.keep_every == 6);
     std::filesystem::remove_all(folder);
 }
 
