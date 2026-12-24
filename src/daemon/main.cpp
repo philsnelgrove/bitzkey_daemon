@@ -30,16 +30,21 @@ using namespace bitzkey::daemon;
 namespace {
 httplib::Server* running = nullptr;
 
-// Memory free for new use, in bytes, where the system says (Linux); nullopt elsewhere.
+// Memory free for new use, swap included, in bytes, where the system says (Linux); nullopt elsewhere. Swap counts:
+// a save into swap is slow and makes the machine sluggish, but it is a save, and the daemon is not killed for it.
 std::optional<std::uint64_t> memory_available() {
     std::ifstream info("/proc/meminfo");
     std::string key;
     std::uint64_t kb = 0;
     std::string unit;
-    while (info >> key >> kb >> unit) {
-        if (key == "MemAvailable:") return kb * 1024;
+    std::optional<std::uint64_t> available, swap;
+    while (info >> key >> kb) {
+        if (key == "MemAvailable:") available = kb * 1024;
+        else if (key == "SwapFree:") swap = kb * 1024;
+        std::getline(info, unit);  // the unit, where there is one
     }
-    return std::nullopt;
+    if (!available) return std::nullopt;
+    return *available + swap.value_or(0);
 }
 
 extern "C" void stop(int) {
@@ -100,7 +105,7 @@ int main(int argc, char** argv) {
 
         // Kept now and then as it runs, not only as it stops: a crash, a power cut or a stop killed for taking too long
         // (a big world's save can) then loses hours, not days. Saving copies the whole world in memory first, so a save
-        // is skipped, and said so, when less than one and a half times the last kept world is free: better a late save
+        // is skipped, and said so, when less than one and a half times the last kept world is free, memory and swap together: better a late save
         // than the daemon killed for want of memory.
         std::mutex keeper_mutex;
         std::condition_variable keeper_wake;
@@ -117,7 +122,7 @@ int main(int argc, char** argv) {
                         const auto last = std::filesystem::file_size(kept, missing);
                         const auto free = memory_available();
                         if (!missing && free && *free < last + last / 2) {
-                            std::cout << "bitzkey_daemon: not keeping the world now: " << *free / (1u << 20) << " MB free, about "
+                            std::cout << "bitzkey_daemon: not keeping the world now: " << *free / (1u << 20) << " MB free (memory and swap), about "
                                       << (last + last / 2) / (1u << 20) << " MB needed" << std::endl;
                         } else {
                             world.keep(kept);
