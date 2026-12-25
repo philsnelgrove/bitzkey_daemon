@@ -80,7 +80,7 @@ public:
     void change_rules(rules::Values rules);
     // Keep the world as it stands in `path`, to carry on from when the daemon next starts: written beside it
     // first, so a stop part way through leaves the last one whole. Takes the lock itself; throws on failure.
-    void keep(const std::filesystem::path& path);
+    int keep(const std::filesystem::path& path);  // written as it is made; returns the turn kept
     // Carry on the world kept in `path`, playing or not, in place of the present one: false if none is kept.
     // Takes the lock itself; throws if it can't be read, leaving the present world as it is.
     bool resume(const std::filesystem::path& path, bool playing);

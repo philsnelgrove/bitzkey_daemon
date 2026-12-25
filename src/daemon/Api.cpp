@@ -683,14 +683,7 @@ void install_routes(httplib::Server& server, World& world, const std::filesystem
         }
         const auto path = world.paths().worlds / (name + std::string(WORLD_SUFFIX));
         if (std::filesystem::exists(path)) throw std::invalid_argument("A world named " + name + " is already saved; choose another name.");
-        std::string data;
-        int turn = 0;
-        {
-            auto lock = world.lock();
-            data = WorldFile::bytes(world.simulation());
-            turn = world.simulation().turn();
-        }
-        write_file(path, data);
+        const int turn = world.keep(path);  // written as it is made, not held whole in memory first
         reply(response, {{"note", format("Saved the world at turn %d as %s.", turn, name.c_str())}});
     }));
 

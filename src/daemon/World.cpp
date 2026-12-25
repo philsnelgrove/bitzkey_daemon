@@ -132,21 +132,24 @@ void World::load_world(std::unique_ptr<Simulation> loaded) {
     adopt_pool();
 }
 
-void World::keep(const std::filesystem::path& path) {
-    std::string data;
-    {
-        std::lock_guard lock(mutex_);
-        data = WorldFile::bytes(*simulation_);
-    }
+int World::keep(const std::filesystem::path& path) {
     std::filesystem::create_directories(path.parent_path());
     auto partial = path;
     partial += ".partial";
+    int turn = 0;
     {
-        std::ofstream file(partial, std::ios::binary | std::ios::trunc);
-        file.write(data.data(), static_cast<std::streamsize>(data.size()));
-        if (!file) throw std::runtime_error("couldn't write " + partial.string());
+        // Written straight to the file as it is made, its numbers spilled to disk meanwhile, not first built whole in
+        // memory: a big world's save then needs little more memory than the world. The world waits while it is written.
+        std::lock_guard lock(mutex_);
+        try {
+            WorldFile::save(*simulation_, partial);
+        } catch (const std::exception& error) {
+            throw std::runtime_error("couldn't write " + partial.string() + ": " + error.what());
+        }
+        turn = simulation_->turn();
     }
-    std::filesystem::rename(partial, path);
+    std::filesystem::rename(partial, path);  // a save cut short leaves the last one whole
+    return turn;
 }
 
 bool World::resume(const std::filesystem::path& path, bool playing) {

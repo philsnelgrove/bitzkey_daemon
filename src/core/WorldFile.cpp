@@ -105,13 +105,40 @@ std::string from_base64(const std::string& text) {
     return bytes;
 }
 
+// The numbers part, gathered as the record is made. Saved to a file, they go straight to a spill file beside it
+// (most of a big world's save is numbers, and the save is made beside the running world), to be copied in after
+// the record; else they are held in chunks of a fixed size, as one vector grown that big would need twice it.
 struct Numbers {
-    std::vector<double> values;
+    static constexpr std::size_t CHUNK = std::size_t(1) << 20;  // 8 MB of numbers a chunk
+    std::vector<std::vector<double>> chunks;
+    std::size_t total = 0;
+    std::ostream* spill = nullptr;
 
+    std::size_t size() const { return total; }
     std::size_t add(const double* first, std::size_t count) {
-        const std::size_t at = values.size();
-        values.insert(values.end(), first, first + count);
+        const std::size_t at = total;
+        if (spill) {
+            spill->write(reinterpret_cast<const char*>(first), static_cast<std::streamsize>(count * sizeof(double)));
+            total += count;
+            return at;
+        }
+        while (count > 0) {
+            if (chunks.empty() || chunks.back().size() == CHUNK) {
+                chunks.emplace_back();
+                chunks.back().reserve(CHUNK);
+            }
+            const std::size_t room = std::min(count, CHUNK - chunks.back().size());
+            chunks.back().insert(chunks.back().end(), first, first + room);
+            first += room;
+            count -= room;
+            total += room;
+        }
         return at;
+    }
+    void write(std::ostream& out) const {
+        for (const auto& chunk : chunks) {
+            out.write(reinterpret_cast<const char*>(chunk.data()), static_cast<std::streamsize>(chunk.size() * sizeof(double)));
+        }
     }
     template <class Container>
     std::size_t add(const Container& container) {
@@ -128,7 +155,7 @@ struct Numbers {
     }
     json brain(const std::shared_ptr<Brain>& brain) {
         if (!brain) return nullptr;
-        const std::size_t at = values.size();
+        const std::size_t at = total;
         add_layers(brain->layers, brain->output_weights, brain->output_biases);
         if (brain->traces) add_layers(brain->traces->layers, brain->traces->output_weights, brain->traces->output_biases);
         json record = {{"at", at}, {"depth", brain->depth()}, {"width", brain->width()}, {"traced", brain->traces.has_value()}};
@@ -1490,9 +1517,17 @@ std::string WorldFile::bytes(Simulation& simulation) {
     return std::move(out).str();
 }
 
-void WorldFile::write(Simulation& simulation, std::ostream& out) {
+void WorldFile::write(Simulation& simulation, std::ostream& out) { write(simulation, out, nullptr); }
+
+void WorldFile::write(Simulation& simulation, std::ostream& out, const std::filesystem::path* spill_path) {
     simulation.sync_brains();
     Numbers numbers;
+    std::fstream spill;
+    if (spill_path) {
+        spill.open(*spill_path, std::ios::binary | std::ios::in | std::ios::out | std::ios::trunc);
+        if (!spill) throw std::runtime_error("couldn't write " + spill_path->string());
+        numbers.spill = &spill;
+    }
     std::vector<std::int32_t> ints;  // the census and lineage; the deaths follow, written as they go
     const PyRandom::State& random = simulation.random_.getstate();
     json grass = json::array();
@@ -1688,8 +1723,22 @@ void WorldFile::write(Simulation& simulation, std::ostream& out) {
     out.write(WORLD_MAGIC.data(), static_cast<std::streamsize>(WORLD_MAGIC.size()));
     put(out, static_cast<std::uint64_t>(text.size()));
     out.write(text.data(), static_cast<std::streamsize>(text.size()));
-    put(out, static_cast<std::uint64_t>(numbers.values.size()));
-    out.write(reinterpret_cast<const char*>(numbers.values.data()), static_cast<std::streamsize>(numbers.values.size() * sizeof(double)));
+    put(out, static_cast<std::uint64_t>(numbers.size()));
+    if (spill_path) {  // the spilled numbers, copied in a few MB at a time
+        spill.flush();
+        if (!spill) throw std::runtime_error("couldn't write all of " + spill_path->string() + "; is the disk full?");
+        spill.seekg(0);
+        std::vector<char> buffer(std::size_t(8) << 20);
+        std::uint64_t left = static_cast<std::uint64_t>(numbers.size()) * sizeof(double);
+        while (left > 0) {
+            const auto take = static_cast<std::streamsize>(std::min<std::uint64_t>(left, buffer.size()));
+            if (!spill.read(buffer.data(), take)) throw std::runtime_error("couldn't read back " + spill_path->string());
+            out.write(buffer.data(), take);
+            left -= static_cast<std::uint64_t>(take);
+        }
+    } else {
+        numbers.write(out);
+    }
     put(out, static_cast<std::uint64_t>(ints.size() + 7 * dead.size()));
     out.write(reinterpret_cast<const char*>(ints.data()), static_cast<std::streamsize>(ints.size() * sizeof(std::int32_t)));
     std::vector<std::int32_t> rows;  // the deaths, a few thousand at a time
@@ -2091,7 +2140,17 @@ std::unique_ptr<Simulation> WorldFile::from_bytes(std::string_view data) {
 void WorldFile::save(Simulation& simulation, const std::filesystem::path& path) {
     std::ofstream file(path, std::ios::binary);
     if (!file) throw std::runtime_error("couldn't write it");
-    write(simulation, file);
+    auto spill = path;
+    spill += ".numbers";  // the numbers, on disk rather than in memory until the record is written
+    try {
+        write(simulation, file, &spill);
+    } catch (...) {
+        std::error_code ignored;
+        std::filesystem::remove(spill, ignored);
+        throw;
+    }
+    std::error_code ignored;
+    std::filesystem::remove(spill, ignored);
     file.close();
     if (!file) throw std::runtime_error("couldn't write it all; is the disk full?");
 }

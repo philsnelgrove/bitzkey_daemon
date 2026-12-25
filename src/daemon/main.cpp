@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
         world.worker().resume();  // a worker when it last stopped: a worker again
 
         // Kept now and then as it runs, not only as it stops: a crash, a power cut or a stop killed for taking too long
-        // (a big world's save can) then loses hours, not days. Saving copies the whole world in memory first, so a save
+        // (a big world's save can) then loses hours, not days. A save needs some memory beside the world (its record and numbers), so a save
         // is skipped, and said so, when less than one and a half times the last kept world is free, memory and swap together: better a late save
         // than the daemon killed for want of memory.
         std::mutex keeper_mutex;
@@ -125,9 +125,8 @@ int main(int argc, char** argv) {
                             std::cout << "bitzkey_daemon: not keeping the world now: " << *free / (1u << 20) << " MB free (memory and swap), about "
                                       << (last + last / 2) / (1u << 20) << " MB needed" << std::endl;
                         } else {
-                            world.keep(kept);
-                            auto lock = world.lock();
-                            std::cout << "bitzkey_daemon: kept the world at turn " << world.simulation().turn() << std::endl;
+                            const int turn = world.keep(kept);
+                            std::cout << "bitzkey_daemon: kept the world at turn " << turn << std::endl;
                         }
                     } catch (const std::exception& error) {
                         std::cerr << "bitzkey_daemon: couldn't keep the world: " << error.what() << "\n";

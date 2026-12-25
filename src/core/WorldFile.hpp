@@ -52,8 +52,13 @@ struct WorldFile {
     // The world a world file holds, ready to carry on as it would have; its rules become the rules, all but
     // those saying how this computer runs it. Throws std::runtime_error, naming the problem, if it can't be read.
     static std::unique_ptr<Simulation> from_bytes(std::string_view data);
+    // Written as it is made, its numbers spilled to PATH.numbers meanwhile: a save needs little memory beside the world.
     static void save(Simulation& simulation, const std::filesystem::path& path);  // throws std::runtime_error
     static std::unique_ptr<Simulation> load(const std::filesystem::path& path);   // throws std::runtime_error
+
+private:
+    // write, its numbers spilled to the file at spill_path as they are gathered rather than held (nullptr: held).
+    static void write(Simulation& simulation, std::ostream& out, const std::filesystem::path* spill_path);
 };
 
 }  // namespace bitzkey
