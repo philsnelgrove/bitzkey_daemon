@@ -2,9 +2,11 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <thread>
+#include <vector>
 
 #include <httplib.h>
 
@@ -246,6 +248,31 @@ TEST_CASE("the probe reads the rest of the world: rules, settings, climate, gras
     CHECK(!probe.death_report_text(world).empty());
     CHECK(probe.timings(world).contains("ms_total"));
     CHECK(probe.animal(world, mother.identifier).contains("body"));
+}
+
+TEST_CASE("the probe lists deaths latest first, and a limit keeps the latest") {
+    Simulation world = empty_world();
+    const Dna dna = encode_dna(Species::Grazer, {});
+    for (int turn = 0; turn < 60; ++turn) {  // one killed each turn, and one more alive to carry the world on
+        world.add_agent(dna, turn % 40, 5);
+        world.die(world.add_agent(dna, turn % 40, 20), "killed");
+        world.index_cells();
+        world.advance();
+    }
+    net::Probe probe = direct(world);
+    const auto turns = [&](std::size_t limit) {
+        std::vector<int> found;
+        const Json listed = probe.deaths(world, 0, "", "killed", limit);
+        CHECK(listed["matched"].get<int>() >= 60);  // all counted, however few are listed
+        for (const Json& death : listed["deaths"]) found.push_back(death["turn"].get<int>());
+        return found;
+    };
+    const std::vector<int> all = turns(100000), few = turns(5);
+    REQUIRE(all.size() >= 60);
+    CHECK(all.front() > all.back());
+    CHECK(std::is_sorted(all.rbegin(), all.rend()));
+    CHECK(few == std::vector<int>(all.begin(), all.begin() + 5));
+    CHECK(turns(0).empty());
 }
 
 TEST_CASE("the probe counts each species' infants, and those sheltered beside a parent") {

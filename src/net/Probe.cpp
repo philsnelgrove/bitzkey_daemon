@@ -736,13 +736,16 @@ Json Probe::seeds(Simulation& world, std::size_t limit) const {
 Json Probe::deaths(Simulation& world, int since, const std::string& species, const std::string& cause, std::size_t limit) const {
     const std::optional<Species> kind = species.empty() ? std::nullopt : species_named(species);
     if (!species.empty() && !kind) throw std::invalid_argument("no species " + species);
+    const std::vector<Death> all = world.deaths_so_far();  // in no order
+    std::vector<const Death*> matched;
+    for (const Death& death : all) {
+        if (death.turn < since || (kind && death.species != *kind) || (!cause.empty() && death.cause != cause)) continue;
+        matched.push_back(&death);
+    }
+    std::stable_sort(matched.begin(), matched.end(), [](const Death* one, const Death* other) { return one->turn > other->turn; });
     Json found = Json::array();
-    std::size_t matched = 0;
-    const std::vector<Death> all = world.deaths_so_far();
-    for (auto death = all.rbegin(); death != all.rend(); ++death) {  // the latest first
-        if (death->turn < since || (kind && death->species != *kind) || (!cause.empty() && death->cause != cause)) continue;
-        ++matched;
-        if (found.size() >= limit) continue;
+    for (const Death* death : matched) {  // the latest first
+        if (found.size() >= limit) break;
         Json entry = {{"turn", death->turn}, {"species", std::string(species_name(death->species))}, {"cause", death->cause}};
         if (death->killer >= 0) {
             entry["killer"] = death->killer;
@@ -757,7 +760,7 @@ Json Probe::deaths(Simulation& world, int since, const std::string& species, con
         for (const auto& [name, count] : world.death_causes()[index]) causes[name] = count;
         totals[std::string(SPECIES[index])] = causes;
     }
-    return {{"turn", world.turn()}, {"matched", matched}, {"deaths", found}, {"since_the_start", totals}};
+    return {{"turn", world.turn()}, {"matched", matched.size()}, {"deaths", found}, {"since_the_start", totals}};
 }
 
 Json Probe::history(Simulation& world, std::size_t points) const {
