@@ -830,6 +830,19 @@ inline int TOLD_MEMORY = 10;
 inline double WINDFALL_DAYS = 90.0;
 inline int WINDFALL_FRUIT = 40;
 inline int WINDFALL_MEAT = 10;
+// Disasters (the user's design, 2026-12-25), droughts and crevasses lasting a year, tremors a day. Each comes about once in its *_YEARS years by a draw of
+// its own, apart from the world's (0: never by chance), or when asked for (POST /probe/disaster), where what is not
+// given is drawn the same way. A drought: no grass grows and no seed sprouts, and a share of the plants (10% to 90%,
+// fixed at its start) wither, each at its own turn of the year. A crevasse: the land splits along a wandering
+// north-south line, 25% to 100% of the map's height (the sea stays sea); all on it are lost; none can cross it but
+// flyers; it fills with water over a year and is then a river, crossed slowly (a step into it takes RIVER_SLOW steps of
+// its pace), its banks watered land as the sea's are (WATERED_REACH). A tremor, a day long: every crevasse and river
+// closes at once, and all in them are lost; and a share of the plants (10% to 90%, fixed at its start) are uprooted,
+// each at its own turn of the day, falling as wood and fruit.
+inline double DROUGHT_YEARS = 20.0;
+inline double CREVASSE_YEARS = 20.0;
+inline double TREMOR_YEARS = 20.0;
+inline int RIVER_SLOW = 2;
 struct MessageUnit {
     int unit = UnitStop;                            // what was chosen (see Brain's Unit)
     int call = -1;                                  // as heard: its first sound, as a call
@@ -2616,7 +2629,44 @@ public:
     const std::vector<std::uint8_t>& sea_map() const { return sea_; }  // a square a cell, row by row; empty without sea
     double ocean() const { return ocean_; }  // the share of the map asked to be sea, in percent
     // Whether a Bitzkey of this terrain may be in a square, sea or land.
-    bool suits(Terrain terrain, Cell cell) const { return fits(terrain, sea(cell.x, cell.y)); }
+    // An open crevasse lets in only flyers (see CREVASSE_YEARS).
+    bool suits(Terrain terrain, Cell cell) const { return fits(terrain, sea(cell.x, cell.y)) && (terrain == Terrain::Avian || !crevasse_at(cell.x, cell.y)); }
+    // Crevasses and rivers (see CREVASSE_YEARS): the turn a square split open, -1 for none; a crevasse while filling, a
+    // river once a year full; how full, 0 to 1.
+    int rift_opened(int x, int y) const { return in_bounds(x, y) && !rift_.empty() ? rift_[static_cast<std::size_t>(y) * width_ + x] - 1 : -1; }
+    bool rift_at(int x, int y) const { return rift_opened(x, y) >= 0; }
+    bool crevasse_at(int x, int y) const { const int opened = rift_opened(x, y); return opened >= 0 && turn_ - opened < YEAR_LENGTH; }
+    bool river_at(int x, int y) const { const int opened = rift_opened(x, y); return opened >= 0 && turn_ - opened >= YEAR_LENGTH; }
+    double rift_water(int x, int y) const {
+        const int opened = rift_opened(x, y);
+        return opened < 0 ? 0.0 : std::min(1.0, static_cast<double>(turn_ - opened) / std::max(1, YEAR_LENGTH));
+    }
+    int rift_squares() const { return rift_squares_; }
+    // Steps of its pace a step into a square takes: a thicket's THICKET_SLOW, a river's RIVER_SLOW, else one.
+    int slowness(int x, int y) const {
+        if (rift_squares_ > 0 && river_at(x, y)) return std::max(1, RIVER_SLOW);
+        return THICKET_SLOW > 1 && thicket_at(x, y) ? THICKET_SLOW : 1;
+    }
+    // Disasters (see DROUGHT_YEARS): each one begun, newest last. share is the plants doomed or uprooted; x, y and length
+    // a crevasse's top square and rows; lost, the living lost at once (and for a drought, the plants withered so far).
+    struct Disaster {
+        std::string kind;  // drought, crevasse or tremor
+        int turn = 0;
+        bool chance = false;  // by chance, not asked for
+        double share = 0.0;
+        int x = -1, y = -1, length = 0, squares = 0;
+        int lost = 0, plants = 0, closed = 0;  // animals lost, plants lost (uprooted, or withered so far), squares closed
+    };
+    const std::vector<Disaster>& disasters() const { return disasters_; }
+    bool in_drought() const { return drought_ends_ > turn_; }
+    int drought_ends() const { return drought_ends_; }
+    int drought_doomed() const { return static_cast<int>(doomed_.size()); }
+    // Begun now (between turns, or within one); what is not given is drawn apart from the world's draws. Throws
+    // std::invalid_argument for a share outside 0.1 to 0.9 or a crevasse with no land to open in.
+    const Disaster& start_drought(std::optional<double> share = std::nullopt, bool chance = false);
+    const Disaster& open_crevasse(std::optional<int> x = std::nullopt, std::optional<int> y = std::nullopt, std::optional<int> length = std::nullopt,
+                                  bool chance = false);
+    const Disaster& tremor(std::optional<double> share = std::nullopt, bool chance = false);
     bool can_enter(const Bitzkey& agent, Cell cell) const { return suits(agent.terrain, cell); }
     // The biomes, each its squares, in the order they are first met row by row (see BIOME_GROUPS); those smaller
     // than BIOME_SIZE left out.
@@ -4142,6 +4192,19 @@ private:
         int told_eaters = 0;
     };
     std::vector<Windfall> windfalls_;  // those still lying
+    // Disasters (see DROUGHT_YEARS): each square, 1 + the turn a crevasse opened there, 0 none (empty with none ever);
+    // how many; the turns crevasses opened, still open; the watered land found for these rivers (see find_watered).
+    std::vector<int> rift_;
+    int rift_squares_ = 0;
+    std::vector<int> rift_turns_;
+    int river_version_ = 0, watered_rivers_ = 0;  // changed whenever the rivers do; the one watered land was found for
+    int drought_ends_ = -1;  // the turn a drought ends, -1 none ever
+    std::vector<std::pair<int, int>> doomed_;  // a drought's doomed plants: (identifier, turn it withers), latest first
+    std::vector<Disaster> disasters_;
+    void disasters_turn();  // chance disasters, a drought's withering, crevasses turning to rivers
+    std::uint64_t disaster_draw(std::uint64_t salt) const;  // the first of a stream of draws apart from the world's
+    void lose_in(int x, int y, std::string_view cause, Disaster& disaster);  // all alive on a square lost, and what lay there
+    std::vector<std::pair<int, int>> toppling_;  // a tremor's trees still to fall: (identifier, turn), latest first
     WindfallTally windfall_tally_;
     FollowTally follow_tally_;
     void end_told(Bitzkey& hearer, long long FollowTally::*why);

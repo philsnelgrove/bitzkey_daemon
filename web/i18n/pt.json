@@ -2610,5 +2610,18 @@
 "Capture noise": "Ruído de captura",
 "how much a pull wavers each turn, give or take, unforeseeable": "quanto uma atração oscila a cada turno, mais ou menos, imprevisível",
 "Hold cost": "Custo de segurar",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "o que segurar a atenção contra a captura custa a um animal a cada turno, como parte do alimento queimado num turno"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "o que segurar a atenção contra a captura custa a um animal a cada turno, como parte do alimento queimado num turno",
+"Drought years": "Anos de seca",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "anos, em média, entre secas que vêm por acaso: um ano sem erva nem plantas novas, em que uma parte das plantas murcha; 0: nunca por acaso",
+"Crevasse years": "Anos de fenda",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "anos, em média, entre fendas que se abrem por acaso: uma rachadura de norte a sul na terra que engole tudo o que está nela, não pode ser atravessada e em um ano se enche até virar um rio; 0: nunca por acaso",
+"Tremor years": "Anos de tremor",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "anos, em média, entre tremores que vêm por acaso: um dia em que uma parte das plantas é arrancada e cada fenda e rio se fecha sobre tudo o que há nele; 0: nunca por acaso",
+"River slowness": "Lentidão do rio",
+"steps of its pace that a step into a river takes": "passos do seu ritmo que um passo para dentro de um rio leva",
+"fell into a crevasse": "caiu numa fenda",
+"withered in a drought": "murchou numa seca",
+"uprooted by a tremor": "arrancada por um tremor",
+"drowned as a river closed": "afogou-se quando um rio se fechou",
+"crushed as a crevasse closed": "esmagado quando uma fenda se fechou"
 }

@@ -1699,6 +1699,16 @@ void WorldFile::write(Simulation& simulation, std::ostream& out, const std::file
              if (relief.empty()) relief.assign(simulation.grass_.size(), '0');  // none grown: none, kept so
              return relief;
          }()},
+        {"disasters", [&] {  // see DROUGHT_YEARS: crevasse squares (square, turn opened), the drought's end and its doomed, a tremor's trees to fall, and each begun
+             json rift = json::array(), doomed = json::array(), toppling = json::array(), log = json::array();
+             for (std::size_t square = 0; square < simulation.rift_.size(); ++square) {
+                 if (simulation.rift_[square]) rift.push_back({square, simulation.rift_[square] - 1});
+             }
+             for (const auto& [who, when] : simulation.doomed_) doomed.push_back({who, when});
+             for (const auto& [who, when] : simulation.toppling_) toppling.push_back({who, when});
+             for (const auto& d : simulation.disasters_) log.push_back({d.kind, d.turn, d.chance ? 1 : 0, d.share, d.x, d.y, d.length, d.squares, d.lost, d.plants, d.closed});
+             return json{{"rift", std::move(rift)}, {"drought_ends", simulation.drought_ends_}, {"doomed", std::move(doomed)}, {"toppling", std::move(toppling)}, {"log", std::move(log)}};
+         }()},
         {"rules", std::move(rules)},
         {"turn", simulation.turn_}, {"deaths", simulation.deaths_}, {"next_identifier", simulation.next_identifier_},
         {"death_causes", std::move(death_causes)}, {"death_tally", std::move(death_tally)}, {"counts", std::move(counts)},
@@ -1982,6 +1992,38 @@ std::unique_ptr<Simulation> WorldFile::from_bytes(std::string_view data) {
             world.relief_grown_ = true;
         }
         world.grow_relief();  // a world saved before terrain has it now, the once, caves and all
+        if (const json disasters = record.value("disasters", json::object()); disasters.is_object()) {  // none before 3.300
+            const std::size_t area = world.grass_.size();
+            world.rift_.clear();
+            world.rift_squares_ = 0;
+            world.rift_turns_.clear();
+            for (const json& row : disasters.value("rift", json::array())) {
+                const auto square = row.at(0).get<std::size_t>();
+                const int opened = row.at(1).get<int>();
+                if (square >= area) continue;
+                if (world.rift_.empty()) world.rift_.assign(area, 0);
+                world.rift_[square] = opened + 1;
+                ++world.rift_squares_;
+                if (std::find(world.rift_turns_.begin(), world.rift_turns_.end(), opened) == world.rift_turns_.end()) world.rift_turns_.push_back(opened);
+            }
+            ++world.river_version_;
+            world.drought_ends_ = disasters.value("drought_ends", -1);
+            world.doomed_.clear();
+            for (const json& row : disasters.value("doomed", json::array())) world.doomed_.push_back({row.at(0).get<int>(), row.at(1).get<int>()});
+            world.toppling_.clear();
+            for (const json& row : disasters.value("toppling", json::array())) world.toppling_.push_back({row.at(0).get<int>(), row.at(1).get<int>()});
+            world.disasters_.clear();
+            for (const json& row : disasters.value("log", json::array())) {
+                Simulation::Disaster d;
+                d.kind = row.at(0).get<std::string>();
+                d.turn = row.at(1).get<int>();
+                d.chance = row.at(2).get<int>() != 0;
+                d.share = row.at(3).get<double>();
+                d.x = row.at(4).get<int>(); d.y = row.at(5).get<int>(); d.length = row.at(6).get<int>(); d.squares = row.at(7).get<int>();
+                d.lost = row.at(8).get<int>(); d.plants = row.at(9).get<int>(); d.closed = row.at(10).get<int>();
+                world.disasters_.push_back(std::move(d));
+            }
+        }
         world.seeds_.clear();
         for (const json& seed : record.at("seeds")) {
             world.seeds_.push_back({seed.at(0).get<int>(), seed.at(1).get<int>(), genome_from(seed.at(2)),

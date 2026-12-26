@@ -11,7 +11,7 @@ import { openGraph } from './graph.js';
 import { openSetup, openCatalog, openRules } from './setup.js';
 import { saveWorld } from './worlds.js';
 import { openWorkers, showWorkerPanel } from './workers.js';
-import './sound.js';  // a button pressed clicks
+import { quakeHeard } from './sound.js';  // a button pressed clicks; disasters rumble and crash
 
 await startLanguages();  // before anything is drawn, so it appears in the chosen language
 
@@ -285,12 +285,22 @@ async function loop() {
   if (!workerMode) setTimeout(loop, POLL_MS);
 }
 
+let disastersSeen = null;  // the disasters begun as of the last frame; null before the first
+
 async function loadFrame() {
   if (frameLoading) return;
   frameLoading = true;
   try {
     const was = app.frame?.turn;
     app.frame = parseFrame(await binary('/api/frame'));
+    const quakes = app.frame.disasters;  // a disaster begun since the last frame: a tremor rumbles, the land crashes as it opens or closes
+    if (quakes) {
+      if (disastersSeen !== null && quakes.count > disastersSeen) {
+        if (quakes.kind === 2) quakeHeard('rumble');
+        if (quakes.kind === 1 || (quakes.kind === 2 && quakes.closed)) quakeHeard('rocks');
+      }
+      disastersSeen = quakes.count;
+    }
     const now = performance.now();
     if (app.frame.turn !== was) {  // the sun's pace: the time turns have been taking, kept while they come steadily
       const pace = sunClock && was !== undefined && app.frame.turn > was ? (now - sunClock.at) / (app.frame.turn - was) : 0;
@@ -393,7 +403,9 @@ function parseFrame(view) {
       }
     }
   }
-  return { width, height, turn, temperatures, grass, agents, living, piles, lands };
+  let disasters = null;  // from a daemon new enough: how many disasters so far, and the latest's kind (1 crevasse, 2 tremor) and whether it closed land
+  if (offset + 8 <= view.byteLength) disasters = { count: view.getUint32(offset, true), kind: view.getUint8(offset + 4), closed: view.getUint8(offset + 5) === 1 };
+  return { width, height, turn, temperatures, grass, agents, living, piles, lands, disasters };
 }
 
 // Let go of any Bitzkey selected or picked that has died, so the sidebar returns to its neutral state.
@@ -543,8 +555,13 @@ function drawMap() {
     const size = Math.round(cell);
     const ridge = (x, y) => x >= 0 && y >= 0 && x < frame.width && y < frame.height && (frame.grass[y * frame.width + x] & 4) !== 0;
     const terrain = (x, y, square) => {  // thickets dark green; ridges grey-brown, their slopes lit by the sun
-      if (!(square & 12)) return;
       const left = geometry.x + x * cell, top = geometry.y + y * cell;
+      if (square & 48) {  // a crevasse, dark; a river, blue
+        ctx.fillStyle = square & 32 ? 'rgba(52,110,190,0.92)' : 'rgba(24,20,16,0.96)';
+        ctx.fillRect(left, top, cell, cell);
+        return;
+      }
+      if (!(square & 12)) return;
       ctx.fillStyle = square & 4 ? 'rgba(112,104,98,0.8)' : 'rgba(34,82,40,0.7)';
       ctx.fillRect(left, top, cell, cell);
       if (!(square & 4)) return;
@@ -1149,6 +1166,10 @@ function drawGlobeGround(frame, thingsStand) {
       ctx.fillRect(x * per, y * per, per, per);
       if (square & 12) {  // terrain
         ctx.fillStyle = square & 4 ? 'rgb(112,104,98)' : 'rgb(34,82,40)';
+        ctx.fillRect(x * per, y * per, per, per);
+      }
+      if (square & 48) {  // a crevasse, dark; a river, blue
+        ctx.fillStyle = square & 32 ? 'rgb(52,110,190)' : 'rgb(24,20,16)';
         ctx.fillRect(x * per, y * per, per, per);
       }
       if (per >= TEXTURE_FROM) {

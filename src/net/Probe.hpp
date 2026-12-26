@@ -115,6 +115,8 @@ public:
     Json talk(Simulation& world) const;    // what each band of intellect and sociability talks about (see CONVERSE_JOY)
     Json culture(Simulation& world) const;  // projects and language: whether shared plans, holding one, sites and steps go with words and calls
     Json terrain(Simulation& world) const;  // ridges, thickets, caves, windfalls and told places
+    Json disasters(Simulation& world) const;  // droughts, crevasses, rivers and tremors (see DROUGHT_YEARS)
+    Json start_disaster(Simulation& world, const Json& asked) const;  // POST /disaster
     // The self-model's measures (see Simulation::SelfTally), each against a control built in, with how sure (z).
     Json self_model(Simulation& world) const;
     // Minds by their size, /probe/intellect (see Simulation::MindsTally): of each inborn intellect, the living and the dead, and how

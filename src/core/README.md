@@ -4,11 +4,11 @@ Bitzkeys began as an arena of sorts.  It was a test to see who would be the last
 So, we started implementing rules... some of them are natural laws, and some of them are instinct.  The goal of these rules was to bring balance to the world.  The first such rules nerfed omnivores by buffing the food gathering of grazers and predators.
 The coming years brought numerous tweaks, balances and special case considerations.  What follows below, is a complete list of every rule and it's definition.  These are all configurable in the sim client.
 
-There are 709 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
+There are 713 rules in 13 sections. Each gives its default, the range it may be set within and the step it moves by. Rules declared together in the code, because they shape one behaviour, are listed as numbered subsections of the first of them; where such a rule sits in another section, the connection is noted beneath it.
 
 ## Contents
 
-1. [World](#1-world) (24 rules)
+1. [World](#1-world) (28 rules)
 2. [Bodies](#2-bodies) (38 rules)
 3. [Breeding](#3-breeding) (33 rules)
 4. [Feelings](#4-feelings) (26 rules)
@@ -96,73 +96,97 @@ Steps of its pace that a step into a thicket takes.
 
 Default **2**; from 1 to 5, in steps of 1.
 
-### 1.5 Square space (`CELL_SPACE`)
+### 1.5 Drought years (`DROUGHT_YEARS`)
+
+Years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance.
+
+Default **20**; from 0 to 1000, in steps of 1.
+
+#### 1.5.1 Crevasse years (`CREVASSE_YEARS`)
+
+Years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance.
+
+Default **20**; from 0 to 1000, in steps of 1.
+
+#### 1.5.2 Tremor years (`TREMOR_YEARS`)
+
+Years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance.
+
+Default **20**; from 0 to 1000, in steps of 1.
+
+#### 1.5.3 River slowness (`RIVER_SLOW`)
+
+Steps of its pace that a step into a river takes.
+
+Default **2**; from 1 to 5, in steps of 1.
+
+### 1.6 Square space (`CELL_SPACE`)
 
 Spaces in a square; a Bitzkey takes 1 + its size, and none is born, moves or spawns into a square without room.
 
 Default **10**; from 1 to 80, in steps of 1.
 
-### 1.6 Spawn spread (`SPAWN_SPREAD`)
+### 1.7 Spawn spread (`SPAWN_SPREAD`)
 
 A starting group appears within this many cells of its centre.
 
 Default **2**; from 0 to 4, in steps of 1.
 
-### 1.7 Think on the GPU (`USE_GPU`)
+### 1.8 Think on the GPU (`USE_GPU`)
 
 C++ only: 1 thinks and learns on every GPU found, in floats; 0 on the CPU, exactly.
 
 Default **0**; from 0 to 1, in steps of 1.
 
-#### 1.7.1 Spawn at home (`SPAWN_AT_HOME`)
+#### 1.8.1 Spawn at home (`SPAWN_AT_HOME`)
 
 1: starting and imported groups appear where their home temperature is usual; 0: anywhere.
 
 Default **1**; from 0 to 1, in steps of 1.
 
-### 1.8 Day length (`DAY_LENGTH`)
+### 1.9 Day length (`DAY_LENGTH`)
 
 Turns in a day; night covers half the map and moves round it once a day.
 
 Default **24**; from 2 to 100, in steps of 1.
 
-#### 1.8.1 Sleep (`SLEEP`)
+#### 1.9.1 Sleep (`SLEEP`)
 
 1: an animal rests through its night (the dark if diurnal, the light if nocturnal) unless startled awake; 0: never forced to.
 
 Default **1**; from 0 to 1, in steps of 1.
 
-### 1.9 Biome groups (`BIOME_GROUPS`)
+### 1.10 Biome groups (`BIOME_GROUPS`)
 
 A world started with any Bitzkeys has this many groups of each species native to every biome, each stretch of land or sea in a climate zone, on top of its population; 0: none.
 
 Default **1**; from 0 to 10, in steps of 1.
 
-### 1.10 Biome size (`BIOME_SIZE`)
+### 1.11 Biome size (`BIOME_SIZE`)
 
 The fewest squares a stretch of land or sea in a climate zone needs to count as a biome.
 
 Default **25**; from 1 to 1000, in steps of 5.
 
-### 1.11 Graph turns (`GRAPH_TURNS`)
+### 1.12 Graph turns (`GRAPH_TURNS`)
 
 Turns of the past the graph and death report cover; deaths and genomes older than that are forgotten.
 
 Default **250000**; from 1000 to 2000000, in steps of 1000.
 
-### 1.12 Grazer group (`GRAZER_SPAWN_GROUP`)
+### 1.13 Grazer group (`GRAZER_SPAWN_GROUP`)
 
 Grazers in each group a new world starts with (other species start in groups of 3 to 5).
 
 Default **30**; from 1 to 500, in steps of 5.
 
-#### 1.12.1 Hunters apart (`HUNTERS_APART`)
+#### 1.13.1 Hunters apart (`HUNTERS_APART`)
 
 Squares a new world's hunters start from its grazers, at the least, where there is room; 0: anywhere.
 
 Default **15**; from 0 to 60, in steps of 1.
 
-#### 1.12.2 Plant head start (`PREGROWTH_TURNS`)
+#### 1.13.2 Plant head start (`PREGROWTH_TURNS`)
 
 Turns a new world's plants grow alone, uncounted, before its animals spawn; 0: none.
 

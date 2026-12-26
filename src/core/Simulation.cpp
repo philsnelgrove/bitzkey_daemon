@@ -909,17 +909,19 @@ std::string_view Simulation::exposure(const Bitzkey& agent, double here) {
 }
 
 void Simulation::find_watered() {
-    // Hot land within WATERED_REACH steps of the sea, by steps across the squares (the map wraps east to west).
+    // Hot land within WATERED_REACH steps of the sea or a river, by steps across the squares (the map wraps east to west).
     const std::size_t area = static_cast<std::size_t>(width_) * height_;
     watered_.assign(area, 0);
     watered_rows_.assign(static_cast<std::size_t>(height_), 0);
     watered_reach_ = WATERED_REACH;
     watered_sea_ = sea_.size();
-    if (sea_.size() != area || WATERED_REACH <= 0) return;
+    watered_rivers_ = river_version_;
+    const bool rivers = rift_.size() == area && rift_squares_ > 0;
+    if ((sea_.size() != area && !rivers) || WATERED_REACH <= 0) return;
     std::vector<int> steps(area, -1);
     std::vector<std::size_t> frontier;
     for (std::size_t cell = 0; cell < area; ++cell) {
-        if (sea_[cell]) {
+        if ((sea_.size() == area && sea_[cell]) || (rivers && river_at(static_cast<int>(cell % width_), static_cast<int>(cell / width_)))) {
             steps[cell] = 0;
             frontier.push_back(cell);
         }
@@ -948,7 +950,7 @@ void Simulation::find_watered() {
 void Simulation::update_climate() {
     // How well grass grows in each row: fully where it is medium, less the further it has turned from
     // medium, and not at all a step away; but always fully on hot land near water.
-    if (watered_reach_ != WATERED_REACH || watered_sea_ != sea_.size()) find_watered();  // a new reach, or a sea laid or loaded since
+    if (watered_reach_ != WATERED_REACH || watered_sea_ != sea_.size() || watered_rivers_ != river_version_) find_watered();  // a new reach, or a sea laid or loaded since, or rivers changed
     climate_.resize(static_cast<std::size_t>(height_));
     growth_.resize(static_cast<std::size_t>(height_));
     grass_rows_.clear();
@@ -1136,11 +1138,12 @@ void Simulation::take_turn() {
     think_all(thinkers);
     clock = std::chrono::steady_clock::now();
 
-    germinate();
+    disasters_turn();
+    if (!in_drought()) germinate();  // in a drought no seed sprouts and no grass grows (see DROUGHT_YEARS)
     wither_grass();
     const double whole = std::floor(grass_regrowth_);
     const double fraction = grass_regrowth_ - whole;
-    sow(static_cast<int>(whole) + ((fraction != 0.0 && rng().random() < fraction) ? 1 : 0));
+    if (!in_drought()) sow(static_cast<int>(whole) + ((fraction != 0.0 && rng().random() < fraction) ? 1 : 0));
     for (auto& agent : agents_) {
         // no longer fresh by next turn: it rots
         if (agent->died_turn && turn_ - *agent->died_turn >= FRESH_KILL_TURNS) agent->meat = std::max(0.0, agent->meat - agent->rot);
@@ -1851,6 +1854,7 @@ void Simulation::wither_grass() {
 }
 
 bool Simulation::room_for_seedling(Cell cell) const {
+    if (rift_squares_ > 0 && rift_at(cell.x, cell.y)) return false;  // nothing takes root in a crevasse or river
     for (const Bitzkey* other : cells_[static_cast<std::size_t>(cell.y) * width_ + cell.x]) {
         if (other->alive()) return false;
     }
@@ -1943,6 +1947,7 @@ void Simulation::sow(int tufts) {
             }
         }
         const std::size_t at = static_cast<std::size_t>(y) * width_ + x;
+        if (rift_squares_ > 0 && rift_[at]) continue;  // none grows in a crevasse or river
         grass_[at] += (!fertile.empty() && fertile[at]) ? CORPSE_FERTILITY : 1;
     }
 }
@@ -9088,7 +9093,7 @@ void Simulation::perform(Bitzkey& agent, int action, Situation& s) {
                 const int x = py_mod(agent.x + heading.dx * step, width_), y = agent.y + heading.dy * step;
                 if (y < 0 || y >= height_ || !can_enter(agent, Cell{x, y}) || room_in(Cell{x, y}, &agent) < agent.space()) break;
                 moved = step;
-                spent += THICKET_SLOW > 1 && thicket_at(x, y) ? THICKET_SLOW : 1;  // a thicket takes longer (see THICKET_SLOW)
+                spent += slowness(x, y);  // a thicket or a river takes longer (see THICKET_SLOW, RIVER_SLOW)
                 if (spent >= cells) break;
             }
             if (moved) move(agent, py_mod(agent.x + heading.dx * moved, width_), agent.y + heading.dy * moved);
@@ -12275,6 +12280,190 @@ void Simulation::settle_windfalls() {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Disasters (see DROUGHT_YEARS)
+
+namespace {
+struct DisasterStream {  // splitmix64, as the windfalls draw
+    std::uint64_t state;
+    std::uint64_t next() {
+        state += 0x9E3779B97F4A7C15ull;
+        std::uint64_t z = state;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+        return z ^ (z >> 31);
+    }
+    double unit() { return static_cast<double>(next() >> 11) / 9007199254740992.0; }
+    int below(int n) { return n <= 0 ? 0 : static_cast<int>(next() % static_cast<std::uint64_t>(n)); }
+};
+
+double checked_share(std::optional<double> share, DisasterStream& draw, const char* what) {
+    const double drawn = 0.1 + 0.8 * draw.unit();
+    if (!share) return drawn;
+    if (!(*share >= 0.1 && *share <= 0.9)) throw std::invalid_argument(std::string(what) + ": share must be 0.1 to 0.9");
+    return *share;
+}
+}  // namespace
+
+std::uint64_t Simulation::disaster_draw(std::uint64_t salt) const {
+    return static_cast<std::uint64_t>(turn_) * 0xD1B54A32D192ED03ull ^ (static_cast<std::uint64_t>(width_) * 1000003u + static_cast<std::uint64_t>(height_)) ^
+           (salt + 0x51EDull * disasters_.size()) * 0x9E3779B97F4A7C15ull;
+}
+
+void Simulation::lose_in(int x, int y, std::string_view cause, Disaster& disaster) {
+    if (!in_bounds(x, y)) return;
+    const std::vector<Bitzkey*> here = cell_at(x, y);  // a copy: deaths may change the square's list
+    for (Bitzkey* agent : here) {
+        if (agent->alive()) {
+            die(*agent, cause);
+            (agent->species == Species::Plant ? disaster.plants : disaster.lost) += 1;
+        }
+        agent->meat = 0.0;  // the body is gone with the rest
+        agent->portions = 0;
+    }
+    const std::size_t cell = static_cast<std::size_t>(y) * width_ + x;
+    grass_[cell] = 0;
+    for (auto& pile : piles_) pile[cell] = 0;
+    if (!arable_.empty()) arable_[cell] = 0;
+    if (!fertilized_.empty()) fertilized_[cell] = 0;
+    if (!roads_.empty()) roads_[cell] = 0;
+    if (!shelters_.empty()) shelters_[cell] = 0;
+    if (!sites_.empty()) sites_[cell] = 0;
+    const std::unique_lock lock(*caches_writing_);
+    caches_.erase(static_cast<int>(cell));
+}
+
+const Simulation::Disaster& Simulation::start_drought(std::optional<double> share, bool chance) {
+    DisasterStream draw{disaster_draw(1)};
+    Disaster drought{"drought", turn_, chance, checked_share(share, draw, "drought")};
+    std::vector<Bitzkey*> plants;
+    for (Bitzkey* agent : living()) {
+        if (agent->species == Species::Plant) plants.push_back(agent);
+    }
+    const auto doomed = static_cast<std::size_t>(py_round(static_cast<double>(plants.size()) * drought.share));
+    for (std::size_t index = 0; index < doomed && index < plants.size(); ++index) {  // a partial shuffle: the first `doomed`
+        std::swap(plants[index], plants[index + static_cast<std::size_t>(draw.below(static_cast<int>(plants.size() - index)))]);
+        doomed_.push_back({plants[index]->identifier, turn_ + 1 + draw.below(std::max(1, YEAR_LENGTH))});
+    }
+    std::sort(doomed_.begin(), doomed_.end(), [](const auto& a, const auto& b) { return std::pair{a.second, a.first} > std::pair{b.second, b.first}; });
+    drought_ends_ = turn_ + YEAR_LENGTH;
+    disasters_.push_back(std::move(drought));
+    return disasters_.back();
+}
+
+const Simulation::Disaster& Simulation::open_crevasse(std::optional<int> x, std::optional<int> y, std::optional<int> length, bool chance) {
+    DisasterStream draw{disaster_draw(2)};
+    if (y && (*y < 0 || *y >= height_)) throw std::invalid_argument("crevasse: y must be on the map");
+    if (length && *length < 1) throw std::invalid_argument("crevasse: length must be at least 1");
+    int rows = std::clamp(length ? *length : static_cast<int>(py_round(height_ * (0.25 + 0.75 * draw.unit()))), 1, height_);
+    const int top = y ? *y : draw.below(height_ - rows + 1);
+    rows = std::min(rows, height_ - top);
+    int column = x ? py_mod(*x, width_) : -1;
+    for (int tries = 0; column < 0 && tries < 400; ++tries) {  // a column with land in its rows, drawn
+        const int cx = draw.below(width_), cy = top + draw.below(rows);
+        if (!sea(cx, cy)) column = cx;
+    }
+    if (column < 0) throw std::invalid_argument("crevasse: no land found to open in");
+    // The way down: each row a step straight on, or one aside, the squares between filled so that none slips through.
+    std::vector<Cell> path;
+    for (int row = top; row < top + rows; ++row) {
+        const int roll = row == top ? 2 : draw.below(5), next = py_mod(column + (roll == 0 ? -1 : roll == 1 ? 1 : 0), width_);
+        if (!sea(column, row)) path.push_back({column, row});
+        if (next != column && !sea(next, row)) path.push_back({next, row});
+        column = next;
+    }
+    if (path.empty()) throw std::invalid_argument("crevasse: its line lies all in the sea");
+    Disaster crevasse{"crevasse", turn_, chance, 0.0, path.front().x, top, rows};
+    if (rift_.empty()) rift_.assign(static_cast<std::size_t>(width_) * height_, 0);
+    for (const Cell square : path) {
+        int& opened = rift_[static_cast<std::size_t>(square.y) * width_ + square.x];
+        if (opened == turn_ + 1) continue;
+        if (!opened) ++rift_squares_;
+        opened = turn_ + 1;
+        ++crevasse.squares;
+        lose_in(square.x, square.y, "fell into a crevasse", crevasse);
+    }
+    if (std::find(rift_turns_.begin(), rift_turns_.end(), turn_) == rift_turns_.end()) rift_turns_.push_back(turn_);
+    ++river_version_;  // a river reopened as a crevasse is a river no more
+    disasters_.push_back(std::move(crevasse));
+    return disasters_.back();
+}
+
+const Simulation::Disaster& Simulation::tremor(std::optional<double> share, bool chance) {
+    DisasterStream draw{disaster_draw(3)};
+    Disaster quake{"tremor", turn_, chance, checked_share(share, draw, "tremor")};
+    for (int y = 0; y < height_ && rift_squares_ > 0; ++y) {  // the land closes: all in it lost
+        for (int x = 0; x < width_; ++x) {
+            if (!rift_at(x, y)) continue;
+            lose_in(x, y, river_at(x, y) ? "drowned as a river closed" : "crushed as a crevasse closed", quake);
+            rift_[static_cast<std::size_t>(y) * width_ + x] = 0;
+            ++quake.closed;
+        }
+    }
+    rift_squares_ = 0;
+    rift_turns_.clear();
+    ++river_version_;
+    std::vector<Bitzkey*> plants;
+    for (Bitzkey* agent : living()) {
+        if (agent->species == Species::Plant) plants.push_back(agent);
+    }
+    const auto falling = static_cast<std::size_t>(py_round(static_cast<double>(plants.size()) * quake.share));
+    for (std::size_t index = 0; index < falling && index < plants.size(); ++index) {
+        std::swap(plants[index], plants[index + static_cast<std::size_t>(draw.below(static_cast<int>(plants.size() - index)))]);
+        toppling_.push_back({plants[index]->identifier, turn_ + 1 + draw.below(std::max(1, DAY_LENGTH))});
+    }
+    std::sort(toppling_.begin(), toppling_.end(), [](const auto& a, const auto& b) { return std::pair{a.second, a.first} > std::pair{b.second, b.first}; });
+    disasters_.push_back(std::move(quake));
+    return disasters_.back();
+}
+
+void Simulation::disasters_turn() {
+    // By chance, each about once in its years, drawn apart from the world's draws.
+    if (YEAR_LENGTH > 0) {
+        const std::array<double, 3> years{DROUGHT_YEARS, CREVASSE_YEARS, TREMOR_YEARS};
+        for (std::size_t kind = 0; kind < years.size(); ++kind) {
+            if (years[kind] <= 0) continue;
+            DisasterStream roll{disaster_draw(100 + kind)};
+            if (roll.unit() >= 1.0 / (years[kind] * YEAR_LENGTH)) continue;
+            try {
+                if (kind == 0) start_drought(std::nullopt, true);
+                else if (kind == 1) open_crevasse(std::nullopt, std::nullopt, std::nullopt, true);
+                else tremor(std::nullopt, true);
+            } catch (const std::invalid_argument&) {  // no land to split: none comes
+            }
+        }
+    }
+    // A drought's doomed plants wither, and a tremor's trees fall, each at its turn.
+    const auto latest = [this](const char* kind) -> Disaster* {
+        for (auto it = disasters_.rbegin(); it != disasters_.rend(); ++it) {
+            if (it->kind == kind) return &*it;
+        }
+        return nullptr;
+    };
+    while (!doomed_.empty() && doomed_.back().second <= turn_) {
+        Bitzkey* plant = find_agent(doomed_.back().first);
+        doomed_.pop_back();
+        if (!plant || !plant->alive()) continue;
+        die(*plant, "withered in a drought");
+        if (Disaster* drought = latest("drought")) ++drought->plants;
+    }
+    while (!toppling_.empty() && toppling_.back().second <= turn_) {
+        Bitzkey* plant = find_agent(toppling_.back().first);
+        toppling_.pop_back();
+        if (!plant || !plant->alive()) continue;
+        const int fruit = fruit_left(*plant);
+        plant->fruit = 0;
+        die(*plant, "uprooted by a tremor");  // a dead plant is wood
+        if (fruit > 0 && in_bounds(plant->x, plant->y)) add_to_pile(plant->x, plant->y, FruitPile, fruit);
+        any_piles_ = true;
+        if (Disaster* quake = latest("tremor")) ++quake->plants;
+    }
+    // A crevasse a year full is a river: the watered land is found again.
+    for (const int opened : rift_turns_) {
+        if (turn_ - opened == YEAR_LENGTH) ++river_version_;
+    }
+}
+
 void Simulation::windfall_eaten(const Bitzkey& agent, int x, int y) {
     if (windfalls_.empty()) return;
     for (Windfall& fall : windfalls_) {
@@ -12391,7 +12580,7 @@ void Simulation::move_toward(Bitzkey& agent, int x, int y, int steps) {
         }
         if (!moved) break;
         ++cells;
-        if (THICKET_SLOW > 1 && thicket_at(agent.x, agent.y)) taken += THICKET_SLOW - 1;  // see THICKET_SLOW
+        taken += slowness(agent.x, agent.y) - 1;  // see THICKET_SLOW, RIVER_SLOW
     }
     effort(agent, cells);
 }
@@ -12404,7 +12593,7 @@ void Simulation::move_away(Bitzkey& agent, Cell threat) {
         const int dy = agent.y == threat.y ? side.y : agent.y > threat.y ? 1 : -1;
         if (!step(agent, py_mod(agent.x + dx, width_), within(agent.y + dy))) break;
         ++cells;
-        if (THICKET_SLOW > 1 && thicket_at(agent.x, agent.y)) taken += THICKET_SLOW - 1;  // see THICKET_SLOW
+        taken += slowness(agent.x, agent.y) - 1;  // see THICKET_SLOW, RIVER_SLOW
     }
     effort(agent, cells);
 }

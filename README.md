@@ -221,6 +221,8 @@ The probe lets a program, or an assistant, read anything about the world while i
 | `DELETE /api/probe/watch?ids=` | stop watching these, or all |
 | `GET /api/probe/rules` | every advanced rule: its value, group, label, hint and limits |
 | `GET /api/probe/settings` | the world's settings, the turns it keeps, its GPUs and its totals |
+| `GET /api/probe/disasters` | droughts, crevasses, rivers and tremors, and each disaster begun (see `DROUGHT_YEARS`) |
+| `POST /probe/disaster` (on the server, through ssh) | begins a drought, crevasse or tremor now (see the desktop README) |
 | `GET /api/probe/climate` | each row: its temperature now, how its grass grows, and its grass |
 | `GET /api/probe/grass?map=1` | the grass row by row, and cell by cell if asked |
 | `GET /api/probe/cell?x=&y=` | one square: its grass, its Bitzkeys living and dead, its seeds |

@@ -2610,5 +2610,18 @@
 "Capture noise": "捕获噪声",
 "how much a pull wavers each turn, give or take, unforeseeable": "牵引每回合摇摆多少，或多或少，无法预见",
 "Hold cost": "坚持代价",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "每回合抵抗捕获、坚持注意所花的代价，以一回合食物消耗的份额计"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "每回合抵抗捕获、坚持注意所花的代价，以一回合食物消耗的份额计",
+"Drought years": "干旱年数",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "偶然发生的干旱之间平均相隔的年数：一年没有草也没有新植物，部分植物枯萎；0：从不偶然发生",
+"Crevasse years": "裂谷年数",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "偶然裂开的裂谷之间平均相隔的年数：大地上一道南北向的裂缝，吞没其上的一切，无法越过，一年内注满水成为河流；0：从不偶然发生",
+"Tremor years": "震动年数",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "偶然发生的震动之间平均相隔的年数：一天之内部分植物被连根拔起，每道裂谷和河流都合拢，吞没其中的一切；0：从不偶然发生",
+"River slowness": "河流迟缓",
+"steps of its pace that a step into a river takes": "走进河流的一步所需的步伐数",
+"fell into a crevasse": "坠入裂谷",
+"withered in a drought": "在干旱中枯萎",
+"uprooted by a tremor": "被震动连根拔起",
+"drowned as a river closed": "河流合拢时溺亡",
+"crushed as a crevasse closed": "裂谷合拢时被压死"
 }

@@ -2610,5 +2610,18 @@
 "Capture noise": "Fangrauschen",
 "how much a pull wavers each turn, give or take, unforeseeable": "wie sehr ein Sog jede Runde schwankt, mehr oder weniger, unvorhersehbar",
 "Hold cost": "Haltekosten",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "was es ein Tier jede Runde kostet, seine Aufmerksamkeit gegen den Fang zu halten, als Anteil des Nahrungsverbrauchs einer Runde"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "was es ein Tier jede Runde kostet, seine Aufmerksamkeit gegen den Fang zu halten, als Anteil des Nahrungsverbrauchs einer Runde",
+"Drought years": "Dürrejahre",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "Jahre im Durchschnitt zwischen zufälligen Dürren: ein Jahr ohne Gras und ohne neue Pflanzen, in dem ein Teil der Pflanzen verdorrt; 0: nie zufällig",
+"Crevasse years": "Spaltenjahre",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "Jahre im Durchschnitt zwischen zufällig aufreißenden Spalten: ein Nord-Süd-Riss im Land, der alles darauf verschlingt, nicht überquert werden kann und sich über ein Jahr zu einem Fluss füllt; 0: nie zufällig",
+"Tremor years": "Bebenjahre",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "Jahre im Durchschnitt zwischen zufälligen Beben: ein Tag, an dem ein Teil der Pflanzen entwurzelt wird und jede Spalte und jeder Fluss sich über allem darin schließt; 0: nie zufällig",
+"River slowness": "Flusslangsamkeit",
+"steps of its pace that a step into a river takes": "Schritte seines Tempos, die ein Schritt in einen Fluss braucht",
+"fell into a crevasse": "in eine Spalte gestürzt",
+"withered in a drought": "in einer Dürre verdorrt",
+"uprooted by a tremor": "von einem Beben entwurzelt",
+"drowned as a river closed": "ertrunken, als sich ein Fluss schloss",
+"crushed as a crevasse closed": "zerquetscht, als sich eine Spalte schloss"
 }

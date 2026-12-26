@@ -2610,5 +2610,18 @@
 "Capture noise": "Bruit de capture",
 "how much a pull wavers each turn, give or take, unforeseeable": "combien une attraction vacille à chaque tour, plus ou moins, imprévisible",
 "Hold cost": "Coût de retenue",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ce que retenir son attention contre la capture coûte à un animal à chaque tour, en part de la nourriture brûlée en un tour"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ce que retenir son attention contre la capture coûte à un animal à chaque tour, en part de la nourriture brûlée en un tour",
+"Drought years": "Années de sécheresse",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "années, en moyenne, entre des sécheresses qui viennent par hasard : une année sans herbe ni nouvelles plantes, où une part des plantes se flétrit ; 0 : jamais par hasard",
+"Crevasse years": "Années de crevasse",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "années, en moyenne, entre des crevasses qui s'ouvrent par hasard : une fente nord-sud dans la terre qui engloutit tout ce qui s'y trouve, infranchissable, qui se remplit en un an jusqu'à devenir une rivière ; 0 : jamais par hasard",
+"Tremor years": "Années de secousse",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "années, en moyenne, entre des secousses qui viennent par hasard : un jour où une part des plantes est déracinée, et où chaque crevasse et chaque rivière se referme sur tout ce qui s'y trouve ; 0 : jamais par hasard",
+"River slowness": "Lenteur de rivière",
+"steps of its pace that a step into a river takes": "pas de son allure que prend un pas dans une rivière",
+"fell into a crevasse": "tombé dans une crevasse",
+"withered in a drought": "flétri par une sécheresse",
+"uprooted by a tremor": "déraciné par une secousse",
+"drowned as a river closed": "noyé quand une rivière s'est refermée",
+"crushed as a crevasse closed": "écrasé quand une crevasse s'est refermée"
 }

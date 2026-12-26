@@ -134,6 +134,7 @@ add_executable(bitzkey_tests
     tests/test_daemon.cpp
     tests/test_pool.cpp
     tests/test_probe.cpp
+    tests/test_disasters.cpp
     tests/test_sea.cpp
     tests/test_day.cpp
     tests/test_i18n.cpp

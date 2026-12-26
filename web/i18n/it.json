@@ -2610,5 +2610,18 @@
 "Capture noise": "Rumore di cattura",
 "how much a pull wavers each turn, give or take, unforeseeable": "quanto un'attrazione oscilla ogni turno, più o meno, imprevedibile",
 "Hold cost": "Costo del trattenere",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "quanto costa a un animale ogni turno trattenere la sua attenzione contro la cattura, come quota del cibo bruciato in un turno"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "quanto costa a un animale ogni turno trattenere la sua attenzione contro la cattura, come quota del cibo bruciato in un turno",
+"Drought years": "Anni di siccità",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "anni, in media, tra siccità che arrivano per caso: un anno senza erba né nuove piante, in cui una parte delle piante appassisce; 0: mai per caso",
+"Crevasse years": "Anni di crepaccio",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "anni, in media, tra crepacci che si aprono per caso: una spaccatura da nord a sud nella terra che inghiotte tutto ciò che vi si trova, non si può attraversare e in un anno si riempie fino a diventare un fiume; 0: mai per caso",
+"Tremor years": "Anni di scossa",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "anni, in media, tra scosse che arrivano per caso: un giorno in cui una parte delle piante viene sradicata e ogni crepaccio e fiume si richiude su tutto ciò che contiene; 0: mai per caso",
+"River slowness": "Lentezza del fiume",
+"steps of its pace that a step into a river takes": "passi del suo ritmo che richiede un passo in un fiume",
+"fell into a crevasse": "caduto in un crepaccio",
+"withered in a drought": "appassita in una siccità",
+"uprooted by a tremor": "sradicata da una scossa",
+"drowned as a river closed": "annegato quando un fiume si è chiuso",
+"crushed as a crevasse closed": "schiacciato quando un crepaccio si è chiuso"
 }

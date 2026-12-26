@@ -1364,6 +1364,62 @@ Json Probe::terrain(Simulation& world) const {
 }
 
 namespace {
+Json disaster_json(const Simulation::Disaster& d) {
+    Json out{{"kind", d.kind}, {"turn", d.turn}, {"by_chance", d.chance}, {"animals_lost", d.lost}};
+    if (d.kind == "crevasse") {
+        out["x"] = d.x;
+        out["y"] = d.y;
+        out["rows"] = d.length;
+        out["squares"] = d.squares;
+        out["plants_lost"] = d.plants;
+    } else {
+        out["share"] = d.share;
+        out[d.kind == "drought" ? "plants_withered" : "plants_uprooted"] = d.plants;
+        if (d.kind == "tremor") out["squares_closed"] = d.closed;
+    }
+    return out;
+}
+}  // namespace
+
+Json Probe::disasters(Simulation& world) const {
+    long long crevasse = 0, river = 0;
+    for (int y = 0; y < world.height() && world.rift_squares() > 0; ++y) {
+        for (int x = 0; x < world.width(); ++x) {
+            crevasse += world.crevasse_at(x, y);
+            river += world.river_at(x, y);
+        }
+    }
+    Json log = Json::array();
+    for (const Simulation::Disaster& d : world.disasters()) log.push_back(disaster_json(d));
+    return {{"turn", world.turn()}, {"year_length", YEAR_LENGTH},
+            {"drought", {{"now", world.in_drought()}, {"ends", world.in_drought() ? Json(world.drought_ends()) : Json(nullptr)}, {"plants_still_doomed", world.drought_doomed()}}},
+            {"crevasse_squares", crevasse}, {"river_squares", river},
+            {"chance_years", {{"drought", DROUGHT_YEARS}, {"crevasse", CREVASSE_YEARS}, {"tremor", TREMOR_YEARS}}},
+            {"disasters", std::move(log)}};
+}
+
+Json Probe::start_disaster(Simulation& world, const Json& asked) const {
+    if (!asked.is_object() || !asked.contains("kind") || !asked["kind"].is_string())
+        throw std::invalid_argument("expected {\"kind\": \"drought\"|\"crevasse\"|\"tremor\", ...}");
+    const std::string kind = asked["kind"].get<std::string>();
+    const auto number = [&](const char* name) -> std::optional<double> {
+        if (!asked.contains(name) || asked[name].is_null()) return std::nullopt;
+        if (!asked[name].is_number()) throw std::invalid_argument(std::string(name) + " must be a number");
+        return asked[name].get<double>();
+    };
+    const auto whole = [&](const char* name) -> std::optional<int> {
+        const auto value = number(name);
+        return value ? std::optional<int>(static_cast<int>(std::lround(*value))) : std::nullopt;
+    };
+    const Simulation::Disaster* begun = nullptr;
+    if (kind == "drought") begun = &world.start_drought(number("share"));
+    else if (kind == "crevasse") begun = &world.open_crevasse(whole("x"), whole("y"), whole("length"));
+    else if (kind == "tremor") begun = &world.tremor(number("share"));
+    else throw std::invalid_argument("kind must be drought, crevasse or tremor");
+    return {{"begun", disaster_json(*begun)}};
+}
+
+namespace {
 // A mean against nothing: how many, the mean, and how many standard errors from 0 it lies (z).
 // Its schema where its focus moved (see FocusShiftTally): the moves, the share its schema foresaw, the moves it foresaw,
 // and the share of those that came. Repeating can't score. The control: the share of moves the schema of another of its
@@ -4659,6 +4715,15 @@ void Probe::install(httplib::Server& server, const std::string& prefix) {
             return Json{{"reset", true}, {"turn", world.turn()}};
         }));
     })));
+    // A disaster begun now (see DROUGHT_YEARS): {"kind": "drought"|"crevasse"|"tremor", "share": 0.1-0.9 (drought, tremor),
+    // "x", "y", "length" (crevasse: a column, its top row, its rows)}; what is left out is drawn.
+    server.Post(prefix + "/disaster", local_only(answered([=, this](const httplib::Request& request, httplib::Response& response) {
+        const Json body = Json::parse(request.body.empty() ? std::string("{}") : request.body);
+        reply(response, looked([&](Simulation& world) { return start_disaster(world, body); }));
+    })));
+    server.Get(prefix + "/disasters", answered([=, this](const httplib::Request&, httplib::Response& response) {
+        reply(response, looked([this](Simulation& world) { return disasters(world); }));
+    }));
     server.Post(prefix + "/settings", local_only(answered([=, this](const httplib::Request& request, httplib::Response& response) {
         const Json body = Json::parse(request.body.empty() ? std::string("{}") : request.body);
         reply(response, looked([&](Simulation& world) { return change_settings(world, body); }));

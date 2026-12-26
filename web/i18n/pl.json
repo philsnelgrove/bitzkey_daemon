@@ -2610,5 +2610,18 @@
 "Capture noise": "Szum przechwycenia",
 "how much a pull wavers each turn, give or take, unforeseeable": "jak bardzo przyciąganie waha się co turę, mniej lub więcej, nieprzewidywalnie",
 "Hold cost": "Koszt utrzymania",
-"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ile zwierzę kosztuje co turę utrzymanie uwagi wbrew przechwyceniu, jako część pokarmu spalanego w turze"
+"what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "ile zwierzę kosztuje co turę utrzymanie uwagi wbrew przechwyceniu, jako część pokarmu spalanego w turze",
+"Drought years": "Lata suszy",
+"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "lata, średnio, między suszami przychodzącymi przypadkiem: rok bez trawy i nowych roślin, w którym część roślin usycha; 0: nigdy przypadkiem",
+"Crevasse years": "Lata szczeliny",
+"years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "lata, średnio, między szczelinami otwierającymi się przypadkiem: pęknięcie ziemi z północy na południe, które pochłania wszystko, co na nim jest, nie da się go przekroczyć i w ciągu roku wypełnia się wodą, stając się rzeką; 0: nigdy przypadkiem",
+"Tremor years": "Lata wstrząsów",
+"years, on average, between tremors that come by chance: a day in which a share of the plants are uprooted, and every crevasse and river closes on all in it; 0: never by chance": "lata, średnio, między wstrząsami przychodzącymi przypadkiem: dzień, w którym część roślin zostaje wyrwana z korzeniami, a każda szczelina i rzeka zamyka się nad wszystkim, co w niej jest; 0: nigdy przypadkiem",
+"River slowness": "Powolność rzeki",
+"steps of its pace that a step into a river takes": "kroki jego tempa, które zajmuje krok w rzekę",
+"fell into a crevasse": "wpadł do szczeliny",
+"withered in a drought": "uschła w suszy",
+"uprooted by a tremor": "wyrwana przez wstrząs",
+"drowned as a river closed": "utonął, gdy rzeka się zamknęła",
+"crushed as a crevasse closed": "zmiażdżony, gdy szczelina się zamknęła"
 }

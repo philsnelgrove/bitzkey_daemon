@@ -264,7 +264,7 @@ std::string frame(const Simulation& simulation) {
     put<std::uint32_t>(out, static_cast<std::uint32_t>(trail_cells));
     for (int y = 0; y < height; ++y) put<float>(out, static_cast<float>(simulation.temperature(y)));
     for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) out.push_back(static_cast<char>((simulation.grass_at(x, y) > 0 ? 1 : 0) | (simulation.sea(x, y) ? 2 : 0) | (simulation.ridge_at(x, y) ? 4 : 0) | (simulation.thicket_at(x, y) ? 8 : 0)));  // the sea, and terrain
+        for (int x = 0; x < width; ++x) out.push_back(static_cast<char>((simulation.grass_at(x, y) > 0 ? 1 : 0) | (simulation.sea(x, y) ? 2 : 0) | (simulation.ridge_at(x, y) ? 4 : 0) | (simulation.thicket_at(x, y) ? 8 : 0) | (simulation.crevasse_at(x, y) ? 16 : 0) | (simulation.river_at(x, y) ? 32 : 0)));  // the sea, terrain, crevasses and rivers
     }
     for (const auto& agent : agents) {
         put<std::uint32_t>(out, static_cast<std::uint32_t>(agent->identifier));
@@ -354,6 +354,15 @@ std::string frame(const Simulation& simulation) {
         put<std::uint8_t>(out, static_cast<std::uint8_t>(std::clamp(agent->hide, 0, 3)));
         for (int pad = 0; pad < 3; ++pad) put<std::uint8_t>(out, 0);
         put<std::int32_t>(out, agent->follows);
+    }
+    {  // the disasters begun so far, and the latest: its kind (0 drought, 1 crevasse, 2 tremor) and whether it closed land, for their sounds
+        const auto& disasters = simulation.disasters();
+        put<std::uint32_t>(out, static_cast<std::uint32_t>(disasters.size()));
+        const std::string kind = disasters.empty() ? std::string() : disasters.back().kind;
+        put<std::uint8_t>(out, static_cast<std::uint8_t>(kind == "crevasse" ? 1 : kind == "tremor" ? 2 : 0));
+        put<std::uint8_t>(out, static_cast<std::uint8_t>(!disasters.empty() && disasters.back().closed > 0));
+        put<std::uint8_t>(out, 0);
+        put<std::uint8_t>(out, 0);
     }
     return out;
 }

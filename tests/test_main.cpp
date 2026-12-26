@@ -21,6 +21,8 @@ struct Grown : doctest::IReporter {
         // a test says so.
         bitzkey::DEFAULT_YEAR_LENGTH = bitzkey::YEAR_LENGTH = 360;
         bitzkey::SLEEP = 0;
+        // and no disasters by chance, which would come years apart in any world they ran long enough (see DROUGHT_YEARS)
+        bitzkey::DROUGHT_YEARS = bitzkey::CREVASSE_YEARS = bitzkey::TREMOR_YEARS = 0.0;
         // and count other spans in the turns of the eight-turn days they were written for, unless a test says so.
         bitzkey::CORPSE_TURNS = 30;
         bitzkey::GESTATION = {10, 50};
