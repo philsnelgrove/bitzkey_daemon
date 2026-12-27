@@ -2612,7 +2612,7 @@
 "Hold cost": "坚持代价",
 "what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "每回合抵抗捕获、坚持注意所花的代价，以一回合食物消耗的份额计",
 "Drought years": "干旱年数",
-"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "偶然发生的干旱之间平均相隔的年数：一年没有草也没有新植物，部分植物枯萎；0：从不偶然发生",
+"years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance": "偶然发生的干旱之间平均相隔的年数：一个月里，远离大海和河流的地方部分草不生长，种子等待，部分植物枯萎；0：从不偶然发生",
 "Crevasse years": "裂谷年数",
 "years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "偶然裂开的裂谷之间平均相隔的年数：大地上一道南北向的裂缝，吞没其上的一切，无法越过，一年内注满水成为河流；0：从不偶然发生",
 "Tremor years": "震动年数",

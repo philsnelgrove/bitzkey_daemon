@@ -2612,7 +2612,7 @@
 "Hold cost": "Coste de sostener",
 "what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "lo que le cuesta a un animal cada turno sostener su atención contra la captura, como parte del gasto de comida de un turno",
 "Drought years": "Años de sequía",
-"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "años, de media, entre sequías que llegan al azar: un año sin hierba ni plantas nuevas, en el que una parte de las plantas se marchita; 0: nunca al azar",
+"years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance": "años, de media, entre sequías que llegan al azar: un mes en el que, lejos del mar y los ríos, una parte de la hierba no crece, las semillas esperan y una parte de las plantas se marchita; 0: nunca al azar",
 "Crevasse years": "Años de grieta",
 "years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "años, de media, entre grietas que se abren al azar: una fractura de norte a sur en la tierra que engulle todo lo que hay en ella, no se puede cruzar y en un año se llena hasta ser un río; 0: nunca al azar",
 "Tremor years": "Años de temblor",

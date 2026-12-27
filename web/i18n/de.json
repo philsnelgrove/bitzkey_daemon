@@ -2612,7 +2612,7 @@
 "Hold cost": "Haltekosten",
 "what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "was es ein Tier jede Runde kostet, seine Aufmerksamkeit gegen den Fang zu halten, als Anteil des Nahrungsverbrauchs einer Runde",
 "Drought years": "Dürrejahre",
-"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "Jahre im Durchschnitt zwischen zufälligen Dürren: ein Jahr ohne Gras und ohne neue Pflanzen, in dem ein Teil der Pflanzen verdorrt; 0: nie zufällig",
+"years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance": "Jahre im Durchschnitt zwischen zufälligen Dürren: ein Monat, in dem abseits von Meer und Flüssen ein Teil des Grases nicht wächst, Samen warten und ein Teil der Pflanzen verdorrt; 0: nie zufällig",
 "Crevasse years": "Spaltenjahre",
 "years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "Jahre im Durchschnitt zwischen zufällig aufreißenden Spalten: ein Nord-Süd-Riss im Land, der alles darauf verschlingt, nicht überquert werden kann und sich über ein Jahr zu einem Fluss füllt; 0: nie zufällig",
 "Tremor years": "Bebenjahre",

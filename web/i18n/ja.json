@@ -2612,7 +2612,7 @@
 "Hold cost": "保持コスト",
 "what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "捕捉に抗して注意を保つことが毎ターン動物に課す代償、1ターンの食物消費に対する割合",
 "Drought years": "干ばつの年数",
-"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "偶然に起こる干ばつの間の平均年数：草も新しい植物も育たない一年で、植物の一部が枯れる。0：偶然には起こらない",
+"years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance": "偶然に起こる干ばつの間の平均年数：海や川から離れた土地で、草の一部が育たず、種は待ち、植物の一部が枯れる一か月。0：偶然には起こらない",
 "Crevasse years": "地割れの年数",
 "years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "偶然に開く地割れの間の平均年数：その上のすべてを飲み込む南北の大地の裂け目で、渡ることができず、一年かけて水が満ちて川になる。0：偶然には起こらない",
 "Tremor years": "震動の年数",

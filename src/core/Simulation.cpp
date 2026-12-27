@@ -912,6 +912,7 @@ void Simulation::find_watered() {
     // Hot land within WATERED_REACH steps of the sea or a river, by steps across the squares (the map wraps east to west).
     const std::size_t area = static_cast<std::size_t>(width_) * height_;
     watered_.assign(area, 0);
+    near_water_.assign(area, 0);
     watered_rows_.assign(static_cast<std::size_t>(height_), 0);
     watered_reach_ = WATERED_REACH;
     watered_sea_ = sea_.size();
@@ -940,6 +941,7 @@ void Simulation::find_watered() {
     }
     for (std::size_t cell = 0; cell < area; ++cell) {
         const int y = static_cast<int>(cell / width_);
+        if (steps[cell] > 0) near_water_[cell] = 1;  // in any zone: a drought spares it
         if (steps[cell] > 0 && zone_temperature(y, height_) == Hot) {
             watered_[cell] = 1;
             ++watered_rows_[static_cast<std::size_t>(y)];
@@ -1139,11 +1141,11 @@ void Simulation::take_turn() {
     clock = std::chrono::steady_clock::now();
 
     disasters_turn();
-    if (!in_drought()) germinate();  // in a drought no seed sprouts and no grass grows (see DROUGHT_YEARS)
+    germinate();
     wither_grass();
     const double whole = std::floor(grass_regrowth_);
     const double fraction = grass_regrowth_ - whole;
-    if (!in_drought()) sow(static_cast<int>(whole) + ((fraction != 0.0 && rng().random() < fraction) ? 1 : 0));
+    sow(static_cast<int>(whole) + ((fraction != 0.0 && rng().random() < fraction) ? 1 : 0));
     for (auto& agent : agents_) {
         // no longer fresh by next turn: it rots
         if (agent->died_turn && turn_ - *agent->died_turn >= FRESH_KILL_TURNS) agent->meat = std::max(0.0, agent->meat - agent->rot);
@@ -1876,6 +1878,28 @@ void Simulation::sprout(Dna dna, Cell cell, int generation) {
     plants_ += 1;
 }
 
+namespace {
+struct DisasterStream {  // splitmix64, as the windfalls draw
+    std::uint64_t state;
+    std::uint64_t next() {
+        state += 0x9E3779B97F4A7C15ull;
+        std::uint64_t z = state;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+        return z ^ (z >> 31);
+    }
+    double unit() { return static_cast<double>(next() >> 11) / 9007199254740992.0; }
+    int below(int n) { return n <= 0 ? 0 : static_cast<int>(next() % static_cast<std::uint64_t>(n)); }
+};
+
+double checked_share(std::optional<double> share, DisasterStream& draw, const char* what) {
+    const double drawn = 0.1 + 0.8 * draw.unit();
+    if (!share) return drawn;
+    if (!(*share >= 0.1 && *share <= 0.9)) throw std::invalid_argument(std::string(what) + ": share must be 0.1 to 0.9");
+    return *share;
+}
+}  // namespace
+
 void Simulation::germinate() {
     // Seeds sprout once they have lain PLANT_GESTATION turns, their cell is at their temperature and
     // there is room, unless they have waited SEED_VIABILITY of a year, when they are dead.
@@ -1885,6 +1909,7 @@ void Simulation::germinate() {
     // found none has none still, as sprouting only ever crowds a cell.
     enum Fate : std::uint8_t { Waits, Dies, Sprouts };
     std::vector<Fate> fates(seeds_.size());
+    const bool dry = in_drought();  // in a drought seeds on dry land lie waiting for the rain (see DROUGHT_YEARS)
     std::vector<std::size_t> indices(seeds_.size());
     std::iota(indices.begin(), indices.end(), std::size_t{0});
     std::for_each(std::execution::par, indices.begin(), indices.end(), [&](std::size_t index) {
@@ -1892,7 +1917,7 @@ void Simulation::germinate() {
         if (turn_ - seed.sown >= viable) fates[index] = Dies;
         else if (turn_ - seed.sown >= (fertilized_[static_cast<std::size_t>(seed.y) * width_ + seed.x] ? PLANT_GESTATION / 2 : PLANT_GESTATION) &&
                  std::abs(climate_[static_cast<std::size_t>(seed.y)] - decode_climate(seed.dna).temperature) < 0.5 &&
-                 suits(decode_terrain(seed.dna), {seed.x, seed.y}) && room_for_seedling({seed.x, seed.y})) {
+                 suits(decode_terrain(seed.dna), {seed.x, seed.y}) && room_for_seedling({seed.x, seed.y}) && !(dry && !near_water(seed.x, seed.y))) {
             fates[index] = Sprouts;
         }
     });
@@ -1930,6 +1955,10 @@ void Simulation::sow(int tufts) {
             }
         }
     }
+    // In a drought, of the grass that would grow on dry land the drought's share does not (watered land grows as
+    // ever), drawn apart from the world's draws (see DROUGHT_YEARS).
+    const double parched = drought_share();
+    DisasterStream rain{disaster_draw(5)};
     for (int tuft = 0; tuft < tufts; ++tuft) {
         int x = static_cast<int>(rng().randrange(width_));
         const double aim = rng().random() * grass_reach_.back();
@@ -1948,6 +1977,7 @@ void Simulation::sow(int tufts) {
         }
         const std::size_t at = static_cast<std::size_t>(y) * width_ + x;
         if (rift_squares_ > 0 && rift_[at]) continue;  // none grows in a crevasse or river
+        if (parched > 0 && !near_water(x, y) && rain.unit() < parched) continue;
         grass_[at] += (!fertile.empty() && fertile[at]) ? CORPSE_FERTILITY : 1;
     }
 }
@@ -12283,27 +12313,14 @@ void Simulation::settle_windfalls() {
 // ---------------------------------------------------------------------------------------------
 // Disasters (see DROUGHT_YEARS)
 
-namespace {
-struct DisasterStream {  // splitmix64, as the windfalls draw
-    std::uint64_t state;
-    std::uint64_t next() {
-        state += 0x9E3779B97F4A7C15ull;
-        std::uint64_t z = state;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
-        return z ^ (z >> 31);
-    }
-    double unit() { return static_cast<double>(next() >> 11) / 9007199254740992.0; }
-    int below(int n) { return n <= 0 ? 0 : static_cast<int>(next() % static_cast<std::uint64_t>(n)); }
-};
 
-double checked_share(std::optional<double> share, DisasterStream& draw, const char* what) {
-    const double drawn = 0.1 + 0.8 * draw.unit();
-    if (!share) return drawn;
-    if (!(*share >= 0.1 && *share <= 0.9)) throw std::invalid_argument(std::string(what) + ": share must be 0.1 to 0.9");
-    return *share;
+double Simulation::drought_share() const {
+    if (!in_drought()) return 0.0;
+    for (auto it = disasters_.rbegin(); it != disasters_.rend(); ++it) {
+        if (it->kind == "drought") return it->share;
+    }
+    return 0.0;
 }
-}  // namespace
 
 std::uint64_t Simulation::disaster_draw(std::uint64_t salt) const {
     return static_cast<std::uint64_t>(turn_) * 0xD1B54A32D192ED03ull ^ (static_cast<std::uint64_t>(width_) * 1000003u + static_cast<std::uint64_t>(height_)) ^
@@ -12336,17 +12353,18 @@ void Simulation::lose_in(int x, int y, std::string_view cause, Disaster& disaste
 const Simulation::Disaster& Simulation::start_drought(std::optional<double> share, bool chance) {
     DisasterStream draw{disaster_draw(1)};
     Disaster drought{"drought", turn_, chance, checked_share(share, draw, "drought")};
-    std::vector<Bitzkey*> plants;
+    std::vector<Bitzkey*> plants;  // those on dry land: plants by the sea or a river are spared
     for (Bitzkey* agent : living()) {
-        if (agent->species == Species::Plant) plants.push_back(agent);
+        if (agent->species == Species::Plant && !near_water(agent->x, agent->y)) plants.push_back(agent);
     }
+    const int month = std::max(1, YEAR_LENGTH / 12);
     const auto doomed = static_cast<std::size_t>(py_round(static_cast<double>(plants.size()) * drought.share));
     for (std::size_t index = 0; index < doomed && index < plants.size(); ++index) {  // a partial shuffle: the first `doomed`
         std::swap(plants[index], plants[index + static_cast<std::size_t>(draw.below(static_cast<int>(plants.size() - index)))]);
-        doomed_.push_back({plants[index]->identifier, turn_ + 1 + draw.below(std::max(1, YEAR_LENGTH))});
+        doomed_.push_back({plants[index]->identifier, turn_ + 1 + draw.below(month)});
     }
     std::sort(doomed_.begin(), doomed_.end(), [](const auto& a, const auto& b) { return std::pair{a.second, a.first} > std::pair{b.second, b.first}; });
-    drought_ends_ = turn_ + YEAR_LENGTH;
+    drought_ends_ = turn_ + month;
     disasters_.push_back(std::move(drought));
     return disasters_.back();
 }

@@ -830,10 +830,12 @@ inline int TOLD_MEMORY = 10;
 inline double WINDFALL_DAYS = 90.0;
 inline int WINDFALL_FRUIT = 40;
 inline int WINDFALL_MEAT = 10;
-// Disasters (the user's design, 2026-12-25), droughts and crevasses lasting a year, tremors a day. Each comes about once in its *_YEARS years by a draw of
+// Disasters (the user's design, 2026-12-25; droughts a month from 2026-12-27), crevasses lasting a year, droughts a month, tremors a day. Each comes about once in its *_YEARS years by a draw of
 // its own, apart from the world's (0: never by chance), or when asked for (POST /probe/disaster), where what is not
-// given is drawn the same way. A drought: no grass grows and no seed sprouts, and a share of the plants (10% to 90%,
-// fixed at its start) wither, each at its own turn of the year. A crevasse: the land splits along a wandering
+// given is drawn the same way. A drought, a month long (a twelfth of the year), parches dry land only: land within
+// WATERED_REACH of the sea or a river, in any zone, grows and sprouts as ever. On dry land its share (10% to 90%, fixed at its start)
+// of the grass that would grow does not, seeds lie waiting for the rain, and that share of the plants wither, each at
+// its own turn of the month. (A year without grass anywhere starved every world it came to.) A crevasse: the land splits along a wandering
 // north-south line, 25% to 100% of the map's height (the sea stays sea); all on it are lost; none can cross it but
 // flyers; it fills with water over a year and is then a river, crossed slowly (a step into it takes RIVER_SLOW steps of
 // its pace), its banks watered land as the sea's are (WATERED_REACH). A tremor, a day long: every crevasse and river
@@ -2660,6 +2662,7 @@ public:
     const std::vector<Disaster>& disasters() const { return disasters_; }
     bool in_drought() const { return drought_ends_ > turn_; }
     int drought_ends() const { return drought_ends_; }
+    double drought_share() const;  // the drought's share while one lasts, else 0
     int drought_doomed() const { return static_cast<int>(doomed_.size()); }
     // Begun now (between turns, or within one); what is not given is drawn apart from the world's draws. Throws
     // std::invalid_argument for a share outside 0.1 to 0.9 or a crevasse with no land to open in.
@@ -3179,6 +3182,8 @@ public:
     // Hot land near enough water: it grows grass as if medium, and can be tilled.
     bool watered(int x, int y) const { return in_bounds(x, y) && !watered_.empty() && watered_[static_cast<std::size_t>(y) * width_ + x]; }
     int watered_in_row(int y) const { return watered_rows_.empty() ? 0 : watered_rows_[static_cast<std::size_t>(y)]; }
+    // Land in any zone within WATERED_REACH steps of the sea or a river: a drought spares it (see DROUGHT_YEARS).
+    bool near_water(int x, int y) const { return in_bounds(x, y) && !near_water_.empty() && near_water_[static_cast<std::size_t>(y) * width_ + x]; }
     double growth_at(int x, int y) const { return watered(x, y) ? 1.0 : growth(y); }
     // A seed waiting where it fell for the temperature it can grow in.
     struct Seed {
@@ -4036,6 +4041,7 @@ private:
     std::vector<int> grass_rows_;      // the rows where grass grows at all
     std::vector<double> grass_reach_;  // their growth added up, row by row, for sowing
     std::vector<std::uint8_t> watered_;  // hot land within WATERED_REACH steps of the sea
+    std::vector<std::uint8_t> near_water_;  // land in any zone within WATERED_REACH steps of the sea or a river
     std::vector<int> watered_rows_;      // how many such squares each row has
     int watered_reach_ = -1;             // the reach they were found for,
     std::size_t watered_sea_ = 0;        // and the sea's size then: none, until a world's sea is laid or loaded

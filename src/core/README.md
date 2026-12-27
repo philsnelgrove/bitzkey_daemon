@@ -98,7 +98,7 @@ Default **2**; from 1 to 5, in steps of 1.
 
 ### 1.5 Drought years (`DROUGHT_YEARS`)
 
-Years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance.
+Years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance.
 
 Default **20**; from 0 to 1000, in steps of 1.
 

@@ -2612,7 +2612,7 @@
 "Hold cost": "Ціна втримання",
 "what holding its focus against capture costs an animal each turn, as a share of a turn's burn of food": "чого коштує тварині щоходу втримувати увагу проти захоплення, як частка їжі, спаленої за хід",
 "Drought years": "Роки посухи",
-"years, on average, between droughts that come by chance: a year without grass or new plants, in which a share of the plants wither; 0: never by chance": "роки, у середньому, між посухами, що приходять випадково: рік без трави й нових рослин, у який частина рослин в'яне; 0: ніколи випадково",
+"years, on average, between droughts that come by chance: a month in which, away from the sea and rivers, a share of the grass does not grow, seeds wait and a share of the plants wither; 0: never by chance": "роки, у середньому, між посухами, що приходять випадково: місяць, у який далеко від моря й річок частина трави не росте, насіння чекає, а частина рослин в'яне; 0: ніколи випадково",
 "Crevasse years": "Роки розколин",
 "years, on average, between crevasses that open by chance: a north-south split in the land that swallows all on it, can't be crossed and fills over a year into a river; 0: never by chance": "роки, у середньому, між розколинами, що відкриваються випадково: розлам землі з півночі на південь, що поглинає все на ньому, його не перетнути, і за рік він наповнюється водою й стає річкою; 0: ніколи випадково",
 "Tremor years": "Роки поштовхів",

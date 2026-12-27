@@ -115,26 +115,47 @@ TEST_CASE("a tremor closes every crevasse and river on all in it, and fells its 
     CHECK(alive_plants() <= before - fell);
 }
 
-TEST_CASE("a drought stops grass and sprouting for a year and withers its share of plants through it") {
+TEST_CASE("a drought lasts a month and parches only dry land: its share of the grass there, seeds wait, plants wither") {
     const ShortYear year;
     Simulation world = land();
-    for (int x = 0; x < 20; ++x) world.add_agent(of(Species::Plant, Terrain::Terrestrial), x * 2, 20);
-    world.clear_grass();
-    int plants = 0;
-    for (const Bitzkey* agent : world.living()) plants += agent->species == Species::Plant;
-    const Simulation::Disaster& drought = world.start_drought(0.4);
-    CHECK(drought.share == doctest::Approx(0.4));
+    Simulation rained = land();  // the same world with no drought, to measure against
+    const int month = std::max(1, YEAR_LENGTH / 12);  // the world sets the year from its settings
+    for (int x = 0; x < 20; ++x) {
+        world.add_agent(of(Species::Plant, Terrain::Terrestrial), x * 2, 20);
+        rained.add_agent(of(Species::Plant, Terrain::Terrestrial), x * 2, 20);
+    }
+    int dry_plants = 0;
+    for (const Bitzkey* agent : world.living()) dry_plants += agent->species == Species::Plant && !world.near_water(agent->x, agent->y);
+    const int start = world.turn();
+    const Simulation::Disaster& drought = world.start_drought(0.9);
+    CHECK(drought.share == doctest::Approx(0.9));
+    CHECK(world.drought_ends() == start + month);
+    CHECK(world.drought_share() == doctest::Approx(0.9));
     const int doomed = world.drought_doomed();
-    CHECK(std::abs(doomed - plants * 0.4) <= 0.5);
-    CHECK(world.in_drought());
-    for (int turn = 0; turn < YEAR_LENGTH / 2; ++turn) world.take_turn();
-    CHECK(world.grass_tufts() == 0);
-    for (int turn = YEAR_LENGTH / 2; turn < YEAR_LENGTH; ++turn) world.take_turn();
+    CHECK(std::abs(doomed - dry_plants * 0.9) <= 0.5);  // only those on dry land
+    world.clear_grass();
+    rained.clear_grass();
+    for (int turn = 0; turn < month; ++turn) {
+        world.take_turn();
+        rained.take_turn();
+    }
     CHECK_FALSE(world.in_drought());
+    CHECK(world.drought_share() == 0.0);
+    const auto dry_grass = [](const Simulation& on) {
+        int tufts = 0;
+        for (int y = 0; y < on.height(); ++y) {
+            for (int x = 0; x < on.width(); ++x) tufts += on.near_water(x, y) ? 0 : on.grass_at(x, y);
+        }
+        return tufts;
+    };
+    CHECK(dry_grass(rained) > 0);
+    CHECK(dry_grass(world) < dry_grass(rained) / 3);  // about a tenth grew
     CHECK(world.disasters().back().plants > 0);  // its share, less any that died some other way first
     CHECK(world.disasters().back().plants <= doomed);
-    world.take_turn();
-    CHECK(world.grass_tufts() > 0);  // and it grows again
+    CHECK(world.drought_doomed() == 0);  // all within the month
+    const int before = dry_grass(world);
+    for (int turn = 0; turn < 10; ++turn) world.take_turn();
+    CHECK(dry_grass(world) > before);  // and it grows again
 }
 
 TEST_CASE("disasters refuse a share out of bounds") {
