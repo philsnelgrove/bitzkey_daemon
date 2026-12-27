@@ -834,7 +834,7 @@ inline int WINDFALL_MEAT = 10;
 // its own, apart from the world's (0: never by chance), or when asked for (POST /probe/disaster), where what is not
 // given is drawn the same way. A drought, a month long (a twelfth of the year), parches dry land only: land within
 // WATERED_REACH of the sea or a river, in any zone, grows and sprouts as ever. On dry land its share (10% to 90%, fixed at its start)
-// of the grass that would grow does not, seeds lie waiting for the rain, and that share of the plants wither, each at
+// of the grass that would grow does not, that share of the seeds that would sprout lie waiting for the rain, and that share of the plants wither, each at
 // its own turn of the month. (A year without grass anywhere starved every world it came to.) A crevasse: the land splits along a wandering
 // north-south line, 25% to 100% of the map's height (the sea stays sea); all on it are lost; none can cross it but
 // flyers; it fills with water over a year and is then a river, crossed slowly (a step into it takes RIVER_SLOW steps of

@@ -1909,7 +1909,10 @@ void Simulation::germinate() {
     // found none has none still, as sprouting only ever crowds a cell.
     enum Fate : std::uint8_t { Waits, Dies, Sprouts };
     std::vector<Fate> fates(seeds_.size());
-    const bool dry = in_drought();  // in a drought seeds on dry land lie waiting for the rain (see DROUGHT_YEARS)
+    // In a drought the drought's share of the seeds that would sprout on dry land lie waiting for the rain, each drawn
+    // apart from the world's draws (see DROUGHT_YEARS).
+    const double parched = drought_share();
+    const std::uint64_t rain = disaster_draw(6);
     std::vector<std::size_t> indices(seeds_.size());
     std::iota(indices.begin(), indices.end(), std::size_t{0});
     std::for_each(std::execution::par, indices.begin(), indices.end(), [&](std::size_t index) {
@@ -1917,7 +1920,8 @@ void Simulation::germinate() {
         if (turn_ - seed.sown >= viable) fates[index] = Dies;
         else if (turn_ - seed.sown >= (fertilized_[static_cast<std::size_t>(seed.y) * width_ + seed.x] ? PLANT_GESTATION / 2 : PLANT_GESTATION) &&
                  std::abs(climate_[static_cast<std::size_t>(seed.y)] - decode_climate(seed.dna).temperature) < 0.5 &&
-                 suits(decode_terrain(seed.dna), {seed.x, seed.y}) && room_for_seedling({seed.x, seed.y}) && !(dry && !near_water(seed.x, seed.y))) {
+                 suits(decode_terrain(seed.dna), {seed.x, seed.y}) && room_for_seedling({seed.x, seed.y}) &&
+                 !(parched > 0 && !near_water(seed.x, seed.y) && DisasterStream{rain + index * 0xA24BAED4963EE407ull}.unit() < parched)) {
             fates[index] = Sprouts;
         }
     });
